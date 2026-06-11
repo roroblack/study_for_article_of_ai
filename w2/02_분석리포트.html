@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Bahdanau Attention (NMT by Jointly Learning to Align and Translate)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.9; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.9); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  .metric-card { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 10px; padding: 16px; text-align: center; }
+  .metric-card .v { font-size: 1.8rem; font-weight: 700; color: #6d28d9; }
+  .metric-card .l { font-size: 0.82rem; color: #4a5568; margin-top: 4px; }
+
+  .struct-diagram { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .struct-row { display: flex; gap: 6px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+  .struct-item .item-num { font-weight: 700; color: #7c3aed; font-size: 0.82rem; }
+  .struct-item .item-title { font-weight: 700; color: #1f2937; }
+  .struct-item .item-desc { color: #6b7280; font-size: 0.8rem; margin-top: 2px; }
+
+  /* 모델 다이어그램 (CSS 박스) */
+  .arch-diagram { background: #fbfaff; border: 2px solid #c4b5fd; border-radius: 12px; padding: 22px; margin: 16px 0; }
+  .arch-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  .arch-box { background: #ede9fe; border: 2px solid #7c3aed; border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; text-align: center; min-width: 110px; color: #3730a3; font-weight: 700; }
+  .arch-box.input { background: #dbeafe; border-color: #1d4ed8; color: #1e3a8a; }
+  .arch-box.attn  { background: #fef3c7; border-color: #d97706; color: #78350f; }
+  .arch-box.dec   { background: #d1fae5; border-color: #047857; color: #064e3b; }
+  .arrow { font-size: 1.3rem; color: #7c3aed; font-weight: 700; }
+  .arrow-down { display: block; text-align: center; font-size: 1.3rem; color: #7c3aed; margin: 4px 0; }
+  .arch-note { font-size: 0.8rem; color: #6b7280; text-align: center; margin-top: 6px; }
+
+  .algo-box { background: #1e1b4b; color: #e2e8f0; border-radius: 10px; padding: 20px; margin: 16px 0; font-family: 'Courier New', monospace; font-size: 0.88rem; line-height: 1.7; }
+  .algo-box .algo-title { color: #a78bfa; font-weight: 700; margin-bottom: 12px; font-family: 'Malgun Gothic', sans-serif; }
+  .algo-box .comment { color: #9ca3af; }
+  .algo-box .keyword { color: #818cf8; }
+  .algo-box .highlight { color: #34d399; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  .timeline { position: relative; margin: 16px 0; }
+  .timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.95rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  .perf-chart { margin: 14px 0; }
+  .perf-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .perf-label { width: 170px; font-size: 0.85rem; color: #374151; flex-shrink: 0; }
+  .perf-bar-bg { flex: 1; background: #ede9fe; border-radius: 4px; height: 22px; }
+  .perf-bar { height: 22px; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.78rem; color: white; font-weight: 700; }
+  .perf-val { width: 55px; text-align: right; font-size: 0.85rem; color: #374151; flex-shrink: 0; font-weight: 700; }
+
+  .quote-box { background: #f1f5f9; border-left: 4px solid #7c3aed; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 14px 0; font-style: italic; color: #334155; font-size: 0.9rem; }
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  /* 길이별 성능 ASCII-ish 곡선 */
+  .length-chart { background: #1e1b4b; color: #e2e8f0; border-radius: 10px; padding: 18px; margin: 14px 0; font-family: 'Courier New', monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre; overflow-x: auto; }
+  .length-chart .title { color: #a78bfa; font-weight: 700; font-family: 'Malgun Gothic', sans-serif; margin-bottom: 10px; white-space: normal; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Neural Machine Translation by Jointly Learning to Align and Translate</div>
+  <div>
+    <span class="badge">Bahdanau · Cho · Bengio</span>
+    <span class="badge">ICLR 2015 (arXiv:1409.0473)</span>
+    <span class="badge">피인용 30,000+</span>
+    <span class="badge">현대 Attention의 시작</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#arch">모델 구조</a>
+  <a href="#methodology">방법론</a>
+  <a href="#experiments">실험 설정</a>
+  <a href="#results">결과 분석</a>
+  <a href="#strength">강점/한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. 개요·메타정보 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 연구 개요 (Executive Summary)</h2>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><strong>제목</strong></td><td>Neural Machine Translation by Jointly Learning to Align and Translate</td></tr>
+      <tr><td><strong>저자</strong></td><td>Dzmitry Bahdanau (Jacobs University Bremen), Kyunghyun Cho, Yoshua Bengio (Université de Montréal)</td></tr>
+      <tr><td><strong>발표</strong></td><td>ICLR 2015 (arXiv 1409.0473, 2014년 9월 최초 공개)</td></tr>
+      <tr><td><strong>인용 수</strong></td><td>30,000+ (NLP/딥러닝 역사상 손꼽히는 영향력)</td></tr>
+      <tr><td><strong>분야</strong></td><td>신경망 기계번역(NMT), 시퀀스-투-시퀀스(seq2seq), 어텐션 메커니즘</td></tr>
+      <tr><td><strong>핵심 기여(한 줄)</strong></td><td>고정 길이 컨텍스트 벡터의 정보 병목을 깨고, 디코더가 매 시점마다 입력 전체에서 <strong>"필요한 부분에 동적으로 집중(=Attention)"</strong>하는 메커니즘을 최초 제안.</td></tr>
+    </table>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-top:18px;">
+      <div class="metric-card"><div class="v">26.75</div><div class="l">RNNsearch-50 BLEU<br>(EN→FR, 전체 테스트)</div></div>
+      <div class="metric-card"><div class="v">+8.93</div><div class="l">RNNencdec-50 대비<br>BLEU 향상</div></div>
+      <div class="metric-card"><div class="v">348M</div><div class="l">학습 단어 수<br>(WMT'14)</div></div>
+      <div class="metric-card"><div class="v">30k</div><div class="l">소스/타겟 어휘 크기<br>(EN/FR 각각)</div></div>
+    </div>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔍 2. 연구 배경 — RNN Encoder-Decoder의 정보 병목</h2>
+
+    <h3>2.1 기존 신경 기계번역(NMT)의 표준 구조</h3>
+    <p>2014년 Sutskever et al.의 seq2seq, Cho et al.의 RNN Encoder-Decoder가 등장하면서 "신경망 하나로 번역을 끝낸다"는 새로운 패러다임이 열렸습니다. 표준 구조는 다음과 같습니다.</p>
+
+    <div class="quote-box">
+      "An encoder reads and encodes a source sentence into a fixed-length vector. A decoder then outputs a translation from the encoded vector." — Bahdanau et al. (2014)
+    </div>
+
+    <h3>2.2 고정 길이 컨텍스트의 한계 (Information Bottleneck)</h3>
+    <p>인코더가 입력 문장 전체($x_1, x_2, \ldots, x_{T_x}$)를 단 하나의 벡터 $c$(보통 인코더 마지막 은닉 상태)로 압축하면, 디코더는 매 단어 생성 시 이 단일 벡터에만 의존해야 합니다. 문장이 길어질수록 한정된 차원에 너무 많은 정보를 욱여넣어야 하는 <strong>정보 병목(information bottleneck)</strong>이 발생합니다.</p>
+
+    <div class="critical-box">
+      <div class="ch">⚠️ 핵심 관찰 — 긴 문장에서의 성능 급락</div>
+      <p>저자들은 Cho et al.(2014b)을 인용하며 "기본 인코더-디코더의 성능이 입력 문장 길이가 늘어남에 따라 <strong>급격히 저하된다(deteriorate rapidly)</strong>"고 지적합니다. 본 논문 Figure 2의 실험 곡선에서, RNNencdec-30은 입력 길이가 20단어를 넘는 순간부터 BLEU가 가파르게 떨어지고, 50단어 이상에서는 거의 절반 수준으로 무너집니다. 반면 RNNsearch는 60단어까지도 거의 평탄합니다.</p>
+    </div>
+
+    <h3>2.3 통계 기반 SMT의 정렬(Alignment)에서 영감</h3>
+    <p>전통적 통계 기계번역(SMT)에서는 IBM Model이나 Moses의 phrase table이 단어/구문 단위 정렬을 명시적으로 학습합니다. 본 논문의 핵심 통찰은 "<strong>정렬과 번역을 함께 학습</strong>(jointly learning to align and translate)"하자는 것 — SMT의 정렬 아이디어를 미분 가능한 신경망 안으로 끌어들인 것입니다.</p>
+
+    <div class="insight-box">
+      <div class="ih">🎯 연구의 핵심 질문</div>
+      <p>
+        Q1. 인코더가 만든 정보를 단 하나의 벡터로 압축해야만 하는가?<br>
+        Q2. 디코더가 매 시점마다 "지금 필요한" 소스 정보를 직접 골라볼 수는 없는가?<br>
+        Q3. 그 "고르기" 과정을 사람의 정렬 라벨 없이 <em>학습</em>할 수 있는가?<br>
+        Q4. 결과적으로 긴 문장에서도 성능 저하 없이 번역이 가능한가?
+      </p>
+    </div>
+  </div>
+
+  <!-- 3. 모델 구조 다이어그램 -->
+  <div class="section" id="arch">
+    <h2>🏗️ 3. 모델 구조 다이어그램 (RNNsearch)</h2>
+
+    <div class="arch-diagram">
+      <div style="text-align:center; color:#5b21b6; font-weight:700; margin-bottom:10px;">소스 문장: $x_1, x_2, \ldots, x_{T_x}$</div>
+
+      <div class="arch-row">
+        <div class="arch-box input">$x_1$</div>
+        <div class="arch-box input">$x_2$</div>
+        <div class="arch-box input">$\ldots$</div>
+        <div class="arch-box input">$x_{T_x}$</div>
+      </div>
+      <div class="arrow-down">↓ Embedding</div>
+
+      <div class="arch-row">
+        <div class="arch-box">→ Forward RNN →</div>
+        <div class="arch-box">← Backward RNN ←</div>
+      </div>
+      <div class="arch-note">BiRNN (양방향 GRU): 각 위치 $j$에서 $\overrightarrow{h_j}$ 와 $\overleftarrow{h_j}$를 연결</div>
+      <div class="arrow-down">↓</div>
+
+      <div class="arch-row">
+        <div class="arch-box">$h_1$</div>
+        <div class="arch-box">$h_2$</div>
+        <div class="arch-box">$\ldots$</div>
+        <div class="arch-box">$h_{T_x}$</div>
+      </div>
+      <div class="arch-note">Annotations $h_j = [\overrightarrow{h_j}; \overleftarrow{h_j}]$ — 위치 $j$ 주변 문맥을 모두 담은 벡터들의 시퀀스</div>
+      <div class="arrow-down">↓ &nbsp; (디코더가 매 시점 $i$마다 아래 과정 수행)</div>
+
+      <div class="arch-row">
+        <div class="arch-box attn">Alignment score<br>$e_{ij} = a(s_{i-1}, h_j)$</div>
+        <span class="arrow">→</span>
+        <div class="arch-box attn">Softmax<br>$\alpha_{ij}$</div>
+        <span class="arrow">→</span>
+        <div class="arch-box attn">Context $c_i = \sum_j \alpha_{ij} h_j$</div>
+      </div>
+      <div class="arch-note">소형 feedforward 네트워크 $a$가 "이전 디코더 상태"와 "각 annotation"의 적합도를 점수화 → Softmax로 정규화 → 가중합</div>
+      <div class="arrow-down">↓</div>
+
+      <div class="arch-row">
+        <div class="arch-box dec">Decoder RNN<br>$s_i = f(s_{i-1}, y_{i-1}, c_i)$</div>
+        <span class="arrow">→</span>
+        <div class="arch-box dec">$p(y_i \mid y_{&lt;i}, x) = g(y_{i-1}, s_i, c_i)$</div>
+      </div>
+      <div class="arch-note">디코더 RNN(GRU)은 매 시점마다 <strong>새로운 컨텍스트 $c_i$</strong>를 입력받아 $y_i$를 생성</div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 한 줄 요약</div>
+      <p>"고정 벡터 하나" 대신 "벡터들의 시퀀스 $\{h_j\}$"로 인코딩하고, 디코더가 매 시점마다 <strong>주의(attention) 가중치</strong>로 그 시퀀스를 다시 요약한다.</p>
+    </div>
+  </div>
+
+  <!-- 4. 방법론 상세 -->
+  <div class="section" id="methodology">
+    <h2>🔬 4. 방법론 상세 분석</h2>
+
+    <h3>4.1 BiRNN 인코더 — 왜 양방향인가?</h3>
+    <p>단방향 RNN의 은닉 상태 $h_j$는 "$x_1$부터 $x_j$까지의 정보"만 담습니다. 그러나 번역 시점에서는 위치 $j$의 <strong>앞뒤 문맥 모두</strong>가 필요합니다(예: 영어 "bank"의 의미는 뒤따르는 "river" 여부에 달려있음). 그래서 저자들은 두 개의 RNN을 사용합니다.</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 BiRNN의 annotation 정의</div>
+      <div class="formula-content">
+        $$h_j = \bigl[\,\overrightarrow{h_j}^{\top}\,;\;\overleftarrow{h_j}^{\top}\,\bigr]^{\top}$$
+      </div>
+      <div class="formula-note">
+        $\overrightarrow{h_j}$: $x_1 \to x_j$ 방향 RNN의 은닉 상태 | $\overleftarrow{h_j}$: $x_{T_x} \to x_j$ 방향 RNN의 은닉 상태<br>
+        💡 두 벡터를 단순 연결(concat). RNN의 "최근 입력에 더 민감한" 특성 덕분에 $h_j$는 "$x_j$ 주변에 집중된 문장 요약"이 됩니다.
+      </div>
+    </div>
+
+    <h3>4.2 Alignment Model $a$ — feedforward 한 장으로 정렬을 학습</h3>
+    <p>핵심 트릭은 정렬 점수 함수 $a$를 단순한 1-hidden-layer feedforward로 정의하고, 전체 시스템과 함께 역전파로 동시에 학습한다는 점입니다.</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 Alignment score & Attention weight</div>
+      <div class="formula-content">
+        $$e_{ij} = a(s_{i-1}, h_j) = v_a^{\top} \tanh(W_a s_{i-1} + U_a h_j)$$
+        $$\alpha_{ij} = \frac{\exp(e_{ij})}{\sum_{k=1}^{T_x} \exp(e_{ik})}, \qquad c_i = \sum_{j=1}^{T_x} \alpha_{ij}\, h_j$$
+      </div>
+      <div class="formula-note">
+        $s_{i-1}$: 직전 디코더 상태(=지금까지 무엇을 번역했는지) | $h_j$: $j$번째 소스 위치 요약<br>
+        $W_a, U_a, v_a$: 학습되는 작은 행렬·벡터 | $\alpha_{ij}$: "출력 $i$가 소스 $j$에서 정보를 얼마나 가져올지"의 확률<br>
+        💡 $a$는 미분 가능 → 정렬 라벨 없이 번역 손실만으로 자동 학습. 이것이 "soft alignment"의 출발점.
+      </div>
+    </div>
+
+    <h3>4.3 Soft Attention vs Hard Alignment</h3>
+    <table>
+      <tr><th>비교 항목</th><th>전통 SMT의 Hard Alignment</th><th>본 논문의 Soft Attention</th></tr>
+      <tr><td>정렬 방식</td><td>한 출력 단어 ↔ 한 소스 단어 (혹은 구문) — 이산 결정</td><td>모든 소스 위치에 확률 $\alpha_{ij}$ 분포 — 가중합</td></tr>
+      <tr><td>미분 가능성</td><td>불가능 → EM/별도 추정 필요</td><td class="best">완전 미분 가능 → end-to-end 학습</td></tr>
+      <tr><td>학습 신호</td><td>외부 정렬 도구(GIZA++ 등)</td><td class="best">번역 손실만으로 충분</td></tr>
+      <tr><td>일대다 정렬</td><td>제한적</td><td>$\alpha_{ij}$가 여러 $j$에 퍼지면 자연스럽게 표현</td></tr>
+      <tr><td>계산 비용</td><td>전처리 비용 큼, 추론 빠름</td><td>매 디코딩 단계마다 $T_x$번 점수 계산 — $O(T_x \cdot T_y)$</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">🔍 왜 "soft"가 결정적이었나</div>
+      <p>이산 정렬은 그래디언트가 흐르지 않아 학습 알고리즘을 따로 짜야 합니다. Softmax 기반의 soft attention은 <strong>가중합 자체가 미분 가능</strong>하기 때문에, 기존 seq2seq 학습 파이프라인을 거의 그대로 두고 모듈만 끼워 넣을 수 있었습니다. 이 "끼워넣기 용이성"이 폭발적 확산의 결정적 요인입니다.</p>
+    </div>
+
+    <h3>4.4 디코더 — 컨텍스트 $c_i$가 매 시점 새로워진다</h3>
+    <div class="formula-box">
+      <div class="formula-title">📐 디코더 상태와 출력</div>
+      <div class="formula-content">
+        $$s_i = f(s_{i-1},\, y_{i-1},\, c_i)$$
+        $$p(y_i \mid y_1, \ldots, y_{i-1}, \mathbf{x}) = g(y_{i-1},\, s_i,\, c_i)$$
+      </div>
+      <div class="formula-note">
+        기존 RNN Encoder-Decoder는 $c$가 고정이지만, 여기서는 $c_i$가 시점 $i$마다 다르게 계산됨. $f$는 GRU, $g$는 maxout 후 softmax.
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 실험 설정 -->
+  <div class="section" id="experiments">
+    <h2>🧪 5. 실험 설계</h2>
+
+    <h3>5.1 데이터 — WMT'14 English → French</h3>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td>병렬 코퍼스</td><td>Europarl (61M), news commentary (5.5M), UN (421M), crawled corpora (90M + 272.5M) — 총 850M 단어</td></tr>
+      <tr><td>데이터 선택 후</td><td><strong>348M words</strong> (Axelrod et al., 2011의 data selection 방법 적용)</td></tr>
+      <tr><td>검증/테스트</td><td>news-test-2012 + news-test-2013 (dev), news-test-2014 (test)</td></tr>
+      <tr><td>어휘</td><td>소스/타겟 각각 <strong>가장 빈번한 30,000 단어</strong>, 그 외는 [UNK] 토큰</td></tr>
+      <tr><td>전처리</td><td>Moses 토크나이저, 그 외 lemmatization·stemming 없음</td></tr>
+    </table>
+
+    <h3>5.2 비교 모델 4종</h3>
+    <table>
+      <tr><th>모델</th><th>구조</th><th>학습 문장 최대 길이</th></tr>
+      <tr><td>RNNencdec-30</td><td>고정 컨텍스트 RNN Encoder-Decoder (Cho et al., 2014a)</td><td>30 단어</td></tr>
+      <tr><td>RNNencdec-50</td><td>위와 동일</td><td>50 단어</td></tr>
+      <tr><td class="best">RNNsearch-30</td><td>제안 모델 (BiRNN + Attention)</td><td>30 단어</td></tr>
+      <tr><td class="best">RNNsearch-50</td><td>제안 모델 (BiRNN + Attention)</td><td>50 단어</td></tr>
+    </table>
+
+    <h3>5.3 하이퍼파라미터</h3>
+    <ul style="font-size:0.9rem; padding-left:20px;">
+      <li>RNNencdec: 인코더/디코더 각각 hidden 1000</li>
+      <li>RNNsearch: forward/backward RNN 각각 hidden 1000, 디코더 hidden 1000</li>
+      <li>출력 확률: maxout hidden + single-layer softmax</li>
+      <li>최적화: SGD + Adadelta, 미니배치 80, 학습 약 5일 (RNNsearch-50)</li>
+      <li>추론: beam search (beam size 미공개 작음)</li>
+    </ul>
+  </div>
+
+  <!-- 6. 결과 분석 -->
+  <div class="section" id="results">
+    <h2>📊 6. 결과 분석</h2>
+
+    <h3>6.1 메인 BLEU 결과 (Table 1)</h3>
+    <table>
+      <tr><th>모델</th><th>모든 문장</th><th>알려진 단어만</th></tr>
+      <tr><td>RNNencdec-30</td><td>13.93</td><td>24.19</td></tr>
+      <tr><td>RNNsearch-30</td><td>21.50</td><td>31.44</td></tr>
+      <tr><td class="worst">RNNencdec-50</td><td class="worst">17.82</td><td>26.71</td></tr>
+      <tr><td class="best">RNNsearch-50</td><td class="best">26.75</td><td class="best">34.16</td></tr>
+      <tr><td>RNNsearch-50★ (수렴까지 추가 학습)</td><td>28.45</td><td>36.15</td></tr>
+      <tr><td>Moses (전통 SMT, phrase-based)</td><td>33.30</td><td>35.63</td></tr>
+    </table>
+
+    <div class="perf-chart" style="margin-top:18px;">
+      <div class="perf-row">
+        <div class="perf-label">RNNencdec-50</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:53%; background:#ef4444;">17.82</div></div>
+        <div class="perf-val">17.82</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">RNNsearch-50</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:80%; background:#7c3aed;">26.75</div></div>
+        <div class="perf-val">26.75</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">RNNsearch-50★</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:85%; background:#6d28d9;">28.45</div></div>
+        <div class="perf-val">28.45</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">Moses (SMT 기준선)</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:100%; background:#10b981;">33.30</div></div>
+        <div class="perf-val">33.30</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">📌 결과 해석</div>
+      <p>① RNNsearch-50은 RNNencdec-50 대비 BLEU 약 <strong>+8.93</strong>의 큰 차이로 우위. ② "알려진 단어만" 조건에서는 RNNsearch-50이 34.16 BLEU로 Moses(35.63)에 거의 근접. ③ Moses는 별도 단일어 코퍼스(418M words)를 추가로 사용하지만, RNNsearch는 병렬 코퍼스만 사용 — <strong>"같은 운동장이라면 NMT가 SMT를 따라잡는다"</strong>는 결정적 증거.</p>
+    </div>
+
+    <h3>6.2 문장 길이별 성능 곡선 (Figure 2)</h3>
+    <div class="length-chart"><div class="title">BLEU vs. 문장 길이 — 본 논문 Figure 2의 정성적 재현</div>
+BLEU
+ 30 │                                        ━━━━━━━━━━━━━━━━━━ RNNsearch-50 (평탄)
+ 28 │       ╱╲                              ╱
+ 26 │      ╱  ━━━━━━━━━━━━━━ RNNsearch-30 ╱  ↑ 50단어 학습이라
+ 24 │     ╱                  (~30까지 평탄,│   더 긴 문장도 안정
+ 22 │    ╱                    그 후 하락)  │
+ 20 │   ╱       ╱╲ RNNencdec-50
+ 18 │  ╱       ╱  ╲ ↓ 30~40 단어부터 급락
+ 16 │ ╱       ╱    ╲╲
+ 14 │╱  RNNencdec-30╲╲___________
+ 12 │       (20단어 이상에서 무너짐)
+    └─────┬─────┬─────┬─────┬─────┬─────┬──→ 입력 문장 길이(단어)
+          10    20    30    40    50    60+
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">📌 핵심 시사점</div>
+      <p>RNNsearch-50의 곡선은 60단어 근처까지 거의 평탄합니다. <strong>고정 길이 컨텍스트의 정보 병목이 사라졌다는 직접적 증거</strong>. 반대로 RNNencdec는 자신의 학습 최대 길이를 넘어가면 BLEU가 곤두박질칩니다.</p>
+    </div>
+
+    <h3>6.3 Alignment 시각화 (Figure 3)의 의미</h3>
+    <p>본 논문 Figure 3은 영→불 번역에서 학습된 $\alpha_{ij}$를 행렬 히트맵으로 보여줍니다. 주요 관찰:</p>
+    <ul style="padding-left:20px; font-size:0.9rem;">
+      <li><strong>대각선 패턴</strong>: 어순이 비슷한 구간에서는 attention이 대각선을 그림 — 즉 모델이 단조 정렬을 자동 학습.</li>
+      <li><strong>비단조 점프</strong>: 영어 "European Economic Area" ↔ 프랑스어 "zone économique européenne"에서 어순이 뒤집힌 부분은 attention도 뒤집힘 → <strong>학습 라벨 없이 어순 변환을 발견</strong>.</li>
+      <li><strong>일대다·다대일</strong>: 영어 한 단어가 프랑스어 여러 토큰에 퍼지는 경우 $\alpha_{ij}$가 부드럽게 분산.</li>
+    </ul>
+
+    <div class="quote-box">
+      "The strength of the soft-alignment ... is evident from, e.g., Fig. 3 (d). ... it is able to look at both [the] and [man]." — Bahdanau et al. (2014)
+    </div>
+  </div>
+
+  <!-- 7. 강점·한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점과 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li><strong>가변 길이 정렬을 자동 학습</strong> — 외부 정렬 도구(GIZA++) 불필요</li>
+          <li><strong>긴 문장 robust</strong> — 60단어 이상에서도 성능 유지</li>
+          <li><strong>해석 가능성</strong> — $\alpha_{ij}$ 히트맵으로 "어디를 보고 번역했는지" 가시화</li>
+          <li><strong>End-to-end 미분 가능</strong> — 기존 seq2seq 파이프라인에 쉽게 통합</li>
+          <li><strong>SMT 수준 근접</strong> — 같은 데이터 조건에서 phrase-based SMT를 따라잡음</li>
+          <li><strong>모듈성</strong> — Encoder/Decoder/Attention 분리 → 후속 확장 용이</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>❌ 한계</h4>
+        <ul>
+          <li><strong>$O(T_x \cdot T_y)$ Attention 비용</strong> — 시퀀스가 길면 계산·메모리 부담</li>
+          <li><strong>여전히 RNN 순차 처리</strong> — 인코더·디코더가 직렬, 병렬화 어려움</li>
+          <li><strong>30k 어휘 제한</strong> — OOV는 [UNK] 토큰, 고유명사·드문 단어에 취약</li>
+          <li><strong>장기 의존성</strong>은 GRU의 한계에 묶임 — attention이 모든 걸 해결하진 못함</li>
+          <li><strong>학습 시간</strong> — RNNsearch-50은 약 5일 (당시 단일 GPU)</li>
+          <li><strong>이론적 정당화 부족</strong> — Alignment score 함수 $a$의 선택($\tanh$ MLP)은 경험적</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">🧨 결정적 한계 — "RNN이 병목이다"</div>
+      <p>이 한계가 곧 다음 3년의 연구 방향을 정의했습니다. Attention이 강력하다면, <strong>"RNN을 빼고 attention만 남기면 어떨까?"</strong> — 이 질문이 2017년 Transformer로 이어집니다.</p>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 타임라인 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 영향력 타임라인 — Attention이 만든 NLP의 10년</h2>
+    <div class="timeline">
+      <div class="impact-item">
+        <div class="year">2014<br>본 논문</div>
+        <div class="content">
+          <h5>Bahdanau Attention 등장 (arXiv 1409.0473)</h5>
+          <p>최초의 soft attention. NMT에서 SMT를 처음으로 위협. "정렬과 번역을 함께 학습"이라는 패러다임 확립.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2015</div>
+        <div class="content">
+          <h5>Luong et al. — Global / Local Attention</h5>
+          <p>Bahdanau의 additive attention을 단순화한 <strong>dot-product / general / concat</strong> 세 가지 변형 제시. Local attention으로 계산 비용 절감. 이후 "Luong attention"이 산업계 표준이 됨.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2015-16</div>
+        <div class="content">
+          <h5>Attention의 전방위 확산</h5>
+          <p>이미지 캡셔닝(Xu et al., "Show Attend Tell"), 음성 인식(Chorowski et al.), 요약(Rush et al.), QA(Hermann et al.) — NLP를 넘어 모든 시퀀스 작업으로.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2016</div>
+        <div class="content">
+          <h5>Google NMT (GNMT) 상용화</h5>
+          <p>8층 LSTM + attention + 잔차 연결로 Google 번역 서비스 전체를 NMT로 교체. Bahdanau Attention 아이디어의 첫 산업 대규모 배포.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2017</div>
+        <div class="content">
+          <h5>"Attention is All You Need" — Transformer</h5>
+          <p>Vaswani et al.가 RNN을 완전히 제거하고 <strong>self-attention + multi-head</strong>로만 구성된 Transformer 제안. Bahdanau의 attention 아이디어를 극단까지 밀어붙인 결과. 병렬화로 학습 속도 폭증.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2018</div>
+        <div class="content">
+          <h5>BERT / GPT — 사전학습 시대</h5>
+          <p>Transformer를 백본으로 한 사전학습 언어모델 폭발. BERT(인코더 self-attention), GPT(디코더 self-attention) 모두 Bahdanau의 후손.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2020+</div>
+        <div class="content">
+          <h5>GPT-3, ChatGPT, GPT-4, LLaMA, Claude…</h5>
+          <p>현대 LLM 전부가 Transformer = self-attention 기반. <strong>2014년의 작은 feedforward 정렬 모듈이 2026년 수조 파라미터 모델의 핵심 연산이 됨.</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">🌐 영향력 한 줄</div>
+      <p>본 논문은 <strong>"고정 압축 → 동적 참조"</strong>라는 사고의 전환을 단 한 번 만들었고, 그 전환 위에 오늘날의 모든 LLM이 서 있습니다.</p>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🧭 9. 비판적 평가 — 2026년 시점에서 다시 보기</h2>
+
+    <h3>9.1 재현성 (Reproducibility)</h3>
+    <p>저자들은 코드를 공개했고(Theano 기반 GroundHog), 데이터(WMT'14)와 전처리 절차도 명시했습니다. 다만 2026년 기준으로는:</p>
+    <ul style="padding-left:20px; font-size:0.9rem;">
+      <li>Theano는 2017년 개발 중단 → 원본 코드 실행 자체가 까다로움. PyTorch/TF 재구현이 사실상 표준.</li>
+      <li>일부 하이퍼파라미터(beam size, dropout 등)는 본문에 명시되지 않아 후속 연구마다 약간씩 다른 BLEU.</li>
+      <li>그럼에도 핵심 결과(긴 문장에서 RNNsearch &gt; RNNencdec)는 수많은 재구현에서 확인됨 — <strong>재현 가능성은 매우 높음</strong>.</li>
+    </ul>
+
+    <h3>9.2 후속 연구가 보존한 핵심 가치</h3>
+    <table>
+      <tr><th>아이디어</th><th>2026년에도 살아있는가?</th></tr>
+      <tr><td>"고정 벡터로 압축하지 마라"</td><td class="best">✅ 모든 Transformer 기반 모델의 전제</td></tr>
+      <tr><td>Softmax 가중합 = 미분 가능 정렬</td><td class="best">✅ self-attention의 핵심 수식과 동일</td></tr>
+      <tr><td>$e_{ij} = v^\top \tanh(Ws + Uh)$ (additive)</td><td>⚠️ scaled dot-product에 사실상 대체됨 (효율성 차이)</td></tr>
+      <tr><td>BiRNN 인코더</td><td>❌ Transformer encoder로 대체</td></tr>
+      <tr><td>Attention 가중치의 해석 가능성</td><td>⚠️ 여전히 시각화되지만, "그것이 진짜 모델의 추론 근거인가"에 대해 논쟁(Jain &amp; Wallace 2019 등)</td></tr>
+    </table>
+
+    <h3>9.3 현재 시점에서의 한계 인식</h3>
+    <div class="critical-box">
+      <div class="ch">🔎 2026년 관점의 솔직한 평가</div>
+      <p>① 본 논문이 제시한 BLEU 28.45는 오늘날 표준 Transformer 베이스라인(40+)에 한참 못 미칩니다. ② Attention 가중치를 "모델이 무엇을 보았는가"의 직접 증거로 해석하는 것은 후속 연구들이 회의적으로 본 부분입니다. ③ 그러나 이 모든 비판은 <strong>본 논문이 만들어낸 패러다임 안에서 이뤄지는 비판</strong>이라는 점이 본 논문의 진정한 위상을 역설적으로 증명합니다.</p>
+    </div>
+
+    <h3>9.4 종합 평가</h3>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>👍 역사적 가치</h4>
+        <ul>
+          <li>NLP·딥러닝 역사에서 <strong>"전·후"를 가르는 분기점</strong>의 하나 (Word2Vec, AlexNet, Transformer와 동급)</li>
+          <li>아이디어가 단순하고 우아함 — 12페이지로 10년의 흐름을 결정</li>
+          <li>이론과 실험의 균형 — 직관, 수식, 시각화, BLEU 모두 갖춤</li>
+          <li>오픈소스 + 명확한 baseline 비교로 후속 연구의 진입장벽 낮춤</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>👎 한계 / 아쉬운 점</h4>
+        <ul>
+          <li>왜 additive attention이 좋은지에 대한 이론적 분석 부족</li>
+          <li>오직 EN→FR 한 방향만 평가 (단언어 일반화에 대한 증거 약함)</li>
+          <li>BLEU만 사용 — 사람 평가 / 의미적 적합성 없음</li>
+          <li>학습 비용 정당화는 정성적 수준</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">🎓 학습자에게 주는 권고</div>
+      <p>이 논문은 "Transformer를 이해하려면 반드시 먼저 읽어야 할 1편"입니다. <strong>$\alpha_{ij}$가 softmax로 계산된다는 사실 하나</strong>가 self-attention의 $\text{softmax}(QK^\top/\sqrt{d_k})V$로 직결됩니다. 수식과 Figure 3 시각화를 손으로 따라 그려 보면 현대 LLM의 절반은 이해한 셈입니다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W2 · Bahdanau et al. (2014/2015) · 2026.05.30 작성<br>
+  위치: c:\_proj\study_for_article_of_ai\w2\02_분석리포트.html</p>
+</footer>
+
+</body>
+</html>

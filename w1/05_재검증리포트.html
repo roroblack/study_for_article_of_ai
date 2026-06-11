@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>재검증 리포트 - 원문 토글 기능 및 GUIDE.md 반영 상태</title>
+<style>
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; margin: 0; background: #0b1220; color: #dbe4f0; line-height: 1.75; }
+  .hero { padding: 42px 28px; background: linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #0d9488 100%); border-bottom: 4px solid #14b8a6; }
+  .hero h1 { margin: 0 0 8px; font-size: 1.9rem; color: #f8fafc; }
+  .hero p { margin: 0; color: #cbd5e1; font-size: 0.95rem; }
+  .container { max-width: 980px; margin: 0 auto; padding: 28px 18px 40px; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22); }
+  h2 { margin: 0 0 14px; color: #5eead4; font-size: 1.18rem; }
+  h3 { margin: 18px 0 8px; color: #a7f3d0; font-size: 1rem; }
+  p { margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+  th { text-align: left; background: #0f766e; color: #f0fdfa; padding: 10px 12px; }
+  td { padding: 10px 12px; border-bottom: 1px solid #243042; vertical-align: top; }
+  tr:nth-child(even) td { background: #0f172a; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+  .pass { background: #064e3b; color: #6ee7b7; }
+  .partial { background: #78350f; color: #fcd34d; }
+  .fail { background: #7f1d1d; color: #fca5a5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+  .stat { background: #0f172a; border: 1px solid #223049; border-radius: 12px; padding: 16px; }
+  .stat .value { font-size: 1.8rem; font-weight: 700; color: #5eead4; }
+  .stat .label { margin-top: 4px; font-size: 0.82rem; color: #94a3b8; }
+  .note { background: #0f1f2f; border-left: 4px solid #38bdf8; padding: 12px 14px; border-radius: 0 8px 8px 0; color: #dbeafe; margin-top: 10px; }
+  ul { margin: 10px 0 0; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  code { background: #020617; border: 1px solid #1e293b; border-radius: 6px; padding: 2px 6px; color: #fde68a; }
+  .summary { font-size: 1.02rem; color: #e5e7eb; }
+  .muted { color: #94a3b8; }
+  @media (max-width: 700px) {
+    .hero h1 { font-size: 1.55rem; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>원문 토글 기능 / GUIDE.md 재검증 리포트</h1>
+  <p>대상 파일: w1/01_한글번역.html · 검증일: 2026-05-28 · 이번 리포트는 기존 04_점검리포트.html을 보완하는 재검증본입니다.</p>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h2>종합 판정</h2>
+    <p class="summary"><span class="pill pass">기능 PASS</span> 번역 문단 클릭 시 원문을 펼치고 다시 클릭 시 접는 토글 기능은 실제 브라우저에서 정상 동작했습니다.</p>
+    <p class="summary"><span class="pill partial">가이드 부분 준수</span> GUIDE.md에 추가된 토글 규칙은 반영되어 있지만, GUIDE가 별도로 요구하는 섹션 시작 전 <b>정적 원문 인용 박스</b>는 실제 본문에 배치되지 않았습니다.</p>
+    <div class="grid">
+      <div class="stat"><div class="value">44</div><div class="label">번역 문단 data-tr 개수</div></div>
+      <div class="stat"><div class="value">44</div><div class="label">원문 JSON 키 개수</div></div>
+      <div class="stat"><div class="value">0</div><div class="label">실제 original 박스 요소 수</div></div>
+      <div class="stat"><div class="value">1 / 1</div><div class="label">전체 펼침 / 접기 버튼</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. 원문 토글 기능 검증</h2>
+    <table>
+      <tr><th>검증 항목</th><th>결과</th><th>판정</th></tr>
+      <tr><td>브라우저 렌더링</td><td>로컬 HTML을 브라우저로 열었을 때 번역 문단이 클릭 가능한 요소로 노출됨</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>첫 문단 클릭</td><td>초록 첫 문단 클릭 후 DOM 상태: <code>active=true</code>, <code>boxVisible=true</code>, <code>visibleOriginalBoxes=1</code></td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>재클릭으로 닫기</td><td>같은 문단 재클릭 후 DOM 상태: <code>active=false</code>, <code>boxVisible=false</code>, <code>visibleOriginalBoxes=0</code></td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>원문 데이터 매핑</td><td><code>data-tr</code> 44개와 원문 JSON 키 44개가 일치함</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>전체 토글 버튼</td><td><code>btn-expand-all</code>, <code>btn-collapse-all</code> 각 1개 존재</td><td><span class="pill pass">PASS</span></td></tr>
+    </table>
+    <div class="note">
+      구현 방식은 GUIDE가 요구한 패턴과 일치합니다: <code>class="tr" data-tr="ID"</code>, <code>originals-data</code> JSON, 클릭 시 생성/토글되는 <code>.orig-hidden</code> 박스, 그리고 전체 펼침/접기 버튼이 모두 들어 있습니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. GUIDE.md 반영 상태</h2>
+    <table>
+      <tr><th>가이드 항목</th><th>관찰 결과</th><th>판정</th></tr>
+      <tr><td>MathJax 포함</td><td>head에 MathJax 설정 및 CDN 스크립트 포함</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>네비게이션 앵커</td><td>초록~참고문헌까지 상단 네비게이션 존재</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>쉬운 설명 박스</td><td>각 주요 섹션에 <code>.easy-box</code> 존재</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>전문용어 해설 박스</td><td><code>.term-box</code> 다수 존재</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>수식 박스</td><td><code>.formula-box</code> 구조 존재</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>원문 토글 기능</td><td>토글 마킹 + JSON + JS 모두 구현, 실제 클릭 동작 확인</td><td><span class="pill pass">PASS</span></td></tr>
+      <tr><td>각 섹션 시작 전 원문 인용 박스</td><td>CSS <code>.original</code> 정의는 있으나 실제 <code>&lt;div class="original"&gt;</code> 요소 수는 0개</td><td><span class="pill fail">미반영</span></td></tr>
+    </table>
+    <div class="note">
+      핵심 차이는 여기입니다. 현재 파일은 <b>정적 원문 인용 박스</b> 대신 <b>동적 클릭 토글</b> 중심으로 구현되어 있습니다. 따라서 GUIDE.md의 신규 토글 규칙은 반영되었지만, 기존 규칙인 "각 섹션 시작 전 원문 문장 표시"는 현재 상태에서 충족되지 않습니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 수치 근거</h2>
+    <table>
+      <tr><th>지표</th><th>값</th><th>해석</th></tr>
+      <tr><td><code>TrParagraphCount</code></td><td>44</td><td>토글 대상 번역 문단이 충분히 마킹되어 있음</td></tr>
+      <tr><td><code>OriginalDataKeyCount</code></td><td>44</td><td>번역 문단과 원문 데이터 개수가 맞음</td></tr>
+      <tr><td><code>OriginalBoxElementCount</code></td><td>0</td><td>정적 원문 인용 박스는 실제 본문에 없음</td></tr>
+      <tr><td><code>OriginalCssClassCount</code></td><td>1</td><td>스타일 정의는 있지만 실사용 요소가 없음</td></tr>
+      <tr><td><code>ExpandButtonCount</code></td><td>1</td><td>전체 펼침 버튼 존재</td></tr>
+      <tr><td><code>CollapseButtonCount</code></td><td>1</td><td>전체 접기 버튼 존재</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>4. 최종 결론</h2>
+    <ul>
+      <li>"번역한 부분 클릭하면 원문 보여주는 기능"은 잘 구현되어 있습니다. 브라우저에서 실제 클릭과 재클릭으로 열림/닫힘을 확인했습니다.</li>
+      <li>GUIDE.md는 <b>부분 반영</b> 상태입니다. 원문 토글 관련 추가 규칙은 반영됐지만, 섹션 시작 전 대표 원문 문장을 정적으로 보여주는 <b>원문 인용 박스</b>는 빠져 있습니다.</li>
+      <li>따라서 최종 판정은 <b>기능 PASS / GUIDE 반영 PARTIAL</b>입니다.</li>
+    </ul>
+    <div class="note">
+      완전 준수로 올리려면, 현재의 클릭 토글 기능은 유지한 채 각 주요 섹션 제목 바로 아래에 <code>&lt;div class="original"&gt;</code> 형태의 대표 원문 문장을 추가하는 것이 가장 작은 수정입니다.
+    </div>
+    <p class="muted" style="margin-top: 14px;">제출 파일: <b>w1/05_재검증리포트.html</b></p>
+  </div>
+</div>
+
+</body>
+</html>

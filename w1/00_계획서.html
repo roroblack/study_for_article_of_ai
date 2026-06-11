@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>논문 분석 계획서 - Word2Vec</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f0f4f8; color: #2d3748; line-height: 1.8; }
+  .hero { background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 50%, #3182ce 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2.4rem; font-weight: 700; margin-bottom: 12px; }
+  .hero p { font-size: 1.1rem; opacity: 0.9; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; padding: 4px 16px; font-size: 0.85rem; margin: 8px 4px; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 32px; margin-bottom: 28px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .section h2 { font-size: 1.5rem; color: #1a365d; border-left: 5px solid #3182ce; padding-left: 16px; margin-bottom: 20px; }
+  .section h3 { font-size: 1.15rem; color: #2b6cb0; margin: 18px 0 10px 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th { background: #2b6cb0; color: white; padding: 12px 16px; text-align: left; font-size: 0.9rem; }
+  td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  .task-list { list-style: none; }
+  .task-list li { padding: 14px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; align-items: flex-start; gap: 14px; }
+  .task-list li .num { background: #3182ce; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
+  .task-list li.t1 { background: #ebf8ff; border-left: 4px solid #3182ce; }
+  .task-list li.t2 { background: #f0fff4; border-left: 4px solid #38a169; }
+  .task-list li.t3 { background: #fffaf0; border-left: 4px solid #dd6b20; }
+  .task-list li.t4 { background: #faf5ff; border-left: 4px solid #805ad5; }
+  .task-list li.t5 { background: #fff5f5; border-left: 4px solid #e53e3e; }
+  .deliverable-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+  .deliverable-card { border-radius: 10px; padding: 20px; }
+  .deliverable-card h4 { font-size: 1.05rem; margin-bottom: 8px; }
+  .deliverable-card p { font-size: 0.88rem; color: #4a5568; }
+  .dc1 { background: #ebf8ff; border: 1px solid #bee3f8; }
+  .dc1 h4 { color: #2b6cb0; }
+  .dc2 { background: #f0fff4; border: 1px solid #c6f6d5; }
+  .dc2 h4 { color: #276749; }
+  .dc3 { background: #fffaf0; border: 1px solid #fbd38d; }
+  .dc3 h4 { color: #c05621; }
+  .dc4 { background: #faf5ff; border: 1px solid #d6bcfa; }
+  .dc4 h4 { color: #553c9a; }
+  .improvement-box { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-top: 12px; }
+  .improvement-box h4 { color: #2d3748; font-size: 0.95rem; margin-bottom: 8px; }
+  .improvement-box ul { padding-left: 20px; font-size: 0.88rem; color: #4a5568; }
+  .improvement-box ul li { margin-bottom: 4px; }
+  .evaluation-criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  .ec-item { background: #edf2f7; border-radius: 8px; padding: 14px; text-align: center; }
+  .ec-item .score { font-size: 1.8rem; font-weight: 700; color: #3182ce; }
+  .ec-item .label { font-size: 0.82rem; color: #4a5568; margin-top: 4px; }
+  .timeline { border-left: 3px solid #3182ce; padding-left: 24px; margin-top: 12px; }
+  .timeline-item { position: relative; margin-bottom: 20px; }
+  .timeline-item::before { content: ''; position: absolute; left: -30px; top: 6px; width: 12px; height: 12px; background: #3182ce; border-radius: 50%; }
+  .timeline-item h4 { font-size: 0.95rem; color: #1a365d; font-weight: 700; }
+  .timeline-item p { font-size: 0.85rem; color: #4a5568; margin-top: 4px; }
+  .note-box { background: #fffbeb; border: 1px solid #f6e05e; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .note-box p { font-size: 0.88rem; color: #744210; }
+  footer { text-align: center; padding: 24px; color: #718096; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📋 논문 분석 작업 계획서</h1>
+  <p>Distributed Representations of Words and Phrases and their Compositionality</p>
+  <div style="margin-top:16px;">
+    <span class="badge">Mikolov et al. (2013)</span>
+    <span class="badge">Google Inc.</span>
+    <span class="badge">Word2Vec / Skip-gram</span>
+    <span class="badge">NeurIPS 2013</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 1. 대상 논문 정보 -->
+  <div class="section">
+    <h2>1. 대상 논문 정보</h2>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><strong>제목</strong></td><td>Distributed Representations of Words and Phrases and their Compositionality</td></tr>
+      <tr><td><strong>저자</strong></td><td>Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado, Jeffrey Dean</td></tr>
+      <tr><td><strong>소속</strong></td><td>Google Inc., Mountain View</td></tr>
+      <tr><td><strong>발표</strong></td><td>NeurIPS 2013 (arXiv: 1310.4546)</td></tr>
+      <tr><td><strong>분야</strong></td><td>자연어 처리(NLP), 단어 임베딩(Word Embedding), 딥러닝</td></tr>
+      <tr><td><strong>총 페이지</strong></td><td>9페이지</td></tr>
+      <tr><td><strong>파일</strong></td><td>distributed_representations_of_words_and_phrases_and_their_compositionality.pdf</td></tr>
+    </table>
+  </div>
+
+  <!-- 2. 작업 개요 -->
+  <div class="section">
+    <h2>2. 작업 개요 및 산출물</h2>
+    <div class="deliverable-grid">
+      <div class="deliverable-card dc1">
+        <h4>📄 계획서 (현재 파일)</h4>
+        <p>00_계획서.html<br>전체 작업 계획 및 구조 정의</p>
+      </div>
+      <div class="deliverable-card dc2">
+        <h4>🌐 한글 번역본</h4>
+        <p>01_한글번역.html<br>논문 전체 번역 + 전문용어/수식 해설</p>
+      </div>
+      <div class="deliverable-card dc3">
+        <h4>📊 분석 리포트</h4>
+        <p>02_분석리포트.html<br>논문 구조·방법론·실험 심층 분석</p>
+      </div>
+      <div class="deliverable-card dc4">
+        <h4>✨ 핵심 요약</h4>
+        <p>03_핵심요약.html<br>1페이지 치트시트 + 시각화 요약</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 세부 작업 계획 -->
+  <div class="section">
+    <h2>3. 세부 작업 계획</h2>
+    <ul class="task-list">
+      <li class="t1">
+        <div class="num">1</div>
+        <div>
+          <strong>한글 번역 (01_한글번역.html)</strong><br>
+          <span style="font-size:0.88rem;color:#4a5568;">논문 전체(초록, 서론, 모델 설명, 실험, 결론, 참고문헌)를 자연스러운 한국어로 번역한다. 전문 용어는 원어와 한글 표기를 병기하고, 수식에는 직관적인 해설을 추가한다. 비전문가(고등학생 수준)도 이해할 수 있도록 각 섹션 앞에 "쉬운 설명" 박스를 제공한다.</span>
+        </div>
+      </li>
+      <li class="t2">
+        <div class="num">2</div>
+        <div>
+          <strong>분석 리포트 (02_분석리포트.html)</strong><br>
+          <span style="font-size:0.88rem;color:#4a5568;">논문의 연구 배경, 핵심 기여(contribution), 방법론 상세 분석, 실험 설계 및 결과 해석, 한계점, 후속 연구에 미친 영향을 전문적으로 분석한다. 논문 구조 다이어그램, 실험 결과 비교표, 알고리즘 설명 포함.</span>
+        </div>
+      </li>
+      <li class="t3">
+        <div class="num">3</div>
+        <div>
+          <strong>핵심 요약 (03_핵심요약.html)</strong><br>
+          <span style="font-size:0.88rem;color:#4a5568;">1페이지 치트시트 형식으로 핵심 개념, 주요 수식, 실험 결과, 의의를 한눈에 파악할 수 있게 시각화한다. 인포그래픽 스타일로 구성.</span>
+        </div>
+      </li>
+      <li class="t4">
+        <div class="num">4</div>
+        <div>
+          <strong>자체 평가 및 개선 (3회 이상)</strong><br>
+          <span style="font-size:0.88rem;color:#4a5568;">각 파일 생성 후 정확성, 완성도, 가독성, 용어 해설 충분성을 기준으로 자체 평가하고, 미흡한 부분을 개선하는 과정을 최소 3회 반복한다.</span>
+        </div>
+      </li>
+      <li class="t5">
+        <div class="num">5</div>
+        <div>
+          <strong>GUIDE.md 작성 (루트 위치)</strong><br>
+          <span style="font-size:0.88rem;color:#4a5568;">본 작업의 전체 워크플로우, 파일 구조, HTML 작성 규칙, 용어 처리 기준, 향후 PDF 분석 작업 시 참고할 가이드라인을 문서화한다.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 4. 전문용어 처리 기준 -->
+  <div class="section">
+    <h2>4. 전문용어 및 수식 처리 기준</h2>
+    <h3>📌 전문용어 처리 원칙</h3>
+    <table>
+      <tr><th>원어</th><th>한글 표기</th><th>해설 방식</th></tr>
+      <tr><td>Distributed Representation</td><td>분산 표현</td><td>개념 박스 + 비유 설명</td></tr>
+      <tr><td>Skip-gram Model</td><td>스킵-그램 모델</td><td>도식화 + 직관적 설명</td></tr>
+      <tr><td>Hierarchical Softmax</td><td>계층적 소프트맥스</td><td>트리 구조 설명 포함</td></tr>
+      <tr><td>Negative Sampling</td><td>네거티브 샘플링</td><td>수식 + 직관 설명</td></tr>
+      <tr><td>Subsampling</td><td>서브샘플링</td><td>개념 설명 + 수식 해설</td></tr>
+      <tr><td>Word Embedding</td><td>단어 임베딩</td><td>벡터 공간 시각화 비유</td></tr>
+      <tr><td>Cosine Similarity</td><td>코사인 유사도</td><td>수학적 정의 + 그림 설명</td></tr>
+      <tr><td>PCA</td><td>주성분 분석</td><td>차원 축소 개념 설명</td></tr>
+      <tr><td>NCE</td><td>노이즈 대조 추정</td><td>통계적 배경 설명</td></tr>
+      <tr><td>Huffman Tree</td><td>허프만 트리</td><td>이진 트리 구조 설명</td></tr>
+    </table>
+
+    <h3>📐 수식 처리 원칙</h3>
+    <div class="improvement-box">
+      <h4>수식 해설 포함 기준</h4>
+      <ul>
+        <li>모든 수식 앞에 "이 수식이 말하는 것" 해설 박스 추가</li>
+        <li>각 기호(변수)의 의미를 주석 형태로 표기</li>
+        <li>수식의 직관적 의미를 일상 언어로 재설명</li>
+        <li>초등학생 비유: 복잡한 수식은 간단한 비유로 먼저 소개</li>
+        <li>수식 렌더링: MathJax 라이브러리 사용 (HTML 내 LaTeX)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 5. 자체 평가 기준 -->
+  <div class="section">
+    <h2>5. 자체 평가 기준</h2>
+    <div class="evaluation-criteria">
+      <div class="ec-item">
+        <div class="score">①</div>
+        <div class="label">번역 정확성<br><small>원문 의미 충실도</small></div>
+      </div>
+      <div class="ec-item">
+        <div class="score">②</div>
+        <div class="label">완성도<br><small>누락 섹션 없음</small></div>
+      </div>
+      <div class="ec-item">
+        <div class="score">③</div>
+        <div class="label">가독성<br><small>레이아웃·시각화</small></div>
+      </div>
+      <div class="ec-item">
+        <div class="score">④</div>
+        <div class="label">용어 해설<br><small>비전문가 이해 가능</small></div>
+      </div>
+      <div class="ec-item">
+        <div class="score">⑤</div>
+        <div class="label">수식 해설<br><small>직관적 설명 포함</small></div>
+      </div>
+      <div class="ec-item">
+        <div class="score">⑥</div>
+        <div class="label">분석 깊이<br><small>비판적 시각 포함</small></div>
+      </div>
+    </div>
+    <div class="improvement-box" style="margin-top:20px;">
+      <h4>개선 사이클 (최소 3회)</h4>
+      <ul>
+        <li><strong>1차 개선:</strong> 번역 오류 수정, 누락 용어 해설 추가, 수식 해설 보완</li>
+        <li><strong>2차 개선:</strong> 가독성 향상 (레이아웃, 색상, 구조), 분석 깊이 강화</li>
+        <li><strong>3차 개선:</strong> 최종 검토 - 전문가·비전문가 관점에서 전체 검토 후 마무리</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 6. 작업 일정 -->
+  <div class="section">
+    <h2>6. 작업 일정</h2>
+    <div class="timeline">
+      <div class="timeline-item">
+        <h4>Step 1 · 계획서 작성</h4>
+        <p>00_계획서.html 생성 → 전체 작업 방향 정의</p>
+      </div>
+      <div class="timeline-item">
+        <h4>Step 2 · 한글 번역본 생성</h4>
+        <p>01_한글번역.html → 전체 번역 + 용어·수식 해설</p>
+      </div>
+      <div class="timeline-item">
+        <h4>Step 3 · 분석 리포트 생성</h4>
+        <p>02_분석리포트.html → 심층 분석 + 의의 평가</p>
+      </div>
+      <div class="timeline-item">
+        <h4>Step 4 · 핵심 요약 생성</h4>
+        <p>03_핵심요약.html → 치트시트 + 인포그래픽</p>
+      </div>
+      <div class="timeline-item">
+        <h4>Step 5 · 자체 평가 3회 반복</h4>
+        <p>각 파일 검토 → 개선 사항 적용 → 최종 완성</p>
+      </div>
+      <div class="timeline-item">
+        <h4>Step 6 · GUIDE.md 작성</h4>
+        <p>루트 위치에 가이드라인 문서 생성</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <p>⚠️ <strong>주의사항:</strong> 모든 전문 용어와 수식은 해설과 함께 제공됩니다. 번역은 직역보다 의역을 우선하되 기술적 정확성을 유지합니다. 각 HTML 파일은 독립적으로 열람 가능하며 MathJax를 통해 수식을 렌더링합니다.</p>
+  </div>
+
+  <!-- 자체 평가 결과 -->
+  <div class="section" style="border-top-color:#16a34a;">
+    <h2>✅ 자체 평가 3회 완료 결과</h2>
+    <table>
+      <tr><th>사이클</th><th>개선 대상 파일</th><th>주요 개선 내용</th><th>상태</th></tr>
+      <tr>
+        <td><strong>1차</strong></td>
+        <td>01_한글번역.html</td>
+        <td>그림 2(PCA 국가-수도 시각화) 설명 추가, 표 4(최근접 구문 이웃 비교) 추가, 참고문헌 9개→20개로 완전 수록</td>
+        <td style="color:#16a34a; font-weight:700;">✅ 완료</td>
+      </tr>
+      <tr>
+        <td><strong>2차</strong></td>
+        <td>02_분석리포트.html, 03_핵심요약.html</td>
+        <td>코사인 유사도 수식 + 직관 설명 추가, 그림 2 PCA 분석 섹션 추가, 노이즈 분포 U(w)^(3/4)/Z 상세 해설 추가</td>
+        <td style="color:#16a34a; font-weight:700;">✅ 완료</td>
+      </tr>
+      <tr>
+        <td><strong>3차</strong></td>
+        <td>01_한글번역.html, 02_분석리포트.html, 03_핵심요약.html</td>
+        <td>NCE vs NEG 비교표 추가, 용어 퀵 레퍼런스 섹션 추가, "Word2Vec→현대AI" 연결 섹션 추가</td>
+        <td style="color:#16a34a; font-weight:700;">✅ 완료</td>
+      </tr>
+    </table>
+    <div style="background:#f0fdf4; border:1px solid #a7f3d0; border-radius:8px; padding:14px; margin-top:14px; font-size:0.88rem; color:#14532d;">
+      <strong>최종 평가 요약:</strong> 3회 개선 사이클을 통해 번역 정확성, 완성도(그림·표 전체 포함), 비전문가 접근성(초등학생 수준 비유), 전문가 수준 분석(비판적 평가, 역사적 맥락), 수식 해설(6개 수식 + NCE vs NEG + 코사인 유사도 + 노이즈 분포)이 모두 충족되었습니다.
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>계획서 작성일: 2026.05.28 | 대상 논문: Mikolov et al. (2013) | 작업 파일 위치: c:\_proj\study_for_article_of_ai\w1\ | 3회 개선 사이클 완료</p>
+</footer>
+
+</body>
+</html>

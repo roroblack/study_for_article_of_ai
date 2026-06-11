@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - AutoGen & Compound AI Systems</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+.hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 56px 36px; text-align: center; }
+.hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+.hero .sub { font-size: 1rem; opacity: 0.85; margin-bottom: 14px; }
+.badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 3px 12px; font-size: 0.8rem; margin: 3px; }
+nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 9px 36px; display: flex; gap: 18px; overflow-x: auto; }
+nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.83rem; white-space: nowrap; padding: 3px 7px; border-radius: 4px; }
+nav a:hover { background: rgba(255,255,255,0.15); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 36px 18px; }
+.sec { background: white; border-radius: 12px; padding: 32px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+.sec h2 { font-size: 1.4rem; color: #3730a3; margin-bottom: 16px; }
+.sec h3 { font-size: 1.1rem; color: #6d28d9; margin: 22px 0 10px; border-left: 4px solid #7c3aed; padding-left: 11px; }
+p { margin-bottom: 12px; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 13px; margin: 14px 0; }
+.cc { border-radius: 10px; padding: 16px; text-align: center; }
+.cc .icon { font-size: 1.8rem; margin-bottom: 7px; }
+.cc h4 { font-size: 0.88rem; margin-bottom: 5px; }
+.cc p { font-size: 0.8rem; color: #4a5568; margin: 0; }
+.cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+.cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+.cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+.cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.86rem; }
+th { background: #6d28d9; color: white; padding: 10px 12px; text-align: left; }
+td { padding: 9px 12px; border-bottom: 1px solid #ede9fe; }
+tr:nth-child(even) td { background: #faf5ff; }
+.best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+.chk { color: #10b981; font-weight: 700; }
+.crs { color: #ef4444; }
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 14px; }
+.cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 14px; }
+.pros h4 { color: #065f46; margin-bottom: 8px; }
+.cons h4 { color: #991b1b; margin-bottom: 8px; }
+.pros ul, .cons ul { padding-left: 16px; font-size: 0.86rem; }
+.pros ul li, .cons ul li { margin-bottom: 4px; }
+.timeline { position: relative; margin: 14px 0; }
+.timeline::before { content: ''; position: absolute; left: 17px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+.tl-item { display: flex; gap: 14px; margin-bottom: 16px; }
+.tl-year { background: #7c3aed; color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+.tl-body { background: #f5f3ff; border-radius: 8px; padding: 10px 13px; flex: 1; }
+.tl-body h5 { color: #3730a3; font-size: 0.88rem; margin-bottom: 3px; }
+.tl-body p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+.insight { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 12px 15px; margin: 12px 0; }
+.insight .ih { font-weight: 700; color: #92400e; font-size: 0.88rem; margin-bottom: 5px; }
+.insight p { font-size: 0.86rem; color: #78350f; margin: 0; }
+.critical { background: #fff1f2; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 12px 15px; margin: 12px 0; }
+.critical .ch { font-weight: 700; color: #9f1239; font-size: 0.88rem; margin-bottom: 5px; }
+.critical p { font-size: 0.86rem; color: #881337; margin: 0; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.bar-label { font-size: 0.78rem; color: #4a5568; min-width: 130px; text-align: right; }
+.bar-track { flex: 1; background: #ede9fe; border-radius: 3px; height: 20px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 0.72rem; font-weight: 700; color: white; }
+.bf-main { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+.bf-mid { background: linear-gradient(90deg, #6d28d9, #8b5cf6); }
+.bf-low { background: linear-gradient(90deg, #9ca3af, #d1d5db); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0; }
+.cmp-card { border-radius: 10px; padding: 18px; }
+.cmp-ag { background: #ede9fe; border: 2px solid #a78bfa; }
+.cmp-cai { background: #e0f2fe; border: 2px solid #7dd3fc; }
+.cmp-ag h4 { color: #5b21b6; margin-bottom: 10px; }
+.cmp-cai h4 { color: #075985; margin-bottom: 10px; }
+.cmp-card ul { padding-left: 16px; font-size: 0.86rem; color: #374151; }
+.cmp-card ul li { margin-bottom: 4px; }
+footer { text-align: center; padding: 24px; color: #a78bfa; font-size: 0.8rem; border-top: 1px solid #ede9fe; margin-top: 16px; }
+@media (max-width: 768px) { .pros-cons, .compare, .cgrid { grid-template-columns: 1fr; } nav { padding: 8px 14px; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 심층 분석 리포트</h1>
+  <div class="sub">AutoGen (Microsoft Research, 2023) + Compound AI Systems (Berkeley BAIR, 2024)</div>
+  <div>
+    <span class="badge">Wu et al. 2023</span>
+    <span class="badge">Zaharia et al. 2024</span>
+    <span class="badge">멀티에이전트 & 복합 AI 분석</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">연구 개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#arch">AutoGen 아키텍처</a>
+  <a href="#perf">성능 평가</a>
+  <a href="#compound">Compound AI 분석</a>
+  <a href="#compare">비교 분석</a>
+  <a href="#strength">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="wrap">
+
+  <div class="sec" id="overview">
+    <h2>📌 연구 개요 및 핵심 기여</h2>
+    <div class="cgrid">
+      <div class="cc cc1"><div class="icon">🤖</div><h4>AutoGen 프레임워크</h4><p>LLM·사람·도구를 조합한 커스터마이즈 가능 에이전트와 대화 프로그래밍 패러다임 제안</p></div>
+      <div class="cc cc2"><div class="icon">💬</div><h4>대화 프로그래밍</h4><p>복잡한 LLM 워크플로우를 멀티에이전트 대화로 통합하는 새로운 프로그래밍 패러다임</p></div>
+      <div class="cc cc3"><div class="icon">🔀</div><h4>복합 AI 개념화</h4><p>단일 모델→복합 시스템 패러다임 이동을 체계적으로 분석한 Berkeley BAIR 블로그</p></div>
+      <div class="cc cc4"><div class="icon">⚙️</div><h4>도구 생태계 분석</h4><p>DSPy·FrugalGPT 등 복합 AI 시스템의 설계·최적화·운영 도구 생태계 맵핑</p></div>
+    </div>
+  </div>
+
+  <div class="sec" id="background">
+    <h2>🔍 연구 배경 및 동기</h2>
+    <h3>AutoGen의 문제 제기</h3>
+    <p>AutoGPT, LangChain Agents 같은 단일 에이전트 시스템은 복잡한 작업 처리에 한계가 있었습니다. 역할 분리·사람 개입·코드 실행의 자연스러운 통합이 어려웠고, 개발자가 각 애플리케이션마다 상당한 맞춤 코드를 작성해야 했습니다.</p>
+    <div class="insight">
+      <div class="ih">핵심 통찰</div>
+      <p>GPT-4 같은 채팅 최적화 LLM이 피드백을 수용하는 능력을 갖추므로, 에이전트들이 서로 대화하는 방식이 LLM 애플리케이션 구축의 자연스럽고 강력한 방법론이 될 수 있다.</p>
+    </div>
+    <h3>Compound AI의 문제 제기</h3>
+    <p>AI 커뮤니티가 더 큰 모델 학습에만 집중하는 동안, Berkeley 연구진은 최고 성능 AI 결과들(AlphaCode 2, AlphaGeometry, Medprompt 등)이 단일 모델이 아닌 복합 시스템에서 나온다는 패턴을 발견했습니다. Databricks 조사에서 기업 LLM 앱의 60%가 RAG를, 30%가 멀티스텝 체인을 사용한다고 확인됐습니다.</p>
+    <div class="insight">
+      <div class="ih">핵심 통찰</div>
+      <p>최고 AI 성능은 "모델 크기 경쟁"이 아닌 "영리한 시스템 공학"에서 나온다. 충분한 엔지니어링 역량이 있다면 최대 규모 모델에 버금가는 결과를 달성할 수 있다.</p>
+    </div>
+  </div>
+
+  <div class="sec" id="arch">
+    <h2>🏗️ AutoGen 아키텍처 심층 분석</h2>
+    <h3>에이전트 계층 구조</h3>
+    <table>
+      <tr><th>에이전트 클래스</th><th>백엔드</th><th>역할</th><th>주요 용도</th></tr>
+      <tr><td><b>ConversableAgent</b></td><td>LLM+사람+도구</td><td>최상위 추상 클래스</td><td>모든 에이전트의 기반</td></tr>
+      <tr><td><b>AssistantAgent</b></td><td>LLM (GPT-4)</td><td>AI 어시스턴트</td><td>코드 작성·계획·문제 해결</td></tr>
+      <tr><td><b>UserProxyAgent</b></td><td>사람+도구</td><td>사람 대리인</td><td>코드 실행·사람 입력 중계</td></tr>
+      <tr><td><b>GroupChatManager</b></td><td>LLM</td><td>그룹 채팅 조율자</td><td>동적 화자 선택·브로드캐스트</td></tr>
+    </table>
+
+    <h3>대화 패턴 분류</h3>
+    <table>
+      <tr><th>패턴</th><th>구성</th><th>특징</th><th>사례</th></tr>
+      <tr><td><b>2-Agent 채팅</b></td><td>Assistant + UserProxy</td><td>가장 단순, 즉시 강력한 성능</td><td>수학 풀이, 코딩</td></tr>
+      <tr><td><b>중첩 채팅</b></td><td>에이전트 내 서브 대화</td><td>서브 작업 모듈화</td><td>RAG 시스템</td></tr>
+      <tr><td><b>그룹 채팅</b></td><td>GroupChatManager + N 에이전트</td><td>동적 화자 선택, 공유 컨텍스트</td><td>SW 개발팀 시뮬레이션</td></tr>
+      <tr><td><b>계층적 채팅</b></td><td>Commander → Writer/Safeguard</td><td>역할 분리·안전 검증</td><td>OptiGuide 코딩 시스템</td></tr>
+    </table>
+
+    <h3>human_input_mode 설정</h3>
+    <table>
+      <tr><th>모드</th><th>동작</th><th>권장 시점</th></tr>
+      <tr><td>ALWAYS</td><td>매 라운드 사람 입력 요청</td><td>개발·디버깅 초기</td></tr>
+      <tr><td>TERMINATE</td><td>특정 조건 시에만 개입</td><td>반자율 운영</td></tr>
+      <tr><td>NEVER</td><td>완전 자동 실행</td><td>검증 완료 후 배포</td></tr>
+    </table>
+  </div>
+
+  <div class="sec" id="perf">
+    <h2>📈 AutoGen 성능 평가</h2>
+    <h3>MATH 데이터셋 (GPT-4 기반)</h3>
+    <div class="bar-row"><div class="bar-label">AutoGen (전체)</div><div class="bar-track"><div class="bar-fill bf-main" style="width:69.5%;">69.5%</div></div></div>
+    <div class="bar-row"><div class="bar-label">ChatGPT+Code Interpreter</div><div class="bar-track"><div class="bar-fill bf-mid" style="width:55.2%;">55.2%</div></div></div>
+    <div class="bar-row"><div class="bar-label">GPT-4 (단독)</div><div class="bar-track"><div class="bar-fill bf-low" style="width:48.3%;">48.3%</div></div></div>
+
+    <h3>ALFWorld — 그라운딩 에이전트 효과</h3>
+    <div class="bar-row"><div class="bar-label">AutoGen 3-에이전트 (최고)</div><div class="bar-track"><div class="bar-fill bf-main" style="width:77%;">77%</div></div></div>
+    <div class="bar-row"><div class="bar-label">AutoGen 2-에이전트</div><div class="bar-track"><div class="bar-fill bf-mid" style="width:63%;">63%</div></div></div>
+    <div class="bar-row"><div class="bar-label">ReAct (기준선)</div><div class="bar-track"><div class="bar-fill bf-low" style="width:54%;">54%</div></div></div>
+
+    <h3>OptiGuide F1 (코드 안전성)</h3>
+    <div class="bar-row"><div class="bar-label">Multi-GPT4</div><div class="bar-track"><div class="bar-fill bf-main" style="width:96%;">96%</div></div></div>
+    <div class="bar-row"><div class="bar-label">Single-GPT4</div><div class="bar-track"><div class="bar-fill bf-mid" style="width:88%;">88%</div></div></div>
+    <div class="bar-row"><div class="bar-label">Single-GPT3.5</div><div class="bar-track"><div class="bar-fill bf-low" style="width:48%;">48%</div></div></div>
+
+    <div class="insight">
+      <div class="ih">평가 분석</div>
+      <p>GPT-3.5에서 멀티 vs. 싱글 에이전트 F1 격차가 +35%p로 매우 큽니다. 약한 기반 모델일수록 역할 분리와 검증의 효과가 크다는 것을 시사합니다. GPT-4에서도 +8%p 향상이 있으나 격차는 작습니다.</p>
+    </div>
+  </div>
+
+  <div class="sec" id="compound">
+    <h2>🔬 Compound AI Systems 분석</h2>
+    <h3>패러다임 전환의 증거</h3>
+    <table>
+      <tr><th>시스템</th><th>컴포넌트</th><th>결과</th></tr>
+      <tr><td><b>AlphaCode 2</b></td><td>파인튜닝 LLM + 코드 실행 + 클러스터링</td><td class="best">코딩 대회 인간 상위 85%</td></tr>
+      <tr><td><b>AlphaGeometry</b></td><td>LLM + 기호 수학 엔진</td><td class="best">수학올림피아드 은-금 수준</td></tr>
+      <tr><td><b>Medprompt</b></td><td>GPT-4 + 최근접 이웃 검색 + CoT + 앙상블</td><td>전문 의료 모델 Med-PaLM 능가</td></tr>
+      <tr><td><b>Gemini CoT@32</b></td><td>Gemini + 32회 샘플링 추론</td><td>MMLU 90.04% (GPT-4 5-shot 86.4% 상회)</td></tr>
+    </table>
+
+    <h3>3대 개발 과제와 해결 도구</h3>
+    <table>
+      <tr><th>과제</th><th>핵심 문제</th><th>해결 도구</th></tr>
+      <tr><td><b>설계 공간</b></td><td>RAG 하나에도 수십 가지 조합</td><td>LangChain, LlamaIndex, DSPy</td></tr>
+      <tr><td><b>최적화</b></td><td>미분 불가 컴포넌트 포함 시스템</td><td>DSPy, Toolformer, AlphaGeometry</td></tr>
+      <tr><td><b>MLOps</b></td><td>가변 에이전트 경로 추적·디버깅</td><td>LangSmith, Phoenix, Databricks</td></tr>
+    </table>
+  </div>
+
+  <div class="sec" id="compare">
+    <h2>⚖️ 비교 분석</h2>
+    <h3>두 자료의 관점 차이</h3>
+    <div class="compare">
+      <div class="cmp-card cmp-ag">
+        <h4>AutoGen (2023) — 구현 관점</h4>
+        <ul>
+          <li>멀티에이전트 대화의 <b>구체적 구현체</b></li>
+          <li>6가지 응용 사례 실증 검증</li>
+          <li>Python 수준 실용 가이드라인 제공</li>
+          <li>코드 실행·인간 개입·LLM 단일 프레임워크</li>
+        </ul>
+      </div>
+      <div class="cmp-card cmp-cai">
+        <h4>Compound AI (2024) — 개념 관점</h4>
+        <ul>
+          <li>산업·학계 트렌드의 <b>개념적 분석·예측</b></li>
+          <li>복합 시스템의 필요성 이론화</li>
+          <li>다양한 기존 시스템 분석·분류</li>
+          <li>개발자 전략적 시각 제공</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>AutoGen vs. 경쟁 멀티에이전트 시스템</h3>
+    <table>
+      <tr><th>시스템</th><th>범용 인프라</th><th>대화 패턴</th><th>코드 실행</th><th>인간 개입</th></tr>
+      <tr><td style="color:#6d28d9; font-weight:700;">AutoGen</td><td class="chk">✓</td><td class="best">정적+동적</td><td class="chk">✓</td><td class="best">유연</td></tr>
+      <tr><td>Multi-Agent Debate</td><td class="crs">✗</td><td>정적</td><td class="crs">✗</td><td class="crs">없음</td></tr>
+      <tr><td>CAMEL</td><td class="chk">✓</td><td>정적</td><td class="crs">✗</td><td class="crs">없음</td></tr>
+      <tr><td>BabyAGI</td><td class="crs">✗</td><td>정적</td><td class="crs">✗</td><td class="crs">없음</td></tr>
+      <tr><td>MetaGPT</td><td class="crs">✗</td><td>정적</td><td class="chk">✓</td><td class="crs">없음</td></tr>
+    </table>
+  </div>
+
+  <div class="sec" id="strength">
+    <h2>💪 강점 및 한계</h2>
+    <h3>AutoGen 논문</h3>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>강점</h4>
+        <ul>
+          <li>내장 에이전트만으로 즉시 강력한 성능</li>
+          <li>역할 분리로 모듈화·유지보수 용이</li>
+          <li>정적·동적 대화 패턴 모두 지원</li>
+          <li>사람 개입 수준 단계별 조절 (ALWAYS→NEVER)</li>
+          <li>OptiGuide에서 코드량 4배 절감 실증</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>한계</h4>
+        <ul>
+          <li>에이전트 수 증가 시 비용·지연 급증</li>
+          <li>할루시네이션 연쇄 전파 위험</li>
+          <li>최적 에이전트 구성 설계가 경험 의존적</li>
+          <li>다수 에이전트 협력 시 책임 소재 불명확</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Compound AI 블로그</h3>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>강점</h4>
+        <ul>
+          <li>트렌드 명확 개념화, 개발자 관점 전환 기여</li>
+          <li>AlphaCode 2 등 다양한 실증 사례 제시</li>
+          <li>설계·최적화·운영 3층위 체계적 분석</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>한계</h4>
+        <ul>
+          <li>블로그 형식으로 엄밀한 실험 검증 없음</li>
+          <li>복합 시스템의 과설계 위험 미언급</li>
+          <li>보안·프라이버시 이슈 상대적 간략 처리</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec" id="impact">
+    <h2>🕐 영향력 타임라인</h2>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-year">2022</div><div class="tl-body"><h5>단일 에이전트 시대</h5><p>AutoGPT, LangChain 등 단일 LLM+도구 패러다임. RAG 기법 확산 시작.</p></div></div>
+      <div class="tl-item"><div class="tl-year">2023.10</div><div class="tl-body"><h5>AutoGen 발표</h5><p>Microsoft Research가 멀티에이전트 대화 프레임워크 오픈소스 공개. 개발자 커뮤니티 빠른 채택.</p></div></div>
+      <div class="tl-item"><div class="tl-year">2024.2</div><div class="tl-body"><h5>Compound AI 개념화</h5><p>Berkeley BAIR가 단일 모델→복합 시스템 이동을 공식화. 2024년 AI 최대 트렌드로 자리매김.</p></div></div>
+      <div class="tl-item"><div class="tl-year">2024~</div><div class="tl-body"><h5>에이전트 생태계 폭발</h5><p>LangGraph, CrewAI 등 멀티에이전트 프레임워크 급증. OpenAI Assistants, Anthropic 에이전트 상용화.</p></div></div>
+      <div class="tl-item"><div class="tl-year">2025~</div><div class="tl-body"><h5>에이전틱 AI 주류화</h5><p>Claude Code, Devin 등 실제 업무 자동화 에이전트 상용화. AutoGen 개념이 산업 전반에 내재화.</p></div></div>
+    </div>
+  </div>
+
+  <div class="sec" id="critical">
+    <h2>🔎 비판적 평가</h2>
+    <div class="critical"><div class="ch">비판 1: 성능 벤치마크의 한계</div><p>실험은 주로 GPT-4 기반으로 진행됐으며, 더 약한 공개 모델에서의 검증이 제한적입니다. 6가지 응용 사례는 AutoGen에 유리하게 선정된 영역일 수 있고, 실패 사례가 충분히 공개되지 않았습니다.</p></div>
+    <div class="critical"><div class="ch">비판 2: 비용 문제의 과소평가</div><p>다수 LLM 호출은 비용을 급증시킵니다. "코드 430줄→100줄"은 개발 코드 감소이지만, 실행 시 API 호출 비용은 오히려 크게 증가할 수 있습니다. 운영 비용 트레이드오프 분석이 부족합니다.</p></div>
+    <div class="critical"><div class="ch">비판 3: 복합 시스템 낙관주의의 위험</div><p>많은 실용 시나리오에서 단일 LLM 호출이 더 빠르고 저렴하며 신뢰할 수 있습니다. "항상 복합 시스템이 최선"이라는 메시지가 과설계(over-engineering) 결정을 유도할 수 있습니다.</p></div>
+    <div class="insight">
+      <div class="ih">종합 평가</div>
+      <p>두 자료는 2023~2024년 AI 개발의 핵심 방향을 정확히 포착했습니다. AutoGen은 멀티에이전트 협력을 실용적 프레임워크로 구현했고, Compound AI는 이 트렌드의 학문적 기반을 제공했습니다. 두 자료의 핵심 아이디어는 2025년 현재 Claude Code, GitHub Copilot Workspace 등 상용 AI 에이전트에서 실현되고 있습니다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  AutoGen (Wu et al., Microsoft Research, 2023) &amp; Compound AI Systems (Zaharia et al., Berkeley BAIR, 2024) | 심층 분석 리포트 | w20 시리즈
+</footer>
+</body>
+</html>

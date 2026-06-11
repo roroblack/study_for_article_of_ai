@@ -1,0 +1,919 @@
+[PAGE 1]
+Parameter-Efficient Transfer Learning for NLP
+NeilHoulsby1 AndreiGiurgiu1* StanisławJastrze¸bski2* BrunaMorrone1 QuentindeLaroussilhe1
+AndreaGesmundo1 MonaAttariyan1 SylvainGelly1
+Abstract
+5
+Fine-tuninglargepre-trainedmodelsisaneffec-
+0
+tivetransfermechanisminNLP.However,inthe
+presenceofmanydownstreamtasks,fine-tuning −5
+isparameterinefficient: anentirenewmodelis
+required for every task. As an alternative, we −10
+proposetransferwithadaptermodules. Adapter
+−15
+modulesyieldacompactandextensiblemodel;
+theyaddonlyafewtrainableparameterspertask, −20
+and new tasks can be added without revisiting
+previous ones. The parameters of the original −25
+105 106 107 108 109
+networkremainfixed,yieldingahighdegreeof Num trainable parameters / task
+parametersharing. Todemonstrateadapter’sef-
+fectiveness, we transfer the recently proposed
+BERTTransformermodelto26diversetextclas-
+sificationtasks,includingtheGLUEbenchmark.
+Adaptersattainnearstate-of-the-artperformance,
+whilstaddingonlyafewparameterspertask. On
+GLUE,weattainwithin0.4%oftheperformance
+offullfine-tuning,addingonly3.6%parameters
+pertask. Bycontrast,fine-tuningtrains100%of
+theparameterspertask.1
+1.Introduction
+Transferfrompre-trainedmodelsyieldsstrongperformance
+on many NLP tasks (Dai & Le, 2015; Howard & Ruder,
+2018;Radfordetal.,2018). BERT,aTransformernetwork
+trained on large text corpora with an unsupervised loss,
+attainedstate-of-the-artperformanceontextclassification
+andextractivequestionanswering(Devlinetal.,2018).
+In this paper we address the online setting, where tasks
+arriveinastream. Thegoalistobuildasystemthatper-
+formswellonallofthem,butwithouttraininganentirenew
+modelforeverynewtask. Ahighdegreeofsharingbetween
+*Equalcontribution 1GoogleResearch2JagiellonianUniversity.
+Correspondenceto:NeilHoulsby<neilhoulsby@google.com>.
+Proceedings of the 36th International Conference on Machine
+Learning,LongBeach,California,PMLR97,2019. Copyright
+2019bytheauthor(s).
+1Codeathttps://github.com/google-research/
+adapter-bert
+)%(
+atled
+ycaruccA
+Adapters (ours)
+Fine-tune top layers
+Figure1. Trade-offbetweenaccuracyandnumberoftrainedtask-
+specificparameters,foradaptertuningandfine-tuning.They-axis
+isnormalizedbytheperformanceoffullfine-tuning, detailsin
+Section3.Thecurvesshowthe20th,50th,and80thperformance
+percentilesacrossninetasksfromtheGLUEbenchmark.Adapter-
+basedtuningattainsasimilarperformancetofullfine-tuningwith
+twoordersofmagnitudefewertrainedparameters.
+tasks is particularly useful for applications such as cloud
+services, where models need to be trained to solve many
+tasksthatarrivefromcustomersinsequence. Forthis,we
+proposeatransferlearningstrategythatyieldscompactand
+extensibledownstreammodels. Compactmodelsarethose
+thatsolvemanytasksusingasmallnumberofadditional
+parameterspertask. Extensiblemodelscanbetrainedin-
+crementallytosolvenewtasks,withoutforgettingprevious
+ones. Ourmethodyieldsasuchmodelswithoutsacrificing
+performance.
+ThetwomostcommontransferlearningtechniquesinNLP
+are feature-based transfer and fine-tuning. Instead, we
+present an alternative transfer method based on adapter
+modules(Rebuffietal.,2017). Features-basedtransferin-
+volvespre-trainingreal-valuedembeddingsvectors. These
+embeddingsmaybeattheword(Mikolovetal.,2013),sen-
+tence(Ceretal.,2019),orparagraphlevel(Le&Mikolov,
+2014). Theembeddingsarethenfedtocustomdownstream
+models. Fine-tuninginvolvescopyingtheweightsfroma
+pre-trained network and tuning them on the downstream
+task. Recentworkshowsthatfine-tuningoftenenjoysbetter
+9102
+nuJ
+31
+]GL.sc[
+2v15700.2091:viXra
+
+[PAGE 2]
+Parameter-EfficientTransferLearningforNLP
+performancethanfeature-basedtransfer(Howard&Ruder, modelthatattainsnearstate-of-the-artperformanceintext
+2018). classification.
+Bothfeature-basedtransferandfine-tuningrequireanew
+setofweightsforeachtask. Fine-tuningismoreparameter 2.AdaptertuningforNLP
+efficientifthelowerlayersofanetworkaresharedbetween
+Wepresentastrategyfortuningalargetextmodelonseveral
+tasks.However,ourproposedadaptertuningmethodiseven
+downstream tasks. Our strategy has three key properties:
+moreparameterefficient. Figure1demonstratesthistrade-
+(i) it attains good performance, (ii) it permits training on
+off. Thex-axisshowsthenumberofparameterstrainedper
+taskssequentially,thatis,itdoesnotrequiresimultaneous
+task;thiscorrespondstothemarginalincreaseinthemodel
+accesstoalldatasets,and(iii)itaddsonlyasmallnumber
+sizerequiredtosolveeachadditionaltask. Adapter-based
+of additional parameters per task. These properties are
+tuningrequirestrainingtwoordersofmagnitudefewerpa-
+especially useful in the context of cloud services, where
+rameterstofine-tuning,whileattainingsimilarperformance.
+manymodelsneedtobetrainedonaseriesofdownstream
+Adapters are new modules added between layers of a tasks,soahighdegreeofsharingisdesirable.
+pre-trained network. Adapter-based tuning differs from
+Toachievetheseproperties,weproposeanewbottleneck
+feature-basedtransferandfine-tuninginthefollowingway.
+adapter module. Tuning with adapter modules involves
+Considerafunction(neuralnetwork)withparametersw:
+addingasmallnumberofnewparameterstoamodel,which
+φ (x). Feature-based transfer composes φ with a new
+w w are trained on the downstream task (Rebuffi et al., 2017).
+function, χ , to yield χ (φ (x)). Only the new, task-
+v v w Whenperformingvanillafine-tuningofdeepnetworks, a
+specific, parameters, v, are then trained. Fine-tuning in-
+modificationismadetothetoplayerofthenetwork. Thisis
+volvesadjustingtheoriginalparameters,w,foreachnew
+requiredbecausethelabelspacesandlossesfortheupstream
+task, limiting compactness. For adapter tuning, a new
+and downstream tasks differ. Adapter modules perform
+function, ψ (x), is defined, where parameters w are
+w,v moregeneralarchitecturalmodificationstore-purposeapre-
+copied over from pre-training. The initial parameters v
+0 trained network for a downstream task. In particular, the
+are set such that the new function resembles the original:
+adaptertuningstrategyinvolvesinjectingnewlayersinto
+ψ (x) ≈ φ (x). During training, only v are tuned.
+w,v0 w theoriginalnetwork. Theweightsoftheoriginalnetwork
+Fordeepnetworks,definingψ typicallyinvolvesadding
+w,v areuntouched,whilstthenewadapterlayersareinitialized
+new layers to the original network, φ . If one chooses
+w atrandom. Instandardfine-tuning,thenewtop-layerand
+|v|(cid:28)|w|,theresultingmodelrequires∼|w|parameters
+theoriginalweightsareco-trained. Incontrast,inadapter-
+formanytasks. Sincewisfixed,themodelcanbeextended
+tuning, the parameters of the original network are frozen
+tonewtaskswithoutaffectingpreviousones.
+andthereforemaybesharedbymanytasks.
+Adapter-based tuning relates to multi-task and continual
+Adaptermoduleshavetwomainfeatures: asmallnumber
+learning.Multi-tasklearningalsoresultsincompactmodels.
+ofparameters,andanear-identityinitialization. Theadapter
+However,multi-tasklearningrequiressimultaneousaccess
+modulesneedtobesmallcomparedtothelayersoftheorig-
+to all tasks, which adapter-based tuning does not require.
+inalnetwork. Thismeansthatthetotalmodelsizegrows
+Continual learning systems aim to learn from an endless
+relativelyslowlywhenmoretasksareadded.Anear-identity
+streamoftasks. Thisparadigmischallengingbecausenet-
+initializationisrequiredforstabletrainingoftheadapted
+works forget previous tasks after re-training (McCloskey
+model; weinvestigatethisempiricallyinSection3.6. By
+&Cohen,1989;French,1999). Adaptersdifferinthatthe
+initializingtheadapterstoanear-identityfunction,original
+tasksdonotinteractandthesharedparametersarefrozen.
+networkisunaffectedwhentrainingstarts. Duringtraining,
+Thismeansthatthemodelhasperfectmemoryofprevious
+theadaptersmaythenbeactivatedtochangethedistribution
+tasksusingasmallnumberoftask-specificparameters.
+of activations throughout the network. The adapter mod-
+Wedemonstrateonalargeanddiversesetoftextclassifica- ulesmayalsobeignoredifnotrequired;inSection3.6we
+tiontasksthatadaptersyieldparameter-efficienttuningfor observethatsomeadaptershavemoreinfluenceonthenet-
+NLP.Thekeyinnovationistodesignaneffectiveadapter workthanothers. Wealsoobservethatiftheinitialization
+moduleanditsintegrationwiththebasemodel. Wepropose deviatestoofarfromtheidentityfunction,themodelmay
+asimpleyeteffective,bottleneckarchitecture.OntheGLUE failtotrain.
+benchmark,ourstrategyalmostmatchestheperformanceof
+thefullyfine-tunedBERT,butusesonly3%task-specific 2.1.InstantiationforTransformerNetworks
+parameters,whilefine-tuninguses100%task-specificpa-
+Weinstantiateadapter-basedtuningfortextTransformers.
+rameters. Weobservesimilarresultsonafurther17public
+Thesemodelsattainstate-of-the-artperformanceinmany
+textdatasets,andSQuADextractivequestionanswering. In
+NLP tasks, including translation, extractive QA, and text
+summary,adapter-basedtuningyieldsasingle,extensible,
+
+[PAGE 3]
+Parameter-EfficientTransferLearningforNLP
+Layer Norm Adapter
+Layer +
+Transformer
+Layer + Figure2.Architectureoftheadaptermoduleanditsintegration
+Adapter with the Transformer. Left: We add the adapter module twice
+Feedforward
+2x Feed-forward up-project toeachTransformerlayer: aftertheprojectionfollowingmulti-
+layer
+headedattentionandafterthetwofeed-forwardlayers.Right:The
+Nonlinearity adapterconsistsofabottleneckwhichcontainsfewparametersrel-
+Layer Norm
+ativetotheattentionandfeedforwardlayersintheoriginalmodel.
++ Theadapteralsocontainsaskip-connection.Duringadaptertun-
+Adapter Feedforward ing, the green layers are trained on the downstream data, this
+down-project
+Feed-forward layer includestheadapter,thelayernormalizationparameters,andthe
+Multi-headed finalclassificationlayer(notshowninthefigure).
+attention
+classificationproblems(Vaswanietal.,2017;Radfordetal., nique,similartoconditionalbatchnormalization(DeVries
+2018;Devlinetal.,2018). WeconsiderthestandardTrans- et al., 2017), FiLM (Perez et al., 2018), and self-
+formerarchitecture,asproposedinVaswanietal.(2017). modulation (Chen et al., 2019), also yields parameter-
+efficientadaptationofanetwork;withonly2dparameters
+Adaptermodulespresentmanyarchitecturalchoices. We
+per layer. However, training the layer normalization pa-
+provideasimpledesignthatattainsgoodperformance. We
+rameters alone is insufficient for good performance, see
+experimentedwithanumberofmorecomplexdesigns,see
+Section3.4.
+Section3.6,butwefoundthefollowingstrategyperformed
+aswellasanyotherthatwetested,acrossmanydatasets.
+3.Experiments
+Figure2showsouradapterarchitecture,anditsapplication
+ittotheTransformer.EachlayeroftheTransformercontains Weshowthatadaptersachieveparameterefficienttransfer
+twoprimarysub-layers:anattentionlayerandafeedforward fortexttasks. OntheGLUEbenchmark(Wangetal.,2018),
+layer. Bothlayersarefollowedimmediatelybyaprojection adaptertuningiswithin0.4%offullfine-tuningofBERT,
+thatmapsthefeaturessizebacktothesizeoflayer’sinput. butitaddsonly3%ofthenumberofparameterstrainedby
+Askip-connectionisappliedacrosseachofthesub-layers. fine-tuning. Weconfirmthisresultonafurther17public
+Theoutputofeachsub-layerisfedintolayernormalization. classificationtasksandSQuADquestionanswering. Analy-
+Weinserttwoserialadaptersaftereachofthesesub-layers. sisshowsthatadapter-basedtuningautomaticallyfocuses
+Theadapterisalwaysapplieddirectlytotheoutputofthe onthehigherlayersofthenetwork.
+sub-layer, after the projection back to the input size, but
+before adding the skip connection back. The output of 3.1.ExperimentalSettings
+theadapteristhenpasseddirectlyintothefollowinglayer
+Weusethepublic,pre-trainedBERTTransformernetwork
+normalization.
+as our base model. To perform classification with BERT,
+To limit the number of parameters, we propose a bottle- we follow the approach in Devlin et al. (2018). The first
+neck architecture. The adapters first project the original tokenineachsequenceisaspecial“classificationtoken”.
+d-dimensionalfeaturesintoasmallerdimension,m,apply Weattachalinearlayertotheembeddingofthistokento
+anonlinearity,thenprojectbacktoddimensions. Thetotal predicttheclasslabel.
+numberofparametersaddedperlayer,includingbiases,is
+Our training procedure also follows Devlin et al. (2018).
+2md+d+m. By setting m (cid:28) d, we limit the number
+We optimize using Adam (Kingma & Ba, 2014), whose
+of parameters added per task; in practice, we use around
+learningrateisincreasedlinearlyoverthefirst10%ofthe
+0.5 − 8% of the parameters of the original model. The
+steps,andthendecayedlinearlytozero. Allrunsaretrained
+bottleneckdimension,m,providesasimplemeanstotrade-
+on4GoogleCloudTPUswithabatchsizeof32. Foreach
+off performance with parameter efficiency. The adapter
+datasetandalgorithm,werunahyperparametersweepand
+module itself has a skip-connection internally. With the
+selectthebestmodelaccordingtoaccuracyonthevalidation
+skip-connection,iftheparametersoftheprojectionlayers
+set. FortheGLUEtasks,wereportthetestmetricsprovided
+areinitializedtonear-zero,themoduleisinitializedtoan
+by the submission website2. For the other classification
+approximateidentityfunction.
+taskswereporttest-setaccuracy.
+Alongsidethelayersintheadaptermodule,wealsotrain
+new layer normalization parameters per task. This tech-
+2https://gluebenchmark.com/
+
+[PAGE 4]
+Parameter-EfficientTransferLearningforNLP
+Wecomparetofine-tuning,thecurrentstandardfortransfer Wetestadapterssizesin{2,4,8,16,32,64}. Sincesome
+oflargepre-trainedmodels, andthestrategysuccessfully of the datasets are small, fine-tuning the entire network
+usedbyBERT.ForN tasks,fullfine-tuningrequiresN× maybesub-optimal. Therefore,werunanadditionalbase-
+the number of parameters of the pre-trained model. Our line: variable fine-tuning. For this, we fine-tune only
+goalistoattainperformanceequaltofine-tuning,butwith the top n layers, and freeze the remainder. We sweep
+fewertotalparameters,ideallynearto1×. n ∈ {1,2,3,5,7,9,11,12}. Intheseexperiments,weuse
+the BERT model with 12 layers, therefore, variable
+BASE
+3.2.GLUEbenchmark fine-tuningsubsumesfullfine-tuningwhenn=12.
+WefirstevaluateonGLUE.3 Forthesedatasets,wetrans- UnliketheGLUEtasks,thereisnocomprehensivesetof
+fer from the pre-trained BERT model, which con- state-of-the-artnumbersforthissuiteoftasks. Therefore,to
+LARGE
+tains24layers,andatotalof330Mparameters,seeDevlin confirmthatourBERT-basedmodelsarecompetitive,we
+etal.(2018)fordetails. Weperformasmallhyperparam- collectourownbenchmarkperformances. Forthis,werun
+eter sweep for adapter tuning: We sweep learning rates alarge-scalehyperparametersearchoverstandardnetwork
+in {3 · 10−5,3 · 10−4,3 · 10−3}, and number of epochs topologies. Specifically,werunthesingle-taskNeuralAu-
+in {3,20}. We test both using a fixed adapter size (num- toMLalgorithm,similartoZoph&Le(2017);Wongetal.
+berofunitsinthebottleneck),andselectingthebestsize (2018). This algorithm searches over a space of feedfor-
+per task from {8,64,256}. The adapter size is the only ward and convolutional networks, stacked on pre-trained
+adapter-specifichyperparameterthatwetune. Finally,due textembeddingsmodulespubliclyavailableviaTensorFlow
+totraininginstability,were-run5timeswithdifferentran- Hub5. TheembeddingscomingfromtheTensorFlowHub
+domseedsandselectthebestmodelonthevalidationset. modulesmaybefrozenorfine-tuned. Thefullsearchspace
+isdescribedintheappendix. Foreachtask,werunAutoML
+Table1summarizestheresults. Adaptersachieveamean
+for one week on CPUs, using 30 machines. In this time
+GLUE score of 80.0, compared to 80.4 achieved by full
+thealgorithmexploresover10kmodelsonaveragepertask.
+fine-tuning. Theoptimaladaptersizevariesperdataset. For
+We select the best final model for each task according to
+example,256ischosenforMNLI,whereasforthesmallest
+validationsetaccuracy.
+dataset, RTE, 8 is chosen. Restricting always to size 64,
+leadstoasmalldecreaseinaverageaccuracyto79.6. To TheresultsfortheAutoMLbenchmark(“noBERTbase-
+solveallofthedatasetsinTable1,fine-tuningrequires9× line”),fine-tuning,variablefine-tuning,andadapter-tuning
+thetotalnumberofBERTparameters.4 Incontrast,adapters are reported in Table 2. The AutoML baseline demon-
+requireonly1.3×parameters. stratesthattheBERTmodelsarecompetitive. Thisbaseline
+explores thousands of models, yet the BERT models per-
+formbetteronaverage. Weseesimilarpatternofresultsto
+3.3.AdditionalClassificationTasks
+GLUE.Theperformanceofadapter-tuningisclosetofull
+Tofurthervalidatethatadaptersyieldscompact,performant, fine-tuning (0.4% behind). Fine-tuning requires 17× the
+models,wetestonadditional,publiclyavailable,textclas- numberofparameterstoBERT tosolvealltasks. Vari-
+BASE
+sificationtasks. Thissuitecontainsadiversesetoftasks: able fine-tuning performs slightly better than fine-tuning,
+Thenumberoftrainingexamplesrangesfrom900to330k, whilsttrainingfewerlayers. Theoptimalsettingofvariable
+thenumberofclassesrangesfrom2to157,andtheaverage fine-tuningresultsintraining52%ofthenetworkonaverage
+text length ranging from 57 to 1.9k characters. Statistics pertask,reducingthetotalto9.9×parameters. Adapters,
+andreferencesforallofthedatasetsareintheappendix. however, offer a much more compact model. They intro-
+duce 1.14% new parameters per task, resulting in 1.19×
+Forthesedatasets,weuseabatchsizeof32. Thedatasets
+parametersforall17tasks.
+are diverse, so we sweep a wide range of learning rates:
+{1·10−5,3·10−5,1·10−4,3·10−3}. Due to the large
+numberofdatasets,weselectthenumberoftrainingepochs 3.4.Parameter/Performancetrade-off
+fromtheset{20,50,100}manually,frominspectionofthe
+Theadaptersizecontrolstheparameterefficiency,smaller
+validationsetlearningcurves. Weselecttheoptimalvalues
+adaptersintroducefewerparameters,atapossiblecostto
+forbothfine-tuningandadapters;theexactvaluesareinthe
+performance.Toexplorethistrade-off,weconsiderdifferent
+appendix.
+adaptersizes,andcomparetotwobaselines: (i)Fine-tuning
+3 We omit WNLI as in Devlin et al. (2018) because the no ofonlythetopklayersofBERT BASE . (ii)Tuningonlythe
+current algorithm beats the baseline of predicting the majority layernormalizationparameters. Thelearningrateistuned
+class. usingtherangepresentedinSection3.2.
+4WetreatMNLI andMNLI asseparatetaskswithindivid-
+m mm
+uallytunedhyperparameters.However,theycouldbecombined 5https://www.tensorflow.org/hub
+intoonemodel,leaving8×overall.
+
+[PAGE 5]
+Parameter-EfficientTransferLearningforNLP
+Totalnum Trained
+CoLA SST MRPC STS-B QQP MNLI MNLI QNLI RTE Total
+params params/task m mm
+BERT 9.0× 100% 60.5 94.9 89.3 87.6 72.1 86.7 85.9 91.1 70.1 80.4
+LARGE
+Adapters(8-256) 1.3× 3.6% 59.5 94.0 89.5 86.9 71.8 84.9 85.1 90.7 71.5 80.0
+Adapters(64) 1.2× 2.1% 56.9 94.2 89.6 87.3 71.8 85.3 84.6 91.4 68.8 79.6
+Table1. ResultsonGLUEtestsetsscoredusingtheGLUEevaluationserver.MRPCandQQPareevaluatedusingF1score.STS-Bis
+evaluatedusingSpearman’scorrelationcoefficient.CoLAisevaluatedusingMatthew’sCorrelation.Theothertasksareevaluatedusing
+accuracy.Adaptertuningachievescomparableoverallscore(80.0)tofullfine-tuning(80.4)using1.3×parametersintotal,comparedto
+9×.Fixingtheadaptersizeto64leadstoaslightlydecreasedoverallscoreof79.6andslightlysmallermodel.
+Dataset NoBERT BERT BASE BERT BASE BERT BASE
+baseline Fine-tune VariableFT Adapters
+20newsgroups 91.1 92.8±0.1 92.8±0.1 91.7±0.2
+Crowdflowerairline 84.5 83.6±0.3 84.0±0.1 84.5±0.2
+Crowdflowercorporatemessaging 91.9 92.5±0.5 92.4±0.6 92.9±0.3
+Crowdflowerdisasters 84.9 85.3±0.4 85.3±0.4 84.1±0.2
+Crowdflowereconomicnewsrelevance 81.1 82.1±0.0 78.9±2.8 82.5±0.3
+Crowdfloweremotion 36.3 38.4±0.1 37.6±0.2 38.7±0.1
+Crowdflowerglobalwarming 82.7 84.2±0.4 81.9±0.2 82.7±0.3
+Crowdflowerpoliticalaudience 81.0 80.9±0.3 80.7±0.8 79.0±0.5
+Crowdflowerpoliticalbias 76.8 75.2±0.9 76.5±0.4 75.9±0.3
+Crowdflowerpoliticalmessage 43.8 38.9±0.6 44.9±0.6 44.1±0.2
+Crowdflowerprimaryemotions 33.5 36.9±1.6 38.2±1.0 33.9±1.4
+Crowdflowerprogressiveopinion 70.6 71.6±0.5 75.9±1.3 71.7±1.1
+Crowdflowerprogressivestance 54.3 63.8±1.0 61.5±1.3 60.6±1.4
+CrowdflowerUSeconomicperformance 75.6 75.3±0.1 76.5±0.4 77.3±0.1
+Customercomplaintdatabase 54.5 55.9±0.1 56.4±0.1 55.4±0.1
+Newsaggregatordataset 95.2 96.3±0.0 96.5±0.0 96.2±0.0
+SMSspamcollection 98.5 99.3±0.2 99.3±0.2 95.1±2.2
+Average 72.7 73.7 74.0 73.3
+Totalnumberofparams — 17× 9.9× 1.19×
+Trainedparams/task — 100% 52.9% 1.14%
+Table2. Testaccuracyforadditionalclassificationtasks. IntheseexperimentswetransferfromtheBERT model. Foreachtask
+BASE
+andalgorithm,themodelwiththebestvalidationsetaccuracyischosen.Wereportthemeantestaccuracyands.e.m.acrossrunswith
+differentrandomseeds.
+Figure 3 shows the parameter/performance trade-off ag- validationaccuracy. Forcomparison,fullfine-tuningattains
+gregatedoverallclassificationtasksineachsuite(GLUE 84.4%±0.02%onMNLI . Weobserveasimilartrendon
+m
+and“additional”). OnGLUE,performancedecreasesdra- CoLA.
+matically when fewer layers are fine-tuned. Some of the
+Asafurthercomparison,wetunetheparametersoflayer
+additionaltasksbenefitfromtrainingfewerlayers,soper-
+normalizationalone. Theselayersonlycontainpoint-wise
+formanceoffine-tuningdecaysmuchless. Inbothcases,
+additionsandmultiplications,sointroduceveryfewtrain-
+adaptersyieldgoodperformanceacrossarangeofsizestwo
+ableparameters: 40kforBERT . Howeverthisstrategy
+ordersofmagnitudefewerthanfine-tuning. BASE
+performspoorly: performancedecreasesbyapproximately
+Figure4showsmoredetailsfortwoGLUEtasks: MNLI 3.5%onCoLAand4%onMNLI.
+m
+andCoLA.Tuningthetoplayerstrainsmoretask-specific
+Tosummarize,adaptertuningishighlyparameter-efficient,
+parametersforallk >2. Whenfine-tuningusingacompa-
+andproducesacompactmodelwithastrongperformance,
+rablenumberoftask-specificparameters,theperformance
+comparabletofullfine-tuning. Trainingadapterswithsizes
+decreasessubstantiallycomparedtoadapters. Forinstance,
+0.5−5%oftheoriginalmodel,performanceiswithin1%
+fine-tuningjustthetoplayeryieldsapproximately9Mtrain-
+ofthecompetitivepublishedresultsonBERT .
+ableparametersand77.8%±0.1%validationaccuracyon LARGE
+MNLI . Incontrast,adaptertuningwithsize64yieldsap-
+m
+proximately 2M trainable parameters and 83.7%±0.1%
+
+[PAGE 6]
+Parameter-EfficientTransferLearningforNLP
+GLUE(BERT ) AdditionalTasks(BERT )
+LARGE BASE
+5
+0
+−5
+−10
+−15
+−20
+−25
+105 106 107 108 109
+Num trainable parameters / task
+)%(
+atled
+ycaruccA
+3
+2
+1
+0
+−1
+−2
+Adapters −3
+Fine-tune top layers
+−4
+105 106 107 108
+Num trainable parameters / task
+)%(
+atled
+ycaruccA
+Adapters
+Fine-tune top layers
+Figure3. Accuracyversusthenumberoftrainedparameters,aggregatedacrosstasks.Wecompareadaptersofdifferentsizes(orange)
+withfine-tuningthetopnlayers,forvaryingn(blue).Thelinesandshadedareasindicatethe20th,50th,and80thpercentilesacross
+tasks.Foreachtaskandalgorithm,thebestmodelisselectedforeachpointalongthecurve.ForGLUE,thevalidationsetaccuracyis
+reported.Fortheadditionaltasks,wereportthetest-setaccuracies.Toremovetheintra-taskvarianceinscores,wenormalizethescores
+foreachmodelandtaskbysubtractingtheperformanceoffullfine-tuningonthecorrespondingtask.
+MNLI (BERT ) CoLA(BERT )
+m BASE BASE
+86
+84
+82
+80
+78
+76
+104 105 106 107 108
+Num trainable parameters / task
+)%(
+ycarucca
+noitadilaV
+86
+84
+82
+80
+78
+Layer Norm.
+Adapters 76
+Fine-tune top layers
+74
+104 105 106 107 108
+Num trainable parameters / task
+)%(
+ycarucca
+noitadilaV
+Layer Norm.
+Adapters
+Fine-tune top layers
+Figure4. Validationsetaccuracyversusnumberoftrainedparametersforthreemethods:(i)Adaptertuningwithanadaptersizes2n
+forn=0...9(orange).(ii)Fine-tuningthetopklayersfork=1...12(blue).(iii)Tuningthelayernormalizationparametersonly
+(green).Errorbarsindicate±1s.e.m.acrossthreerandomseeds.
+3.5.SQuADExtractiveQuestionAnswering attains90.7. SQuADperformswellevenwithverysmall
+adapters,thoseofsize2(0.1%parameters)attainanF1of
+Finally,weconfirmthatadaptersworkontasksotherthan
+89.9.
+classificationbyrunningonSQuADv1.1(Rajpurkaretal.,
+2018). GivenaquestionandWikipediaparagraph,thistask
+3.6.AnalysisandDiscussion
+requiresselectingtheanswerspantothequestionfromthe
+paragraph. Figure 5 displays the parameter/performance We perform an ablation to determine which adapters are
+trade-offoffine-tuningandadaptersontheSQuADvalida- influential. Forthis,weremovesometrainedadaptersand
+tionset.Forfine-tuning,wesweepthenumberoftrainedlay- re-evaluate the model (without re-training) on the valida-
+ers,learningratein{3·10−5,5·10−5,1·10−4},andnumber tionset. Figure6showsthechangeinperformancewhen
+ofepochsin{2,3,5}. Foradapters,wesweeptheadapter removing adapters from all continuous layer spans. The
+size,learningratein{3·10−5,1·10−4,3·10−4,1·10−3}, experimentisperformedonBERT withadaptersize64
+BASE
+andnumberofepochsin{3,10,20}. Asforclassification, onMNLIandCoLA.
+adaptersattainperformancecomparabletofullfine-tuning,
+First,weobservethatremovinganysinglelayer’sadapters
+whiletrainingmanyfewerparameters. Adaptersofsize64
+hasonlyasmallimpactonperformance. Theelementson
+(2%parameters)attainabestF1of90.4%,whilefine-tuning
+
+[PAGE 7]
+Parameter-EfficientTransferLearningforNLP
+95
+90
+85
+80
+75
+70
+105 106 107 108 109
+Num trainable parameters
+erocs
+1f
+sizewecalculatethemeanvalidationaccuracyacrossthe
+eightclassificationtasksbyselectingtheoptimallearning
+rateandnumberofepochs6. Foradaptersizes8, 64, and
+256,themeanvalidationaccuraciesare86.2%,85.8%and
+Adapters 85.7%,respectively. Thismessageisfurthercorroborated
+Fine-tune top layers byFigures4and5,whichshowastableperformanceacross
+afewordersofmagnitude.
+Finally, we tried a number of extensions to the adapter’s
+architecturethatdidnotyieldasignificantboostinperfor-
+mance. We document them here for completeness. We
+experimentedwith(i)addingabatch/layernormalizationto
+theadapter,(ii)increasingthenumberoflayersperadapter,
+(iii)differentactivationfunctions,suchastanh,(iv)inserting
+Figure5. Validationaccuracyversusthenumberoftrainedparam-
+adaptersonlyinsidetheattentionlayer,(v)addingadapters
+etersforSQuADv1.1.Errorbarsindicatethes.e.m.acrossthree
+in parallel to the main layers, and possibly with a multi-
+seeds,usingthebesthyperparameters.
+plicativeinteraction. Inallcasesweobservedtheresulting
+performance to be similar to the bottleneck proposed in
+theheatmaps’diagonalsshowtheperformancesofremoving
+Section2.1. Therefore,duetoitssimplicityandstrongper-
+adaptersfromsinglelayers,wherelargestperformancedrop
+formance,werecommendtheoriginaladapterarchitecture.
+is 2%. In contrast, when all of the adapters are removed
+fromthenetwork,theperformancedropssubstantially: to
+37% on MNLI and 69% on CoLA – scores attained by 4.RelatedWork
+predictingthemajorityclass. Thisindicatesthatalthough
+Pre-trainedtextrepresentations Pre-trainedtextualrep-
+eachadapterhasasmallinfluenceontheoverallnetwork,
+resentations are widely used to improve performance on
+theoveralleffectislarge.
+NLPtasks. Theserepresentationsaretrainedonlargecor-
+Second,Figure6suggeststhatadaptersonthelowerlayers pora(usuallyunsupervised), andfedasfeaturestodown-
+have a smaller impact than the higher-layers. Removing streammodels.Indeepnetworks,thesefeaturesmayalsobe
+theadaptersfromthelayers0−4onMNLIbarelyaffects fine-tunedonthedownstreamtask. Brownclusters,trained
+performance. This indicates that adapters perform well ondistributionalinformation,areaclassicexampleofpre-
+becausetheyautomaticallyprioritizehigherlayers. Indeed, trainedrepresentations(Brownetal.,1992). Turianetal.
+focusingontheupperlayersisapopularstrategyinfine- (2010)showthatpre-trainedembeddingsofwordsoutper-
+tuning(Howard&Ruder,2018). Oneintuitionisthatthe form those trained from scratch. Since deep-learning be-
+lower layers extract lower-level features that are shared camepopular,wordembeddingshavebeenwidelyused,and
+amongtasks,whilethehigherlayersbuildfeaturesthatare manytrainingstrategieshavearisen(Mikolovetal.,2013;
+uniquetodifferenttasks. Thisrelatestoourobservationthat Penningtonetal.,2014;Bojanowskietal.,2017). Embed-
+forsometasks,fine-tuningonlythetoplayersoutperforms dingsoflongertexts,sentencesandparagraphs,havealso
+fullfine-tuning,seeTable2. beendeveloped(Le&Mikolov,2014;Kirosetal.,2015;
+Conneauetal.,2017;Ceretal.,2019).
+Next,weinvestigatetherobustnessoftheadaptermodules
+to the number of neurons and initialization scale. In our To encode context in these representations, features are
+mainexperimentstheweightsintheadaptermodulewere extractedfrominternalrepresentationsofsequencemodels,
+drawnfromazero-meanGaussianwithstandarddeviation suchasMTsystems(McCannetal.,2017),andBiLSTM
+10−2,truncatedtotwostandarddeviations. Toanalyzethe languagemodels,asusedinELMo(Petersetal.,2018). As
+impact of the initialization scale on the performance, we withadapters,ELMoexploitsthelayersotherthanthetop
+teststandarddeviationsintheinterval[10−7,1]. Figure6 layerofapre-trainednetwork. However,thisstrategyonly
+summarizestheresults. Weobservethatonbothdatasets, readsfromtheinnerlayers. Incontrast,adapterswriteto
+theperformanceofadaptersisrobustforstandarddeviations theinnerlayers,re-configuringtheprocessingoffeatures
+below10−2. However,whentheinitializationistoolarge, throughtheentirenetwork.
+performancedegrades,moresubstantiallyonCoLA.
+Fine-tuning Fine-tuninganentirepre-trainedmodelhas
+Toinvestigaterobustnessofadapterstothenumberofneu-
+becomeapopularalternativetofeatures(Dai&Le,2015;
+rons,were-examinetheexperimentaldatafromSection3.2.
+Wefindthatthequalityofthemodelacrossadaptersizesis
+6 WetreathereMNLI andMNLI asseparatetasks. For
+m mm
+stable,andafixedadaptersizeacrossallthetaskscouldbe consistency,foralldatasetsweuseaccuracymetricandexclude
+usedwithsmalldetrimenttoperformance. Foreachadapter theregressionSTS-Btask.
+
+[PAGE 8]
+Parameter-EfficientTransferLearningforNLP
+MNLI CoLA
+m
+0 1 2 3 4 5 6 7 8 9 1011
+Last ablated layer
+reyal
+detalba
+tsriF
+0
+1 2
+3
+4 5
+6
+7 8
+90111
+0
+−8
+−16
+−24
+−32
+−40
+0 1 2 3 4 5 6 7 8 9 1011
+Last ablated layer
+reyal
+detalba
+tsriF
+0
+1 2
+3
+4 5
+6
+7 8
+90111
+0 90
+−3 85
+80 −6
+75 −9
+70
+−12
+65
+10-7 10-6 10-5 10-4 10-3 10-2 10-1
+¾
+)%(
+ycarucca
+noitadilaV
+MNLIm
+CoLA
+Figure6. Left,Center:Ablationoftrainedadaptersfromcontinuouslayerspans.Theheatmapshowstherelativedecreaseinvalidation
+accuracytothefullytrainedadaptedmodel. Theyandxaxesindicatethefirstandlastlayersablated(inclusive),respectively. The
+diagonalcells,highlightedingreen,indicateablationofasinglelayer’sadapters.Thecellinthetop-rightindicatesablationofalladapters.
+Cellsinthelowertrianglearemeaningless,andaresetto0%,thebestpossiblerelativeperformance.Right:PerformanceofBERT
+BASE
+usingadapterswithdifferentinitialweightmagnitudes.Thex-axisisthestandarddeviationoftheinitializationdistribution.
+Howard&Ruder,2018;Radfordetal.,2018)InNLP,the withthenumberoftasks,sinceadaptersareverysmall,our
+upstreammodelisusuallyaneurallanguagemodel(Ben- modelsscalemuchmorefavorably.
+gio et al., 2003). Recent state-of-the-art results on ques-
+tion answering (Rajpurkar et al., 2016) and text classi-
+fication (Wang et al., 2018) have been attained by fine- Transfer Learning in Vision Fine-tuning models pre-
+tuningaTransformernetwork(Vaswanietal.,2017)witha trainedonImageNet(Dengetal.,2009)isubiquitouswhen
+MaskedLanguageModelloss(Devlinetal.,2018). Perfor- buildingimagerecognitionmodels(Yosinskietal.,2014;
+manceaside,anadvantageoffine-tuningisthatitdoesnot Huhetal.,2016). Thistechniqueattainsstate-of-the-artper-
+require task-specific model design, unlike representation- formanceonmanyvisiontasks,includingclassification(Ko-
+basedtransfer. However,vanillafine-tuningdoesrequirea rnblith et al., 2018), fine-grained classifcation (Hermans
+newsetofnetworkweightsforeverynewtask. et al., 2017), segmentation (Long et al., 2015), and de-
+tection (Girshick et al., 2014). In vision, convolutional
+Multi-taskLearning Multi-tasklearning(MTL)involves adapter modules have been studied (Rebuffi et al., 2017;
+training on tasks simultaneously. Early work shows that 2018;Rosenfeld&Tsotsos,2018). Theseworksperform
+sharingnetworkparametersacrosstasksexploitstaskreg- incrementallearninginmultipledomainsbyaddingsmall
+ularities,yieldingimprovedperformance(Caruana,1997). convolutionallayerstoaResNet(Heetal.,2016)orVGG
+The authors share weights in lower layers of a network, net (Simonyan & Zisserman, 2014). Adapter size is lim-
+andusespecializedhigherlayers. ManyNLPsystemshave itedusing1×1convolutions,whilsttheoriginalnetworks
+exploited MTL. Some examples include: text processing typically use 3×3. This yields 11% increase in overall
+systems(partofspeech, chunking, namedentityrecogni- modelsizepertask. Sincethekernelsizecannotbefurther
+tion,etc.)(Collobert&Weston,2008),multilingualmod- reducedotherweightcompressiontechniquesmustbeused
+els(Huangetal.,2013),semanticparsing(Pengetal.,2017), to attain further savings. Our bottleneck adapters can be
+machinetranslation(Johnsonetal.,2017),andquestionan- muchsmaller,andstillperformwell.
+swering (Choi et al., 2017). MTL yields a single model
+ConcurrentworkexploressimilarideasforBERT(Stickland
+tosolveallproblems. However,unlikeouradapters,MTL
+&Murray,2019). TheauthorsintroduceProjectedAtten-
+requiressimultaneousaccesstothetasksduringtraining.
+tionLayers(PALs),smalllayerswithasimilarroletoour
+adapters. Themaindifferencesarei)Stickland&Murray
+Continual Learning As an alternative to simultaneous
+(2019)useadifferentarchitecture,andii)theyperformmul-
+training,continual,orlifelong,learningaimstolearnfroma
+titasktraining,jointlyfine-tuningBERTonallGLUEtasks.
+sequenceoftasks(Thrun,1998). However,whenre-trained,
+SinaSemnani(2019)performanempricalcomparisonof
+deepnetworkstendtoforgethowtoperformprevioustasks;
+our bottleneck Adpaters and PALs on SQuAD v2.0 (Ra-
+achallengetermedcatastrophicforgetting(McCloskey&
+jpurkaretal.,2018).
+Cohen, 1989; French, 1999). Techniques have been pro-
+posedtomitigateforgetting(Kirkpatricketal.,2017;Zenke
+ACKNOWLEDGMENTS
+etal.,2017),however,unlikeforadapters,thememoryis
+imperfect. ProgressiveNetworksavoidforgettingbyinstan- WewouldliketothankAndreyKhorlin,LucasBeyer,Noé
+tiatinganewnetwork“column”foreachtask(Rusuetal., Lutz,andJeremiahHarmsenforusefulcommentsanddis-
+2016). However,thenumberofparametersgrowslinearly cussions.
+
+[PAGE 9]
+Parameter-EfficientTransferLearningforNLP
+References Devlin,J.,Chang,M.-W.,Lee,K.,andToutanova,K. Bert:
+Pre-training of deep bidirectional transformers for lan-
+Almeida,T.A.,Hidalgo,J.M.G.,andYamakami,A. Con-
+guageunderstanding. arXivpreprintarXiv:1810.04805,
+tributions to the Study of SMS Spam Filtering: New
+2018.
+CollectionandResults. InProceedingsofthe11thACM
+SymposiumonDocumentEngineering.ACM,2011. French,R.M. Catastrophicforgettinginconnectionistnet-
+works. Trendsincognitivesciences,1999.
+Bengio, Y., Ducharme, R., Vincent, P., and Janvin, C. A
+neuralprobabilisticlanguagemodel. JournalofMachine Girshick,R.,Donahue,J.,Darrell,T.,andMalik,J. Rich
+LearningResearch,2003. featurehierarchiesforaccurateobjectdetectionandse-
+manticsegmentation. InCVPR,2014.
+Bojanowski,P.,Grave,E.,Joulin,A.,andMikolov,T. En-
+riching word vectors with subword information. ACL, He, K., Zhang, X., Ren, S., and Sun, J. Deep residual
+2017. learningforimagerecognition. InCVPR,2016.
+Brown,P.F.,deSouza,P.V.,Mercer,R.L.,Pietra,V.J.D., Hermans, A., Beyer, L., andLeibe, B. InDefenseofthe
+and Lai, J. C. Class-based n-gram models of natural TripletLossforPersonRe-Identification. arXivpreprint
+language. ComputationalLinguistics,1992. arXiv:1703.07737,2017.
+Caruana,R. Multitasklearning. MachineLearning,1997. Howard,J.andRuder,S. Universallanguagemodelfine-
+tuningfortextclassification. InACL,2018.
+Cer,D.,Yang,Y.,Kong,S.-y.,Hua,N.,Limtiaco,N.,John,
+R. S., Constant, N., Guajardo-Cespedes, M., Yuan, S., Huang,J.-T.,Li,J.,Yu,D.,Deng,L.,andGong,Y. Cross-
+Tar,C.,etal. Universalsentenceencoder. arXivpreprint languageknowledgetransferusingmultilingualdeepneu-
+arXiv:1803.11175,2018. ralnetworkwithsharedhiddenlayers. InICASSP,2013.
+Cer, D., Yang, Y., Kong, S.-y., Hua, N., Limtiaco, N., Huh, M., Agrawal, P., and Efros, A. A. What makes
+St.John,R.,Constant,N.,Guajardo-Cespedes,M.,Yuan, imagenet good for transfer learning? arXiv preprint
+S.,Tar,C.,Strope,B.,andKurzweil,R. Universalsen- arXiv:1608.08614,2016.
+tenceencoderforenglish. InEMNLP,2019.
+Johnson,M.,Schuster,M.,Le,Q.V.,Krikun,M.,Wu,Y.,
+Chen,Z.,Thorat,N.,Viégas,F.,Wattenberg,M.,Corrado,
+Chen, T., Lucic, M., Houlsby, N., and Gelly, S. On self
+G., Hughes, M., and Dean, J. Google’s multilingual
+modulationforgenerativeadversarialnetworks. ICLR,
+neuralmachinetranslationsystem: Enablingzero-shot
+2019.
+translation. ACL,2017.
+Choi,E.,Hewlett,D.,Uszkoreit,J.,Polosukhin,I.,Lacoste,
+Kingma, D. and Ba, J. Adam: A method for stochastic
+A.,andBerant,J. Coarse-to-finequestionansweringfor
+optimization. ICLR,2014.
+longdocuments. InACL,2017.
+Kirkpatrick,J.,Pascanu,R.,Rabinowitz,N.,Veness,J.,Des-
+Collobert, R. and Weston, J. A unified architecture for
+jardins,G.,Rusu,A.A.,Milan,K.,Quan,J.,Ramalho,T.,
+naturallanguageprocessing: Deepneuralnetworkswith
+Grabska-Barwinska,A.,etal. Overcomingcatastrophic
+multitasklearning. InICML,2008.
+forgettinginneuralnetworks. PNAS,2017.
+Conneau, A., Kiela, D., Schwenk, H., Barrault, L., and
+Kiros,R.,Zhu,Y.,Salakhutdinov,R.R.,Zemel,R.,Urtasun,
+Bordes, A. Supervised learning of universal sentence
+R.,Torralba,A.,andFidler,S. Skip-thoughtvectors. In
+representationsfromnaturallanguageinferencedata. In
+NIPS.2015.
+EMNLP,2017.
+Kornblith,S.,Shlens,J.,andLe,Q.V. Dobetterimagenet
+Dai,A.M.andLe,Q.V.Semi-supervisedsequencelearning.
+modelstransferbetter? arXivpreprintarXiv:1805.08974,
+InNIPS.2015.
+2018.
+DeVries,H.,Strub,F.,Mary,J.,Larochelle,H.,Pietquin,O.,
+Lang,K. Newsweeder:Learningtofilternetnews. InICML,
+andCourville,A.C. Modulatingearlyvisualprocessing
+1995.
+bylanguage. InNIPS,2017.
+Le,Q.andMikolov,T. Distributedrepresentationsofsen-
+Deng,J.,Dong,W.,Socher,R.,jiaLi,L.,Li,K.,andFei-fei,
+tencesanddocuments. InICML,2014.
+L. Imagenet: Alarge-scalehierarchicalimagedatabase.
+InInCVPR,2009. Lichman,M. UCImachinelearningrepository,2013.
+
+[PAGE 10]
+Parameter-EfficientTransferLearningforNLP
+Long,J.,Shelhamer,E.,andDarrell,T. Fullyconvolutional Simonyan,K.andZisserman,A. Verydeepconvolutional
+networksforsemanticsegmentation. InCVPR,2015. networksforlarge-scaleimagerecognition. ICLR,2014.
+McCann, B., Bradbury, J., Xiong, C., and Socher, R. Sina Semnani, Kaushik Sadagopan, F. T. BERT-A: Fine-
+Learnedintranslation: Contextualizedwordvectors. In tuning BERT with Adapters and Data Augmentation.
+Guyon,I.,Luxburg,U.V.,Bengio,S.,Wallach,H.,Fer- http://web.stanford.edu/class/cs224n/reports/default/15848417.pdf,
+gus,R.,Vishwanathan,S.,andGarnett,R.(eds.),NIPS. 2019.
+2017.
+Stickland,A.C.andMurray,I. BERTandPALs: Projected
+McCloskey,M.andCohen,N.J. Catastrophicinterference AttentionLayersforEfficientAdaptationinMulti-Task
+inconnectionistnetworks: Thesequentiallearningprob- Learning. arXivpreprintarXiv:1902.02671,2019.
+lem. InPsychologyoflearningandmotivation.1989.
+Thrun, S. Learning to learn. chapter Lifelong Learning
+Mikolov, T., Sutskever, I., Chen, K., Corrado, G. S., and Algorithms.1998.
+Dean,J. Distributedrepresentationsofwordsandphrases
+Turian, J., Ratinov, L., and Bengio, Y. Word representa-
+andtheircompositionality. InNIPS.2013.
+tions: Asimpleandgeneralmethodforsemi-supervised
+Peng,H.,Thomson,S.,andSmith,N.A. Deepmultitask learning. InACL,2010.
+learningforsemanticdependencyparsing. InACL,2017.
+Vaswani,A.,Shazeer,N.,Parmar,N.,Uszkoreit,J.,Jones,
+Pennington,J.,Socher,R.,andManning,C. Glove: Global L.,Gomez,A.N.,Kaiser,L.u.,andPolosukhin,I. Atten-
+vectorsforwordrepresentation. InEMNLP,2014. tionisallyouneed. InNIPS.2017.
+Perez, E., Strub, F., de Vries, H., Dumoulin, V., and Wang, A., Singh, A., Michael, J., Hill, F., Levy, O., and
+Courville,A.C. Film: Visualreasoningwithageneral Bowman,S.R. Glue: Amulti-taskbenchmarkandanaly-
+conditioninglayer. AAAI,2018. sisplatformfornaturallanguageunderstanding. ICLR,
+2018.
+Peters,M.,Neumann,M.,Iyyer,M.,Gardner,M.,Clark,C.,
+Lee,K.,andZettlemoyer,L. Deepcontextualizedword Wong,C.,Houlsby,N.,Lu,Y.,andGesmundo,A. Transfer
+representations. InNAACL,2018. learningwithneuralautoml. InNeurIPS.2018.
+Radford,A.,Narasimhan,K.,Salimans,T.,andSutskever, Yosinski,J.,Clune,J.,Bengio,Y.,andLipson,H.Howtrans-
+I. Improving language understanding by genera- ferablearefeaturesindeepneuralnetworks? InGhahra-
+tive pre-training. URL https://s3-us-west-2. ama- mani,Z.,Welling,M.,Cortes,C.,Lawrence,N.D.,and
+zonaws. com/openai-assets/research-covers/language- Weinberger,K.Q.(eds.),NIPS.2014.
+unsupervised/language_understanding_paper.pdf,2018.
+Zenke, F., Poole, B., and Ganguli, S. Continual learning
+Rajpurkar,P.,Zhang,J.,Lopyrev,K.,andLiang,P. Squad: throughsynapticintelligence. ICML,2017.
+100,000+questionsformachinecomprehensionoftext.
+Zoph, B. and Le, Q. V. Neural architecture search with
+InEMNLP,2016.
+reinforcementlearning. InICLR,2017.
+Rajpurkar,P.,Jia,R.,andLiang,P. Knowwhatyoudon’t
+know: Unanswerablequestionsforsquad. InACL,2018.
+Rebuffi,S.,Vedaldi,A.,andBilen,H. Efficientparametriza-
+tion of multi-domain deep neural networks. In CVPR,
+2018.
+Rebuffi,S.-A.,Bilen,H.,andVedaldi,A. Learningmultiple
+visualdomainswithresidualadapters. InNIPS.2017.
+Rosenfeld, A. and Tsotsos, J. K. Incremental learning
+throughdeepadaptation. IEEEtransactionsonpattern
+analysisandmachineintelligence,2018.
+Rusu,A.A.,Rabinowitz,N.C.,Desjardins,G.,Soyer,H.,
+Kirkpatrick,J.,Kavukcuoglu,K.,Pascanu,R.,andHad-
+sell, R. Progressive neural networks. arXiv preprint
+arXiv:1606.04671,2016.
+
+[PAGE 11]
+Supplementary Material for
+Parameter-Efficient Transfer Learning for NLP
+A.AdditionalTextClassificationTasks
+Dataset Trainexamples Validationexamples Testexamples Classes Avgtextlength Reference
+20newsgroups 15076 1885 1885 20 1903 (Lang,1995)
+Crowdflowerairline 11712 1464 1464 3 104 crowdflower.com
+Crowdflowercorporatemessaging 2494 312 312 4 121 crowdflower.com
+Crowdflowerdisasters 8688 1086 1086 2 101 crowdflower.com
+Crowdflowereconomicnewsrelevance 6392 799 800 2 1400 crowdflower.com
+Crowdfloweremotion 32000 4000 4000 13 73 crowdflower.com
+Crowdflowerglobalwarming 3380 422 423 2 112 crowdflower.com
+Crowdflowerpoliticalaudience 4000 500 500 2 205 crowdflower.com
+Crowdflowerpoliticalbias 4000 500 500 2 205 crowdflower.com
+Crowdflowerpoliticalmessage 4000 500 500 9 205 crowdflower.com
+Crowdflowerprimaryemotions 2019 252 253 18 87 crowdflower.com
+Crowdflowerprogressiveopinion 927 116 116 3 102 crowdflower.com
+Crowdflowerprogressivestance 927 116 116 4 102 crowdflower.com
+CrowdflowerUSeconomicperformance 3961 495 496 2 305 crowdflower.com
+Customercomplaintdatabase 146667 18333 18334 157 1046 catalog.data.gov
+Newsaggregatordataset 338349 42294 42294 4 57 (Lichman,2013)
+SMSspamcollection 4459 557 558 2 81 (Almeidaetal.,2011)
+Table3. Statisticsandreferencesfortheadditionaltextclassificationtasks.
+Dataset Epochs(Fine-tune) Epochs(Adapters)
+20newsgroups 50 50
+Crowdflowerairline 50 20
+Crowdflowercorporatemessaging 100 50
+Crowdflowerdisasters 50 50
+Crowdflowereconomicnewsrelevance 20 20
+Crowdfloweremotion 20 20
+Crowdflowerglobalwarming 100 50
+Crowdflowerpoliticalaudience 50 20
+Crowdflowerpoliticalbias 50 50
+Crowdflowerpoliticalmessage 50 50
+Crowdflowerprimaryemotions 100 100
+Crowdflowerprogressiveopinion 100 100
+Crowdflowerprogressivestance 100 100
+CrowdflowerUSeconomicperformance 100 20
+Customercomplaintdatabase 20 20
+Newsaggregatordataset 20 20
+SMSspamcollection 50 20
+Table4. Numberoftrainingepochsselectedfortheadditionalclassificationtasks.
+
+[PAGE 12]
+Parameter-EfficientTransferLearningforNLP
+Parameter SearchSpace
+1)Inputembeddingmodules RefertoTable6
+2)Fine-tuneinputembeddingmodule {True,False}
+3)Lowercasetext {True,False}
+4)Removenonalphanumerictext {True,False}
+5)Useconvolution {True,False}
+6)Convolutionactivation {relu,relu6,leakyrelu,swish,sigmoid,tanh}
+7)Convolutionbatchnorm {True,False}
+8)Convolutionmaxngramlength {2,3}
+9)Convolutiondropoutrate [0.0,0.4]
+10)Convolutionnumberoffilters [50,200]
+11)Convolutionembeddingdropoutrate [0.0,0.4]
+12)Numberofhiddenlayers {0,1,2,3,5}
+13)Hiddenlayerssize {64,128,256}
+14)Hiddenlayersactivation {relu,relu6,leakyrelu,swish,sigmoid,tanh}
+15)Hiddenlayersnormalization {none,batchnorm,layernorm}
+16)Hiddenlayersdropoutrate {0.0,0.05,0.1,0.2,0.3,0.4,0.5}
+17)Deeptowerlearningrate {0.001,0.005,0.01,0.05,0.1,0.5}
+18)Deeptowerregularizationweight {0.0,0.0001,0.001,0.01}
+19)Widetowerlearningrate {0.001,0.005,0.01,0.05,0.1,0.5}
+20)Widetowerregularizationweight {0.0,0.0001,0.001,0.01}
+21)Numberoftrainingsamples {1e5,2e5,5e5,1e6,2e6}
+Table5. Thesearchspaceofbaselinemodelsfortheadditionaltextclassificationtasks.
+ID Dataset Embed Vocab. Training TensorFlowHubHandles
+size dim. size algorithm Prefix:https://tfhub.dev/google/
+(tokens)
+English-small 7B 50 982k Lang.model nnlm-en-dim50-with-normalization/1
+English-big 200B 128 999k Lang.model nnlm-en-dim128-with-normalization/1
+English-wiki-small 4B 250 1M Skipgram Wiki-words-250-with-normalization/1
+English-wiki-big 4B 500 1M Skipgram Wiki-words-500-with-normalization/1
+Universal-sentence-encoder - 512 - (Ceretal.,2018) universal-sentence-encoder/2
+Table6.Optionsfortextinputembeddingmodules.Thesearepre-trainedtextembeddingtables.Weprovidethehandleforthemodules
+thatarepubliclydistributedviatheTensorFlowHubservice(https://www.tensorflow.org/hub).
+B.LearningRateRobustness
+Wetesttherobustnessofadaptersandfine-tuningtothelearningrate. Weranexperimentswithlearningratesintherange
+[2·10−5,10−3],andselectedthebesthyperparametersforeachmethodateachlearningrate. Figure7showstheresults.
+
+[PAGE 13]
+Parameter-EfficientTransferLearningforNLP
+Dataset 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
+20newsgroups Universal-sentence-encoder False True True False relu6 False 2 0.37 94 0.38 1 128 leakyrelu batchnorm 0.5 0.5 0 0.05 0.0001 1000000
+Crowdflowerairline English-big False False False True leakyrelu False 3 0.36 200 0.07 0 128 tanh layernorm 0.4 0.1 0.001 0.05 0.001 200000
+Crowdflowercorporatemessaging English-big False False True True tanh True 3 0.40 56 0.40 1 64 tanh batchnorm 0.5 0.5 0.001 0.01 0 200000
+Crowdflowerdisasters Universal-sentence-encoder True True False True swish True 3 0.27 52 0.22 0 64 relu none 0.2 0.005 0.0001 0.005 0.01 500000
+Crowdflowereconomicnewsrelevance Universal-sentence-encoder True True False False leakyrelu False 2 0.27 63 0.04 3 128 swish layernorm 0.2 0.01 0.01 0.001 0 100000
+Crowdfloweremotion Universal-sentence-encoder False True False False relu6 False 3 0.35 132 0.34 1 64 tanh none 0.05 0.05 0 0.05 0 200000
+Crowdflowerglobalwarming Universal-sentence-encoder False True True False swish False 3 0.39 200 0.36 1 128 leakyrelu batchnorm 0.4 0.05 0 0.001 0.001 1000000
+Crowdflowerpoliticalaudience English-small True False True True relu False 3 0.11 98 0.07 0 64 relu none 0.5 0.05 0.001 0.001 0 100000
+Crowdflowerpoliticalbias English-big False True True False swish False 3 0.12 81 0.30 0 64 relu6 none 0 0.01 0 0.005 0.01 200000
+Crowdflowerpoliticalmessage Universal-sentence-encoder False False True False swish True 2 0.36 57 0.35 0 64 tanh none 0.5 0.01 0.001 0.005 0 200000
+Crowdflowerprimaryemotions English-big False True True True swish False 3 0.40 191 0.03 0 256 relu6 none 0.5 0.1 0.001 0.05 0 200000
+Crowdflowerprogressiveopinion English-big True False True True relu6 False 3 0.40 199 0.28 0 128 relu batchnorm 0.3 0.1 0.01 0.005 0.001 200000
+Crowdflowerprogressivestance Universal-sentence-encoder True False True False relu True 3 0.01 195 0.00 2 256 tanh layernorm 0.4 0.005 0 0.005 0.0001 500000
+Crowdfloweruseconomicperformance English-big True False True True tanh True 2 0.31 53 0.24 1 256 leakyrelu batchnorm 0.3 0.05 0.0001 0.001 0.0001 100000
+Customercomplaintdatabase English-big True False False False tanh False 2 0.03 69 0.10 1 256 leakyrelu layernorm 0.1 0.05 0.0001 0.05 0.001 1000000
+Newsaggregatordataset Universal-sentence-encoder False True True False sigmoid True 2 0.00 156 0.29 3 256 relu batchnorm 0.05 0.05 0 0.5 0.0001 1000000
+Smsspamcollection English-wiki-small True True True True leakyrelu False 3 0.20 54 0.00 1 128 leakyrelu batchnorm 0 0.1 0 0.05 0.01 1000000
+Table7. Searchspaceparameters(seeTable5)fortheAutoMLbaselinemodelsthatwereselected.
+95
+90
+85
+80
+75
+70
+10-4 10-3
+Learning rate
+erocs
+1f
+Adapters
+Fine-tune top layers
+Figure7. Bestperformingmodelsatdifferentlearningrates.Errorvarsindicatethes.e.m.acrossthreerandomseeds.

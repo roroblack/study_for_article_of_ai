@@ -1,0 +1,824 @@
+[PAGE 1]
+BLIP: Bootstrapping Language-Image Pre-training for
+Unified Vision-Language Understanding and Generation
+JunnanLi DongxuLi CaimingXiong StevenHoi
+SalesforceResearch
+https://github.com/salesforce/BLIP
+Abstract
+“blue sky bakery in
+Filt
+sunset park ”
+Vision-Language Pre-training (VLP) has ad-
+“chocolate cake
+vancedtheperformanceformanyvision-language with cream frosting
+tasks. However, mostexistingpre-trainedmod- Cap and chocolate Filt
+sprinkles on top”
+elsonlyexcelineitherunderstanding-basedtasks
+orgeneration-basedtasks. Furthermore, perfor- Figure1.WeuseaCaptioner(Cap)togeneratesyntheticcaptions
+mance improvement has been largely achieved forwebimages,andaFilter(Filt)toremovenoisycaptions.
+byscalingup thedatasetwithnoisyimage-text
+collectedfromtheweb. Despitetheperformancegainob-
+pairscollectedfromtheweb, whichisasubop-
+tainedbyscalingupthedataset,ourpapershowsthatthe
+timal source of supervision. In this paper, we
+noisywebtextissuboptimalforvision-languagelearning.
+proposeBLIP,anewVLPframeworkwhichtrans-
+fersflexiblytobothvision-languageunderstand- To this end, we propose BLIP: Bootstrapping Language-
+ing and generation tasks. BLIP effectively uti- ImagePre-trainingforunifiedvision-languageunderstand-
+lizes the noisy web data by bootstrapping the ingandgeneration. BLIPisanewVLPframeworkwhich
+captions, where a captioner generates synthetic enables a wider range of downstream tasks than existing
+captionsandafilterremovesthenoisyones. We methods. Itintroducestwocontributionsfromthemodel
+achievestate-of-the-artresultsonawiderangeof anddataperspective,respectively:
+vision-languagetasks,suchasimage-textretrieval
+(a)MultimodalmixtureofEncoder-Decoder(MED):anew
+(+2.7%inaveragerecall@1),imagecaptioning
+modelarchitectureforeffectivemulti-taskpre-trainingand
+(+2.8% in CIDEr), and VQA (+1.6% in VQA
+flexible transfer learning. An MED can operate either as
+score). BLIP also demonstrates strong general-
+a unimodal encoder, or an image-grounded text encoder,
+izationabilitywhendirectlytransferredtovideo-
+or an image-grounded text decoder. The model is jointly
+languagetasksinazero-shotmanner. Code,mod-
+pre-trainedwiththreevision-languageobjectives: image-
+els,anddatasetsarereleased.
+textcontrastivelearning,image-textmatching,andimage-
+conditionedlanguagemodeling.
+1.Introduction
+(b)CaptioningandFiltering(CapFilt): anewdatasetboos-
+trappingmethodforlearningfromnoisyimage-textpairs.
+Vision-languagepre-traininghasrecentlyreceivedtremen-
+Wefinetuneapre-trainedMEDintotwomodules: acap-
+dous success on various multimodal downstream tasks.
+tionertoproducesyntheticcaptionsgivenwebimages,and
+However,existingmethodshavetwomajorlimitations:
+afiltertoremovenoisycaptionsfromboththeoriginalweb
+(1) Model perspective: most methods either adopt an textsandthesynthetictexts.
+encoder-basedmodel(Radfordetal.,2021;Lietal.,2021a),
+Weperformextensiveexperimentsandanalysis,andmake
+oranencoder-decoder(Choetal.,2021;Wangetal.,2021)
+thefollowingkeyobservations.
+model. However,encoder-basedmodelsarelessstraightfor-
+wardtodirectlytransfertotextgenerationtasks(e.g.image • Weshowthatthecaptionerandthefilterworktogetherto
+captioning),whereasencoder-decodermodelshavenotbeen achievesubstantialperformanceimprovementonvarious
+successfullyadoptedforimage-textretrievaltasks. downstreamtasksbybootstrappingthecaptions. Wealso
+findthatmorediversecaptionsyieldlargergains.
+(2) Data perspective: most state-of-the-art methods (e.g.,
+CLIP (Radford et al., 2021), ALBEF (Li et al., 2021a), • BLIP achieves state-of-the-art performance on a wide
+SimVLM(Wangetal.,2021))pre-trainonimage-textpairs rangeofvision-languagetasks,includingimage-textre-
+2202
+beF
+51
+]VC.sc[
+2v68021.1022:viXra
+
+[PAGE 2]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+ITM LM
+ITC
+Feed Forward Feed Forward Feed Forward
+Feed Forward
+N× N× Cross Attention Cross Attention Cross Attention
+Self Attention
+Image Bi Self-Att Bi Self-Att Causal Self-Att
+Encoder
+Text Image-grounded Image-grounded
+Encoder “[CLS] + ” Text encoder “[Encode] + ” Text decoder “[Decode] + ”
+“a little girl holding a kitten next to a blue fence”
+Figure2.Pre-trainingmodelarchitectureandobjectivesofBLIP(sameparametershavethesamecolor).Weproposemultimodalmixture
+ofencoder-decoder,aunifiedvision-languagemodelwhichcanoperateinoneofthethreefunctionalities: (1)Unimodalencoderis
+trainedwithanimage-textcontrastive(ITC)losstoalignthevisionandlanguagerepresentations.(2)Image-groundedtextencoderuses
+additionalcross-attentionlayerstomodelvision-languageinteractions,andistrainedwithaimage-textmatching(ITM)losstodistinguish
+betweenpositiveandnegativeimage-textpairs.(3)Image-groundedtextdecoderreplacesthebi-directionalself-attentionlayerswith
+causalself-attentionlayers,andsharesthesamecross-attentionlayersandfeedforwardnetworksastheencoder.Thedecoderistrained
+withalanguagemodeling(LM)losstogeneratecaptionsgivenimages.
+trieval,imagecaptioning,visualquestionanswering,vi- encoder-based models (Li et al., 2021a;b; Radford et al.,
+sualreasoning,andvisualdialog.Wealsoachievestate-of- 2021)norencoder-decodermodels(Choetal.,2021;Wang
+the-artzero-shotperformancewhendirectlytransferring etal.,2021)canexcelatbothtypesoftasks,whereasasingle
+our models to two video-language tasks: text-to-video unifiedencoder-decoder(Zhouetal.,2020)alsolimitsthe
+retrievalandvideoQA. model’s capability. Our proposed multimodal mixture of
+encoder-decoder model offers more flexibility and better
+2.RelatedWork performanceonawiderangeofdownstreamtasks,inthe
+meantimekeepingthepre-trainingsimpleandefficient.
+2.1.Vision-languagePre-training
+2.2.KnowledgeDistillation
+Vision-language pre-training (VLP) aims to improve per-
+formanceofdownstreamvisionandlanguagetasksbypre- Knowledgedistillation(KD)(Hintonetal.,2015)aimsto
+trainingthemodelonlarge-scaleimage-textpairs. Dueto improvetheperformanceofastudentmodelbydistilling
+theprohibitiveexpenseofacquiringhuman-annotatedtexts, knowledgefromateachermodel. Self-distillationisaspe-
+most methods (Chen et al., 2020; Li et al., 2020; 2021a; cialcaseofKDwheretheteacherandstudenthaveequal
+Wang et al., 2021; Radford et al., 2021) use image and sizes. It has been shown to be effective for image classi-
+alt-text pairs crawled from the web (Sharma et al., 2018; fication(Xieetal.,2020),andrecentlyforVLP(Lietal.,
+Changpinyoetal.,2021;Jiaetal.,2021),Despitetheuseof 2021a). DifferentfrommostlyexistingKDmethodswhich
+simplerule-basedfilters,noiseisstillprevalentintheweb simply enforce the student to have the same class predic-
+texts. However,thenegativeimpactofthenoisehasbeen tionsastheteacher,ourproposedCapFiltcanbeinterpreted
+largelyoverlooked,shadowedbytheperformancegainob- as a more effective way to perform KD in the context of
+tainedfromscalingupthedataset. Ourpapershowsthatthe VLP, where the captioner distills its knowledge through
+noisywebtextsaresuboptimalforvision-languagelearning, semantically-richsyntheticcaptions,andthefilterdistills
+andproposesCapFiltthatutilizeswebdatasetsinamore itsknowledgebyremovingnoisycaptions.
+effectiveway.
+2.3.DataAugmentation
+There have been many attempts to unify various vision
+Whiledataaugmentation(DA)hasbeenwidelyadoptedin
+and language tasks into a single framework (Zhou et al.,
+computervision(Shorten&Khoshgoftaar,2019),DAfor
+2020; Cho et al., 2021; Wang et al., 2021). The biggest
+languagetasksislessstraightforward. Recently,generative
+challengeistodesignmodelarchitecturesthatcanperform
+language models have been used to synthesize examples
+bothunderstanding-basedtasks(e.g.image-textretrieval)
+for various NLP tasks (Kumar et al., 2020; Anaby-Tavor
+andgeneration-basedtasks(e.g.imagecaptioning). Neither
+
+[PAGE 3]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+et al., 2020; Puri et al., 2020; Yang et al., 2020). Differ- former and the text transformer by encouraging positive
+ent from these methods which focus on the low-resource image-textpairstohavesimilarrepresentationsincontrast
+language-onlytasks,ourmethoddemonstratestheadvan- tothenegativepairs. Ithasbeenshowntobeaneffective
+tage of synthetic captions in large-scale vision-language objective for improving vision and language understand-
+pre-training. ing(Radfordetal.,2021;Lietal.,2021a). Wefollowthe
+ITClossbyLietal.(2021a),whereamomentumencoder
+3.Method
+isintroducedtoproducefeatures,andsoftlabelsarecreated
+fromthemomentumencoderastrainingtargetstoaccount
+WeproposeBLIP,aunifiedVLPframeworktolearnfrom
+forthepotentialpositivesinthenegativepairs.
+noisyimage-textpairs. Thissectionfirstintroducesournew
+modelarchitectureMEDanditspre-trainingobjectives,and Image-Text Matching Loss (ITM) activates the image-
+thendelineatesCapFiltfordatasetbootstrapping. grounded text encoder. It aims to learn image-text mul-
+timodalrepresentationthatcapturesthefine-grainedalign-
+3.1.ModelArchitecture
+mentbetweenvisionandlanguage. ITMisabinaryclas-
+Weemployavisualtransformer(Dosovitskiyetal.,2021) sificationtask, wherethemodelusesanITMhead(alin-
+as our image encoder, which divides an input image into earlayer)topredictwhetheranimage-textpairispositive
+patches and encodes them as a sequence of embeddings, (matched)ornegative(unmatched)giventheirmultimodal
+withanadditional[CLS]tokentorepresenttheglobalim- feature. In order to find more informative negatives, we
+agefeature. Comparedtousingpre-trainedobjectdetectors adoptthehardnegativeminingstrategybyLietal.(2021a),
+forvisualfeatureextraction(Chenetal.,2020),usingaViT wherenegativespairswithhighercontrastivesimilarityina
+ismorecomputation-friendlyandhasbeenadoptedbythe batcharemorelikelytobeselectedtocomputetheloss.
+morerecentmethods(Lietal.,2021a;Kimetal.,2021).
+Language Modeling Loss (LM) activates the image-
+Inordertopre-trainaunifiedmodelwithbothunderstanding groundedtextdecoder,whichaimstogeneratetextualde-
+andgenerationcapabilities,weproposemultimodalmixture scriptionsgivenanimage. Itoptimizesacrossentropyloss
+ofencoder-decoder(MED),amulti-taskmodelwhichcan whichtrainsthemodeltomaximizethelikelihoodofthe
+operateinoneofthethreefunctionalities: textinanautoregressivemanner. Weapplyalabelsmooth-
+(1) Unimodal encoder, which separately encodes image ingof0.1whencomputingtheloss. ComparedtotheMLM
+andtext.ThetextencoderisthesameasBERT(Devlinetal., loss that has been widely-used for VLP, LM enables the
+2019),wherea[CLS]tokenisappendedtothebeginning modelwiththegeneralizationcapabilitytoconvertvisual
+ofthetextinputtosummarizethesentence. informationintocoherentcaptions.
+(2) Image-grounded text encoder, which injects visual Inordertoperformefficientpre-trainingwhileleveraging
+informationbyinsertingoneadditionalcross-attention(CA) multi-tasklearning,thetextencoderandtextdecodershare
+layer between the self-attention (SA) layer and the feed allparametersexceptfortheSAlayers. Thereasonisthat
+forwardnetwork(FFN)foreachtransformerblockofthe thedifferencesbetweentheencodinganddecodingtasksare
+textencoder. Atask-specific[Encode]tokenisappended bestcapturedbytheSAlayers. Inparticular,theencoder
+tothetext,andtheoutputembeddingof[Encode]isused
+employsbi-directionalself-attentiontobuildrepresentations
+asthemultimodalrepresentationoftheimage-textpair. for the current input tokens, while the decoder employs
+(3)Image-groundedtextdecoder,whichreplacesthebi- causal self-attention to predict next tokens. On the other
+directionalself-attentionlayersintheimage-groundedtext hand,theembeddinglayers,CAlayersandFFNfunction
+encoder with causal self-attention layers. A [Decode] similarlybetweenencodinganddecodingtasks,therefore
+tokenisusedtosignalthebeginningofasequence,andan sharingtheselayerscanimprovetrainingefficiencywhile
+end-of-sequencetokenisusedtosignalitsend. benefitingfrommulti-tasklearning,
+3.2.Pre-trainingObjectives 3.3.CapFilt
+We jointly optimize three objectives during pre-training, Due to the prohibitive annotation cost, there exist a lim-
+withtwounderstanding-basedobjectivesandonegeneration- ited number of high-quality human-annotated image-text
+basedobjective. Eachimage-textpaironlyrequiresonefor- pairs {(I ,T )} (e.g., COCO (Lin et al., 2014)). Recent
+h h
+wardpassthroughthecomputational-heaviervisualtrans- work(Lietal.,2021a;Wangetal.,2021)utilizesamuch
+former, and three forward passes through the text trans- largernumberofimageandalt-textpairs{(I ,T )}that
+w w
+former,wheredifferentfunctionalitiesareactivatedtocom- are automatically collected from the web. However, the
+putethethreelossesasdelineatedbelow. alt-textsoftendonotaccuratelydescribethevisualcontent
+oftheimages,makingthemanoisysignalthatissuboptimal
+Image-TextContrastiveLoss(ITC)activatestheunimodal
+forlearningvision-languagealignment.
+encoder.Itaimstoalignthefeaturespaceofthevisualtrans-
+
+[PAGE 4]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Model Pretraining Dataset Bootstrapping
+To model
+Filter Filtering
+𝐷= 𝐼 ! ,𝑇 ! + 𝐼 " ,𝑇 " (Image-grounded 𝐼 ! ,𝑇 ! + 𝐼 ! ,𝑇 # To data
+Text Encoder)
+Pre-train
+𝐼 !: web images
+ITC&ITM finetune 𝐼 ! ,𝑇 ! 𝐼 ": human-annotated
+𝐷= 𝐼 ,𝑇 + 𝐼 ,𝑇 images
+! ! ! #
+Multimodal Mixture of 𝐼 ,𝑇 + 𝐼 ,𝑇
+" " " "
+Encoder-Decoder 𝑇 !: web texts
+LM finetune {𝐼 ! } 𝑇 !: filtered web texts
+𝑇 #: synthetic texts
+Captioner
+𝑇 #: filtered synthetic
+(Image-grounded 𝐼 ! ,𝑇 # texts
+Downstream Tasks
+Text Decoder) Captioning
+𝑇 ": human-annotated
+texts
+Figure3.LearningframeworkofBLIP.Weintroduceacaptionertoproducesyntheticcaptionsforwebimages,andafiltertoremove
+noisyimage-textpairs.Thecaptionerandfilterareinitializedfromthesamepre-trainedmodelandfinetunedindividuallyonasmall-scale
+human-annotateddataset.Thebootstrappeddatasetisusedtopre-trainanewmodel.
+We propose Captioning and Filtering (CapFilt), a new 2400(ViT-L).WeuseAdamW(Loshchilov&Hutter,2017)
+methodtoimprovethequalityofthetextcorpus. Figure3 optimizerwithaweightdecayof0.05. Thelearningrate
+givesanillustrationofCapFilt. Itintroducestwomodules: iswarmed-upto3e-4(ViT-B)/2e-4(ViT-L)anddecayed
+acaptionertogeneratecaptionsgivenwebimages,anda linearlywitharateof0.85. Wetakerandomimagecropsof
+filtertoremovenoisyimage-textpairs. Boththecaptioner resolution224×224duringpre-training,andincreasethe
+andthefilterareinitializedfromthesamepre-trainedMED imageresolutionto384×384duringfinetuning. Weuse
+model, and finetuned individually on the COCO dataset. thesamepre-trainingdatasetasLietal.(2021a)with14M
+Thefinetuningisalightweightprocedure. images in total, including two human-annotated datasets
+(COCO and Visual Genome (Krishna et al., 2017)), and
+Specifically, the captioner is an image-grounded text de-
+threewebdatasets(ConceptualCaptions(Changpinyoetal.,
+coder. ItisfinetunedwiththeLMobjectivetodecodetexts
+2021),Conceptual12M(Changpinyoetal.,2021),SBUcap-
+givenimages. GiventhewebimagesI ,thecaptionergen-
+w tions(Ordonezetal.,2011)). Wealsoexperimentedwithan
+erates synthetic captions T with one caption per image.
+s additionalwebdataset,LAION(Schuhmannetal.,2021),
+Thefilterisanimage-groundedtextencoder. Itisfinetuned
+whichcontains115Mimageswithmorenoisytexts1. More
+with the ITC and ITM objectives to learn whether a text
+detailsaboutthedatasetscanbefoundintheappendix.
+matchesanimage. Thefilterremovesnoisytextsinboth
+theoriginalwebtextsT andthesynthetictextsT ,where
+w s 4.2.EffectofCapFilt
+atextisconsideredtobenoisyiftheITMheadpredictsit
+asunmatchedtotheimage. Finally,wecombinethefiltered In Table 1, we compare models pre-trained on different
+image-textpairswiththehuman-annotatedpairstoforma datasets to demonstrate the efficacy of CapFilt on down-
+newdataset,whichweusetopre-trainanewmodel. streamtasks,includingimage-textretrievalandimagecap-
+tioningwithfinetunedandzero-shotsettings.
+4.ExperimentsandDiscussions
+Whenonlythecaptionerorthefilterisappliedtothedataset
+with 14M images, performance improvement can be ob-
+Inthissection,wefirstintroducepre-trainingdetails. Then
+served. When applied together, their effects compliment
+weprovideadetailedexperimentalanalysisonourmethod.
+eachother,leadingtosubstantialimprovementscompared
+4.1.Pre-trainingDetails tousingtheoriginalnoisywebtexts.
+Our models are implemented in PyTorch (Paszke et al., CapFiltcanfurtherboostperformancewithalargerdataset
+2019) and pre-trained on two 16-GPU nodes. The im- andalargervisionbackbone,whichverifiesitsscalability
+agetransformerisinitializedfromViTpre-trainedonIma- inboththedatasizeandthemodelsize. Furthermore,by
+geNet(Touvronetal.,2020;Dosovitskiyetal.,2021),and usingalargecaptionerandfilterwithViT-L,performance
+thetexttransformerisinitializedfromBERT (Devlin ofthebasemodelcanalsobeimproved.
+base
+etal.,2019). WeexploretwovariantsofViTs: ViT-B/16
+1Weonlydownloadimageswhoseshorteredgeislargerthan
+and ViT-L/16. Unless otherwise specified, all results re-
+256pixelsfromtheoriginalLAION400M.Duetothelargesizeof
+portedinthispaperas“BLIP”usesViT-B.Wepre-trainthe
+LAION,weonlyuse1/5ofiteachepochduringpre-training.
+modelfor20epochsusingabatchsizeof2880(ViT-B)/
+
+[PAGE 5]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Pre-train Bootstrap Vision Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+dataset C F backbone TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+(cid:55) (cid:55) 78.4 60.7 93.9 82.1 38.0 127.8 102.2 13.9
+COCO+VG
+(cid:55) (cid:51) 79.1 61.5 94.1 82.8 38.1 128.2 102.7 14.0
++CC+SBU B ViT-B/16
+(cid:51) (cid:55) 79.7 62.0 94.4 83.6 38.4 128.9 103.4 14.2
+(14Mimgs) B
+(cid:51) (cid:51) 80.6 63.1 94.8 84.9 38.6 129.7 105.1 14.4
+B B
+(cid:55) (cid:55) 79.6 62.0 94.3 83.6 38.8 130.1 105.4 14.2
+COCO+VG
+(cid:51) (cid:51) ViT-B/16 81.9 64.3 96.0 85.0 39.4 131.4 106.3 14.3
++CC+SBU B B
+(cid:51) (cid:51) 81.2 64.1 96.0 85.5 39.7 133.3 109.6 14.7
++LAION L L
+(129Mimgs) (cid:55) (cid:55) 80.6 64.1 95.1 85.5 40.3 135.5 112.5 14.7
+ViT-L/16
+(cid:51) (cid:51) 82.4 65.1 96.7 86.7 40.4 136.7 113.2 14.8
+L L
+Table1.Evaluationoftheeffectofthecaptioner(C)andfilter(F)fordatasetbootstrapping.Downstreamtasksincludeimage-textretrieval
+andimagecaptioningwithfinetuning(FT)andzero-shot(ZS)settings.TR/IR@1:recall@1fortextretrieval/imageretrieval.(cid:51) :
+B/L
+captionerorfilterusesViT-B/ViT-Lasvisionbackbone.
+𝑇 !: “from bridge 𝑇 !: “in front of a house 𝑇 !: “the current castle was
+near my house” door in Reichenfels, built in 1180, replacing a 9th
+Austria” century wooden castle”
+𝑇 ": “a flock of birds
+flying over a lake at 𝑇 ": “a potted plant sitting 𝑇
+"
+: “a large building with a lot
+sunset” on top of a pile of rocks” of windows on it”
+Figure4.ExamplesofthewebtextT andthesynthetictextT .Greentextsareacceptedbythefilter,whereasredtextsarerejected.
+w s
+Generation Noise Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+method ratio TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+None N.A. 78.4 60.7 93.9 82.1 38.0 127.8 102.2 13.9
+Beam 19% 79.6 61.9 94.1 83.1 38.4 128.9 103.5 14.2
+Nucleus 25% 80.6 63.1 94.8 84.9 38.6 129.7 105.1 14.4
+Table2.Comparisonbetweenbeamsearchandnucleussamplingforsyntheticcaptiongeneration.Modelsarepre-trainedon14Mimages.
+Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+Layersshared #parameters
+TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+All 224M 77.3 59.5 93.1 81.0 37.2 125.9 100.9 13.1
+AllexceptCA 252M 77.5 59.9 93.1 81.3 37.4 126.1 101.2 13.1
+AllexceptSA 252M 78.4 60.7 93.9 82.1 38.0 127.8 102.2 13.9
+None 361M 78.3 60.5 93.6 81.9 37.8 127.4 101.8 13.9
+Table3. Comparisonbetweendifferentparametersharingstrategiesforthetextencoderanddecoderduringpre-training.
+In Figure 4, we show some example captions and their highest probability. Nucleus sampling leads to evidently
+correspondingimages,whichqualitativelydemonstratethe betterperformance,despitebeingmorenoisyassuggested
+effectofthecaptionertogeneratenewtextualdescriptions, byahighernoiseratiofromthefilter.Wehypothesisthatthe
+andthefiltertoremovenoisycaptionsfromboththeoriginal reasonisthatnucleussamplinggeneratesmorediverseand
+web texts and the synthetic texts. More examples can be surprisingcaptions,whichcontainmorenewinformation
+foundintheappendix. thatthemodelcouldbenefitfrom. Ontheotherhand,beam
+searchtendstogeneratesafecaptionsthatarecommonin
+4.3.DiversityisKeyforSyntheticCaptions thedataset,henceofferinglessextraknowledge.
+InCapFilt,weemploynucleussampling(Holtzmanetal.,
+4.4.ParameterSharingandDecoupling
+2020)togeneratesyntheticcaptions. Nucleussamplingisa
+stochasticdecodingmethod,whereeachtokenissampled Duringpre-training,thetextencoderanddecodershareall
+from a set of tokens whose cumulative probability mass parametersexceptfortheself-attentionlayers. InTable3,
+exceeds a threshold p (p = 0.9 in our experiments). In we evaluate models pre-trained with different parameter
+Table2,wecompareitwithbeamsearch,adeterministic sharingstrategies,wherepre-trainingisperformedonthe
+decodingmethodwhichaimstogeneratecaptionswiththe 14Mimageswithwebtexts. Astheresultshows,sharingall
+
+[PAGE 6]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Captioner& Noise Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+Filter ratio TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+Shareparameters 8% 79.8 62.2 94.3 83.7 38.4 129.0 103.5 14.2
+Decoupled 25% 80.6 63.1 94.8 84.9 38.6 129.7 105.1 14.4
+Table4. Effectofsharingparametersbetweenthecaptionerandfilter.Modelsarepre-trainedon14Mimages.
+Pre-train COCO(5Ktestset) Flickr30K(1Ktestset)
+Method
+#Images TR IR TR IR
+R@1 R@5 R@10 R@1 R@5 R@10 R@1 R@5 R@10 R@1 R@5 R@10
+UNITER(Chenetal.,2020) 4M 65.7 88.6 93.8 52.9 79.9 88.0 87.3 98.0 99.2 75.6 94.1 96.8
+VILLA(Ganetal.,2020) 4M - - - - - - 87.9 97.5 98.8 76.3 94.2 96.8
+OSCAR(Lietal.,2020) 4M 70.0 91.1 95.5 54.0 80.8 88.5 - - - - - -
+UNIMO(Lietal.,2021b) 5.7M - - - - - - 89.4 98.9 99.8 78.0 94.2 97.1
+ALIGN(Jiaetal.,2021) 1.8B 77.0 93.5 96.9 59.9 83.3 89.8 95.3 99.8 100.0 84.9 97.4 98.6
+ALBEF(Lietal.,2021a) 14M 77.6 94.3 97.2 60.7 84.3 90.5 95.9 99.8 100.0 85.6 97.5 98.9
+BLIP 14M 80.6 95.2 97.6 63.1 85.3 91.1 96.6 99.8 100.0 87.2 97.5 98.8
+BLIP 129M 81.9 95.4 97.8 64.3 85.7 91.5 97.3 99.9 100.0 87.3 97.6 98.9
+BLIP 129M 81.2 95.7 97.9 64.1 85.8 91.6 97.2 99.9 100.0 87.5 97.7 98.9
+CapFilt-L
+BLIP 129M 82.4 95.4 97.9 65.1 86.3 91.8 97.4 99.8 99.9 87.6 97.7 99.0
+ViT-L
+Table5.Comparisonwithstate-of-the-artimage-textretrievalmethods,finetunedonCOCOandFlickr30Kdatasets.BLIP pre-trains
+CapFilt-L
+amodelwithViT-BbackboneusingadatasetbootstrappedbycaptionerandfilterwithViT-L.
+Pre-train Flickr30K(1Ktestset) webrieflyintroduceeachtaskandfinetuningstrategy. More
+Method
+#Images TR IR detailscanbefoundintheappendix.
+R@1 R@5 R@10 R@1 R@5 R@10
+CLIP 400M 88.0 98.7 99.4 68.7 90.6 95.2 5.1.Image-TextRetrieval
+ALIGN 1.8B 88.6 98.7 99.7 75.7 93.8 96.8
+WeevaluateBLIPforbothimage-to-textretrieval(TR)and
+ALBEF 14M 94.1 99.5 99.7 82.8 96.3 98.1
+text-to-imageretrieval(IR)onCOCOandFlickr30K(Plum-
+BLIP 14M 94.8 99.7 100.0 84.9 96.7 98.3
+meretal.,2015)datasets.Wefinetunethepre-trainedmodel
+BLIP 129M 96.0 99.9 100.0 85.0 96.8 98.6
+BLIP 129M 96.0 99.9 100.0 85.5 96.8 98.7 usingITCandITMlosses. Toenablefasterinferencespeed,
+CapFilt-L
+BLIP 129M 96.7 100.0 100.0 86.7 97.3 98.7 we follow Li et al. (2021a) and first select k candidates
+ViT-L
+basedontheimage-textfeaturesimilarity,andthenrerank
+Table6. Zero-shotimage-textretrievalresultsonFlickr30K. theselectedcandidatesbasedontheirpairwiseITMscores.
+Wesetk =256forCOCOandk =128forFlickr30K.
+layersexceptforSAleadstobetterperformancecompared
+to not sharing, while also reducing the model size thus AsshowninTable5,BLIPachievessubstantialperformance
+improveingtrainingefficiency. IftheSAlayersareshared, improvementcomparedwithexistingmethods. Usingthe
+themodel’sperformancewoulddegradeduetotheconflict same14Mpre-trainingimages,BLIPoutperformsthepre-
+betweentheencodingtaskandthedecodingtask. vious best model ALBEF by +2.7% in average recall@1
+onCOCO.Wealsoperformzero-shotretrievalbydirectly
+DuringCapFilt,thecaptionerandthefilterareend-to-end
+transferring the model finetuned on COCO to Flickr30K.
+finetunedindividuallyonCOCO.InTable4,westudythe
+TheresultisshowninTable6,whereBLIPalsooutperforms
+effectifthecaptionerandfiltershareparametersinthesame
+existingmethodsbyalargemargin.
+wayaspre-training. Theperformanceonthedownstream
+tasksdecreases,whichwemainlyattributetoconfirmation 5.2.ImageCaptioning
+bias. Duetoparametersharing,noisycaptionsproducedby
+We consider two datasets for image captioning: No-
+thecaptionerarelesslikelytobefilteredoutbythefilter,as
+Caps (Agrawal et al., 2019) and COCO, both evaluated
+indicatedbythelowernoiseratio(8%comparedto25%).
+usingthemodelfinetunedonCOCOwiththeLMloss. Sim-
+5.ComparisonwithState-of-the-arts ilarasWangetal.(2021),weaddaprompt“apictureof”
+at the beginning of each caption, which leads to slightly
+Inthissection,wecompareBLIPtoexistingVLPmethods better results. As shown in Table 7, BLIP with 14M pre-
+onawiderangeofvision-languagedownstreamtasks2.Next
+training images substantially outperforms methods using
+a similar amount of pre-training data. BLIP with 129M
+2weomitSNLI-VEfromthebenchmarkbecauseitstestdata
+imagesachievescompetitiveperformanceasLEMONwith
+hasbeenreportedtobenoisy(Doetal.,2020)
+
+[PAGE 7]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+NoCapsvalidation COCOCaption
+Pre-train
+Method in-domain near-domain out-domain overall Karpathytest
+#Images
+C S C S C S C S B@4 C
+Enc-Dec(Changpinyoetal.,2021) 15M 92.6 12.5 88.3 12.1 94.5 11.9 90.2 12.1 - 110.9
+VinVL†(Zhangetal.,2021) 5.7M 103.1 14.2 96.1 13.8 88.3 12.1 95.5 13.5 38.2 129.3
+LEMON †(Huetal.,2021) 12M 104.5 14.6 100.7 14.0 96.7 12.4 100.4 13.8 - -
+base
+LEMON †(Huetal.,2021) 200M 107.7 14.7 106.2 14.3 107.9 13.1 106.8 14.1 40.3 133.3
+base
+BLIP 14M 111.3 15.1 104.5 14.4 102.4 13.7 105.1 14.4 38.6 129.7
+BLIP 129M 109.1 14.8 105.8 14.4 105.7 13.7 106.3 14.3 39.4 131.4
+BLIP 129M 111.8 14.9 108.6 14.8 111.5 14.2 109.6 14.7 39.7 133.3
+CapFilt-L
+LEMON †(Huetal.,2021) 200M 116.9 15.8 113.3 15.1 111.3 14.0 113.4 15.0 40.6 135.7
+large
+SimVLM (Wangetal.,2021) 1.8B 113.7 - 110.9 - 115.2 - 112.2 - 40.6 143.3
+huge
+BLIP 129M 114.9 15.2 112.1 14.9 115.3 14.4 113.2 14.8 40.4 136.7
+ViT-L
+Table7.Comparisonwithstate-of-the-artimagecaptioningmethodsonNoCapsandCOCOCaption.Allmethodsoptimizethecross-
+entropylossduringfinetuning.C:CIDEr,S:SPICE,B@4:BLEU@4.BLIP ispre-trainedonadatasetbootstrappedbycaptioner
+CapFilt-L
+andfilterwithViT-L.VinVL†andLEMON†requireanobjectdetectorpre-trainedon2.5Mimageswithhuman-annotatedbounding
+boxesandhighresolution(800×1333)inputimages.SimVLM uses13×moretrainingdataandalargervisionbackbonethanViT-L.
+huge
+(a) VQA answer Pre-train VQA NLVR2
+Method
+#Images test-dev test-std dev test-P
+Image Question Answer
+LXMERT 180K 72.42 72.54 74.90 74.50
+Encoder Encoder Decoder
+UNITER 4M 72.70 72.91 77.18 77.85
+VL-T5/BART 180K - 71.3 - 73.6
+Image “[Encode] + Q ” “[Decode]”
+OSCAR 4M 73.16 73.44 78.07 78.36
+(b) NLVR! true/false SOHO 219K 73.25 73.47 76.37 77.32
+… VILLA 4M 73.59 73.67 78.39 79.30
+N× UNIMO 5.6M 75.06 75.27 - -
+Merge Layer
+ALBEF 14M 75.84 76.04 82.55 83.14
+SimVLM † 1.8B 77.87 78.14 81.72 81.77
+base
+Image Cross Cross Image BLIP 14M 77.54 77.62 82.67 82.30
+Encoder Attention Attention Encoder BLIP 129M 78.24 78.17 82.48 83.08
+BLIP 129M 78.25 78.32 82.15 82.24
+Image #1 … Image #2 CapFilt-L
+Table8.Comparisonwithstate-of-the-artmethodsonVQAand
+“[Encode] + Text ” NLVR2.ALBEFperformsanextrapre-trainingstepforNLVR2.
+(c) VisDial SimVLM†uses13×moretrainingdataandalargervisionback-
+true/false
+bone(ResNet+ViT)thanBLIP.
+Image Caption Dialog Lietal.,2020),wefollowLietal.(2021a)andconsideritas
+Encoder Encoder Encoder ananswergenerationtask,whichenablesopen-endedVQA.
+AsshowninFigure5(a),duringfinetuning,werearrangethe
+Image “[Encode] + C ”“[Encode] + QA + Dialog History”
+pre-trainedmodel,whereanimage-questionisfirstencoded
+Figure5.Modelarchitectureforthedownstreamtasks. Q:ques- intomultimodalembeddingsandthengiventoananswer
+tion;C:caption;QA:question-answerpair. decoder. The VQA model is finetuned with the LM loss
+usingground-truthanswersastargets.
+200Mimages. NotethatLEMONrequiresacomputational-
+heavy pre-trained object detector and higher resolution The results are shown in Table 8. Using 14M images,
+(800×1333)inputimages,leadingtosubstantiallyslower BLIPoutperformsALBEFby+1.64%onthetestset. Us-
+inferencetimethanthedetector-freeBLIPwhichuseslower ing129Mimages,BLIPachievesbetterperformancethan
+resolution(384×384)inputimages. SimVLM which uses 13× more pre-training data and a
+largervisionbackbonewithanadditionalconvolutionstage.
+5.3.VisualQuestionAnswering(VQA)
+5.4.NaturalLanguageVisualReasoning(NLVR2)
+VQA(Antoletal.,2015)requiresthemodeltopredictanan-
+swergivenanimageandaquestion. Insteadofformulating NLVR2(Suhretal.,2019)asksthemodeltopredictwhether
+VQAasamulti-answerclassificationtask(Chenetal.,2020; asentencedescribesapairofimages. Inordertoenablerea-
+
+[PAGE 8]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Method MRR↑ R@1↑ R@5↑ R@10↑ MR↓ Method R1↑ R5↑ R10↑ MdR↓
+VD-BERT 67.44 54.02 83.96 92.33 3.53 zero-shot
+VD-ViLBERT† 69.10 55.88 85.50 93.29 3.25
+ActBERT(Zhu&Yang,2020) 8.6 23.4 33.1 36
+BLIP 69.41 56.44 85.90 93.30 3.20
+SupportSet(Patricketal.,2021) 8.7 23.0 31.1 31
+Table9.Comparisonwithstate-of-the-artmethodsonVisDialv1.0 MIL-NCE(Miechetal.,2020) 9.9 24.0 32.4 29.5
+validationset.VD-ViLBERT†(Muraharietal.,2020)pre-trains VideoCLIP(Xuetal.,2021) 10.4 22.2 30.0 -
+ViLBERT(Luetal.,2019)withadditionalVQAdata. FiT(Bainetal.,2021) 18.7 39.5 51.6 10
+BLIP 43.3 65.6 74.7 2
+finetuning
+soningovertwoimages,wemakeasimplemodificationto
+ClipBERT(Leietal.,2021) 22.0 46.8 59.9 6
+ourpre-trainedmodelwhichleadstoamorecomputational-
+VideoCLIP(Xuetal.,2021) 30.9 55.4 66.8 -
+efficient architecture than previous approaches (Li et al.,
+2021a; Wang et al., 2021). As shown in Figure 5(b), for Table10.Comparisonswithstate-of-the-artmethodsfortext-to-
+eachtransformerblockintheimage-groundedtextencoder, videoretrievalonthe1ktestsplitoftheMSRVTTdataset.
+thereexisttwocross-attentionlayerstoprocessthetwoin-
+putimages,andtheiroutputsaremergedandfedtotheFFN. Method MSRVTT-QA MSVD-QA
+ThetwoCAlayersareintializedfromthesamepre-trained
+zero-shot
+weights. Themergelayerperformssimpleaveragepooling
+VQA-T(Yangetal.,2021) 2.9 7.5
+inthefirst6layersoftheencoder, andperformsconcate-
+BLIP 19.2 35.2
+nation followed by a linear projection in layer 6-12. An
+MLPclassifierisappliedontheoutputembeddingofthe finetuning
+[Encode]token. AsshowninTable8,BLIPoutperforms
+HME(Fanetal.,2019) 33.0 33.7
+allexistingmethodsexceptforALBEFwhichperformsan HCRN(Leetal.,2020) 35.6 36.1
+extrastepofcustomizedpre-training. Interestingly,perfor- VQA-T(Yangetal.,2021) 41.5 46.3
+manceonNLVR2 doesnotbenefitmuchfromadditional
+Table11.Comparisons with state-of-the-art methods for video
+webimages,possiblyduetothedomaingapbetweenweb
+questionanswering.Wereporttop-1testaccuracyontwodatasets.
+dataanddownstreamdata.
+Despitethedomaindifferenceandlackoftemporalmod-
+5.5.VisualDialog(VisDial)
+eling,ourmodelsachievestate-of-the-artperformanceon
+VisDial (Das et al., 2017) extends VQA in a natural con-
+bothvideo-languagetasks. Fortext-to-videoretrieval,zero-
+versational setting, where the model needs to predict an
+shotBLIPevenoutperformsmodelsfinetunedonthetarget
+answernotonlybasedontheimage-questionpair,butalso
+videodatasetby+12.4%inrecall@1. Furtherperformance
+consideringthedialoghistoryandtheimage’scaption. We
+improvementcanbeachievediftheBLIPmodelisusedto
+followthediscriminativesettingwherethemodelranksa
+initializeavideo-languagemodelwithtemporalmodeling
+pool of answer candidates (Gan et al., 2019; Wang et al.,
+(e.g.replaceourViTwithaTimeSformer(Bertasiusetal.,
+2020;Muraharietal.,2020). AsshowninFigure5(c),we
+2021))andfinetunedonvideodata.
+concatenateimageandcaptionembeddings,andpassthem
+tothedialogencoderthroughcross-attention. Thedialog
+6.AdditionalAblationStudy
+encoderistrainedwiththeITMlosstodiscriminatewhether
+theansweristrueorfalseforaquestion,giventheentiredia- Inthissection,weprovideadditionalablationexperiments
+loghistoryandtheimage-captionembeddings. Asshownin onCapFilt.
+Table9,ourmethodachievesstate-of-the-artperformance
+ImprovementwithCapFiltisnotduetolongertraining.
+onVisDialv1.0validationset.
+Sincethebootstrappeddatasetcontainsmoretextsthanthe
+5.6.Zero-shotTransfertoVideo-LanguageTasks original dataset, training for the same number of epochs
+takeslongerwiththebootstrappeddataset. Toverifythat
+Ourimage-languagemodelhasstronggeneralizationability
+the effectiveness of CapFilt is not due to longer training,
+tovideo-languagetasks. InTable10andTable11,weper-
+wereplicatethe webtextin theoriginaldatasetsothat it
+formzero-shottransfertotext-to-videoretrievalandvideo
+hasthesamenumberoftrainingsamplesperepochasthe
+questionanswering,wherewedirectlyevaluatethemodels
+bootstrappeddataset. AsshowninTable12,longertraining
+trainedonCOCO-retrievalandVQA,respectively. Topro-
+usingthenoisywebtextsdoesnotimproveperformance.
+cessvideoinput,weuniformlysamplenframespervideo
+(n = 8forretrievalandn = 16forQA),andconcatenate A new model should be trained on the bootstrapped
+the frame features into a single sequence. Note that this dataset. The bootstrapped dataset is used to pre-train a
+simpleapproachignoresalltemporalinformation. newmodel. Weinvestigatetheeffectofcontinuetraining
+
+[PAGE 9]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+CapFilt #Texts
+TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+No 15.3M 78.4 60.7 93.9 82.1 38.0 127.8 102.2 13.9
+No 24.7M 78.3 60.5 93.7 82.2 37.9 127.7 102.1 14.0
+Yes 24.7M 80.6 63.1 94.8 84.9 38.6 129.7 105.1 14.4
+Table12.Theoriginalwebtextsarereplicatedtohavethesamenumberofsamplesperepochasthebootstrappeddataset.Resultsverify
+thattheimprovementfromCapFiltisnotduetolongertrainingtime.
+Retrieval-FT(COCO) Retrieval-ZS(Flickr) Caption-FT(COCO) Caption-ZS(NoCaps)
+Continue
+TR@1 IR@1 TR@1 IR@1 B@4 CIDEr CIDEr SPICE
+Yes 80.6 63.0 94.5 84.6 38.5 129.9 104.5 14.2
+No 80.6 63.1 94.8 84.9 38.6 129.7 105.1 14.4
+Table13. Continuetrainingthepre-trainedmodelofferslessgaincomparedtotraininganewmodelwiththebootstrappeddataset.
+fromthepreviouspre-trainedmodel,usingthebootstrapped Zitnick, C. L., and Parikh, D. VQA: visual question
+dataset. Table13howsthatcontinuetrainingdoesnothelp. answering. InICCV,pp.2425–2433,2015.
+Thisobservationagreeswiththecommonpracticeinknowl-
+Bain,M.,Nagrani,A.,Varol,G.,andZisserman,A. Frozen
+edgedistillation,wherethestudentmodelcannotbeinitial-
+intime: Ajointvideoandimageencoderforend-to-end
+izedfromtheteacher.
+retrieval. InICCV,2021.
+7.Conclusion
+Bertasius, G., Wang, H., and Torresani, L. Is space-time
+We propose BLIP, a new VLP framework with state- attentionallyouneedforvideounderstanding? InICML,
+of-the-art performance on a wide range of downstream 2021.
+vision-languagetasks,includingunderstanding-basedand
+Changpinyo,S.,Sharma,P.,Ding,N.,andSoricut,R. Con-
+generation-basedtasks. BLIPpre-trainsamultimodalmix-
+ceptual12M:Pushingweb-scaleimage-textpre-training
+tureofencoder-decodermodelusingadatasetbootstrapped
+torecognizelong-tailvisualconcepts. InCVPR,2021.
+from large-scale noisy image-text pairs by injecting di-
+versesyntheticcaptionsandremovingnoisycaptions. Our Chen,Y.,Li,L.,Yu,L.,Kholy,A.E.,Ahmed,F.,Gan,Z.,
+bootstrappeddatasetarereleasedtofacilitatefuturevision- Cheng, Y., and Liu, J. UNITER: universal image-text
+languageresearch. representation learning. In ECCV, volume 12375, pp.
+104–120,2020.
+Thereareafewpotentialdirectionsthatcanfurtherenhance
+the performance of BLIP: (1) Multiple rounds of dataset Cho,J.,Lei,J.,Tan,H.,andBansal,M. Unifyingvision-
+bootstrapping;(2)Generatemultiplesyntheticcaptionsper and-language tasks via text generation. arXiv preprint
+imagetofurtherenlargethepre-trainingcorpus;(3)Model arXiv:2102.02779,2021.
+ensemblebytrainingmultipledifferentcaptionersandfilters
+andcombiningtheirforcesinCapFilt. Wehopethatourpa- Das,A.,Kottur,S.,Gupta,K.,Singh,A.,Yadav,D.,Moura,
+permotivatesfutureworktofocusonmakingimprovements J.M.F.,Parikh,D.,andBatra,D.Visualdialog.InCVPR,
+inboththemodelaspectandthedataaspect,thebreadand pp.1080–1089,2017.
+butterofvision-languageresearch.
+Devlin,J.,Chang,M.,Lee,K.,andToutanova,K. BERT:
+pre-training of deep bidirectional transformers for lan-
+References guage understanding. In Burstein, J., Doran, C., and
+Solorio,T.(eds.),NAACL,pp.4171–4186,2019.
+Agrawal,H.,Anderson,P.,Desai,K.,Wang,Y.,Chen,X.,
+Jain,R.,Johnson,M.,Batra,D.,Parikh,D.,andLee,S. Do,V.,Camburu,O.-M.,Akata,Z.,andLukasiewicz,T. e-
+nocaps: novel object captioning at scale. In ICCV, pp. snli-ve: Correctedvisual-textualentailmentwithnatural
+8947–8956,2019. languageexplanations. arXivpreprintarXiv:2004.03744,
+2020.
+Anaby-Tavor,A.,Carmeli,B.,Goldbraich,E.,Kantor,A.,
+Kour,G.,Shlomov,S.,Tepper,N.,andZwerdling,N. Do Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn,
+nothaveenoughdata? deeplearningtotherescue! In D., Zhai, X., Unterthiner, T., Dehghani, M., Minderer,
+AAAI,pp.7383–7390,2020. M.,Heigold,G.,Gelly,S.,Uszkoreit,J.,andHoulsby,N.
+Animageisworth16x16words: Transformersforimage
+Antol, S., Agrawal, A., Lu, J., Mitchell, M., Batra, D., recognitionatscale. InICLR,2021.
+
+[PAGE 10]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Fan,C.,Zhang,X.,Zhang,S.,Wang,W.,Zhang,C.,and Kumar,V.,Choudhary,A.,andCho,E. Dataaugmentation
+Huang,H. Heterogeneousmemoryenhancedmultimodal using pre-trained transformer models. arXiv preprint
+attentionmodelforvideoquestionanswering. InCVPR, arXiv:2003.02245,2020.
+pp.1999–2007,2019.
+Le,T.M.,Le,V.,Venkatesh,S.,andTran,T. Hierarchical
+Gan,Z.,Cheng,Y.,Kholy,A.E.,Li,L.,Liu,J.,andGao,J. conditionalrelationnetworksforvideoquestionanswer-
+Multi-stepreasoningviarecurrentdualattentionforvi- ing. InCVPR,pp.9972–9981,2020.
+sualdialog. InKorhonen,A.,Traum,D.R.,andMa`rquez,
+Lei,J.,Li,L.,Zhou,L.,Gan,Z.,Berg,T.L.,Bansal,M.,
+L.(eds.),ACL,pp.6463–6474,2019.
+andLiu,J. Lessismore:Clipbertforvideo-and-language
+learningviasparsesampling. InCVPR,pp.7331–7341,
+Gan, Z., Chen, Y., Li, L., Zhu, C., Cheng, Y., and Liu, J.
+2021.
+Large-scaleadversarialtrainingforvision-and-language
+representationlearning. InLarochelle,H.,Ranzato,M., Li, J., Selvaraju, R. R., Gotmare, A. D., Joty, S., Xiong,
+Hadsell, R., Balcan, M., and Lin, H. (eds.), NeurIPS, C.,andHoi,S. Alignbeforefuse: Visionandlanguage
+2020. representationlearningwithmomentumdistillation. In
+NeurIPS,2021a.
+Goyal, Y., Khot, T., Summers-Stay, D., Batra, D., and
+Parikh,D. MakingtheVinVQAmatter: Elevatingthe Li, W., Gao, C., Niu, G., Xiao, X., Liu, H., Liu, J., Wu,
+roleofimageunderstandinginvisualquestionanswering. H., andWang, H. UNIMO:towardsunified-modalun-
+InCVPR,pp.6325–6334,2017. derstandingandgenerationviacross-modalcontrastive
+learning. In Zong, C., Xia, F., Li, W., and Navigli, R.
+Hinton, G., Vinyals, O., and Dean, J. Distilling
+(eds.),ACL,pp.2592–2607,2021b.
+the knowledge in a neural network. arXiv preprint
+arXiv:1503.02531,2015. Li,X.,Yin,X.,Li,C.,Zhang,P.,Hu,X.,Zhang,L.,Wang,
+L.,Hu,H.,Dong,L.,Wei,F.,Choi,Y.,andGao,J. Oscar:
+Holtzman, A., Buys, J., Du, L., Forbes, M., and Choi, Y. Object-semanticsalignedpre-trainingforvision-language
+Thecuriouscaseofneuraltextdegeneration. InICLR, tasks. InECCV,pp.121–137,2020.
+2020.
+Lin, T., Maire, M., Belongie, S. J., Hays, J., Perona, P.,
+Hu, X., Gan, Z., Wang, J., Yang, Z., Liu, Z., Lu, Y., and Ramanan, D., Dolla´r, P., and Zitnick, C. L. Microsoft
+Wang, L. Scaling up vision-language pre-training for COCO:commonobjectsincontext.InFleet,D.J.,Pajdla,
+imagecaptioning,2021. T.,Schiele,B.,andTuytelaars,T.(eds.),ECCV,volume
+8693,pp.740–755,2014.
+Jia, C., Yang, Y., Xia, Y., Chen, Y.-T., Parekh, Z., Pham,
+Loshchilov,I.andHutter,F. Decoupledweightdecayregu-
+H.,Le,Q.V.,Sung,Y.,Li,Z.,andDuerig,T. Scalingup
+larization. arXivpreprintarXiv:1711.05101,2017.
+visualandvision-languagerepresentationlearningwith
+noisytextsupervision. arXivpreprintarXiv:2102.05918,
+Lu,J.,Batra,D.,Parikh,D.,andLee,S. Vilbert:Pretraining
+2021.
+task-agnostic visiolinguistic representations for vision-
+and-languagetasks. InWallach,H.M.,Larochelle,H.,
+Karpathy,A.andLi,F.Deepvisual-semanticalignmentsfor
+Beygelzimer,A.,d’Alche´-Buc,F.,Fox,E.B.,andGarnett,
+generatingimagedescriptions. InCVPR,pp.3128–3137,
+R.(eds.),NeurIPS,pp.13–23,2019.
+2015.
+Miech,A.,Alayrac,J.-B.,Smaira,L.,Laptev,I.,Sivic,J.,
+Kim,J.,Jun,J.,andZhang,B. Bilinearattentionnetworks.
+andZisserman,A. End-to-endlearningofvisualrepre-
+InBengio,S.,Wallach,H.M.,Larochelle,H.,Grauman,
+sentationsfromuncuratedinstructionalvideos. InCVPR,
+K., Cesa-Bianchi, N., andGarnett, R.(eds.), NIPS,pp.
+pp.9879–9889,2020.
+1571–1581,2018.
+Murahari,V.,Batra,D.,Parikh,D.,andDas,A. Large-scale
+Kim,W.,Son,B.,andKim,I. Vilt: Vision-and-language pretraining for visual dialog: A simple state-of-the-art
+transformer without convolution or region supervision. baseline.InVedaldi,A.,Bischof,H.,Brox,T.,andFrahm,
+arXivpreprintarXiv:2102.03334,2021. J.(eds.),ECCV,pp.336–352,2020.
+Krishna, R., Zhu, Y., Groth, O., Johnson, J., Hata, K., Ordonez,V.,Kulkarni,G.,andBerg,T.L. Im2text:Describ-
+Kravitz, J., Chen, S., Kalantidis, Y., Li, L., Shamma, ing images using 1 million captioned photographs. In
+D.A.,Bernstein,M.S.,andFei-Fei,L. Visualgenome: Shawe-Taylor,J.,Zemel,R.S.,Bartlett,P.L.,Pereira,F.
+Connecting language and vision using crowdsourced C.N.,andWeinberger,K.Q.(eds.),NIPS,pp.1143–1151,
+denseimageannotations. IJCV,123(1):32–73,2017. 2011.
+
+[PAGE 11]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Wang,Z.,Yu,J.,Yu,A.W.,Dai,Z.,Tsvetkov,Y.,andCao,
+Chanan,G.,Killeen,T.,Lin,Z.,Gimelshein,N.,Antiga, Y. Simvlm: Simplevisuallanguagemodelpretraining
+L.,etal. Pytorch: Animperativestyle,high-performance withweaksupervision. arXivpreprintarXiv:2108.10904,
+deeplearninglibrary. NeurIPS,32:8026–8037,2019. 2021.
+Patrick,M.,Huang,P.-Y.,Asano,Y.,Metze,F.,Hauptmann, Xie,Q.,Luong,M.,Hovy,E.H.,andLe,Q.V. Self-training
+A. G., Henriques, J. F., and Vedaldi, A. Support-set withnoisystudentimprovesimagenetclassification. In
+bottlenecks for video-text representation learning. In CVPR,pp.10684–10695,2020.
+ICLR,2021.
+Xu,H.,Ghosh,G.,Huang,P.-Y.,Okhonko,D.,Aghajanyan,
+A., Metze, F., Zettlemoyer, L., and Feichtenhofer, C.
+Plummer,B.A.,Wang,L.,Cervantes,C.M.,Caicedo,J.C.,
+Videoclip: Contrastivepre-trainingforzero-shotvideo-
+Hockenmaier, J., and Lazebnik, S. Flickr30k entities:
+textunderstanding. InEMNLP,pp.6787–6800,2021.
+Collectingregion-to-phrasecorrespondencesforricher
+image-to-sentence models. In ICCV, pp. 2641–2649,
+Yang, A., Miech, A., Sivic, J., Laptev, I., andSchmid, C.
+2015.
+Justask: Learningtoanswerquestionsfrommillionsof
+narratedvideos. InICCV,pp.1686–1697,2021.
+Puri,R.,Spring,R.,Shoeybi,M.,Patwary,M.,andCatan-
+zaro,B. Trainingquestionansweringmodelsfromsyn- Yang, Y., Malaviya, C., Fernandez, J., Swayamdipta, S.,
+theticdata. InWebber,B.,Cohn,T.,He,Y.,andLiu,Y. Bras, R. L., Wang, J., Bhagavatula, C., Choi, Y., and
+(eds.),EMNLP,pp.5811–5826,2020. Downey,D. G-daug: Generativedataaugmentationfor
+commonsensereasoning. InCohn,T.,He,Y.,andLiu,Y.
+Radford,A.,Kim,J.W.,Hallacy,C.,Ramesh,A.,Goh,G.,
+(eds.),EMNLPFindings,pp.1008–1025,2020.
+Agarwal,S.,Sastry,G.,Askell,A.,Mishkin,P.,Clark,J.,
+etal. Learningtransferablevisualmodelsfromnatural Zhang, P., Li, X., Hu, X., Yang, J., Zhang, L., Wang, L.,
+languagesupervision. arXivpreprintarXiv:2103.00020, Choi,Y.,andGao,J. Vinvl: Makingvisualrepresenta-
+2021. tionsmatterinvision-languagemodels. arXivpreprint
+arXiv:2101.00529,2021.
+Schuhmann, C., Vencu, R., Beaumont, R., Kaczmarczyk,
+R., Mullis, C., Katta, A., Coombes, T., Jitsev, J., and Zhou,L.,Palangi,H.,Zhang,L.,Hu,H.,Corso,J.J.,and
+Komatsuzaki, A. Laion-400m: Open dataset of clip- Gao,J. Unifiedvision-languagepre-trainingforimage
+filtered 400 million image-text pairs. arXiv preprint captioningandVQA. InAAAI,pp.13041–13049,2020.
+arXiv:2111.02114,2021.
+Zhu,L.andYang,Y. Actbert: Learningglobal-localvideo-
+textrepresentations. InCVPR,pp.8746–8755,2020.
+Sharma,P.,Ding,N.,Goodman,S.,andSoricut,R. Con-
+ceptualcaptions: Acleaned,hypernymed,imagealt-text
+datasetforautomaticimagecaptioning. InGurevych,I.
+andMiyao,Y.(eds.),ACL,pp.2556–2565,2018.
+Shorten, C. and Khoshgoftaar, T. M. A survey on image
+dataaugmentationfordeeplearning. J.BigData,6:60,
+2019.
+Suhr, A., Zhou, S., Zhang, A., Zhang, I., Bai, H., and
+Artzi,Y. Acorpusforreasoningaboutnaturallanguage
+groundedinphotographs. InKorhonen,A.,Traum,D.R.,
+andMa`rquez,L.(eds.),ACL,pp.6418–6428,2019.
+Touvron,H.,Cord,M.,Douze,M.,Massa,F.,Sablayrolles,
+A., and Je´gou, H. Training data-efficient image trans-
+formers&distillationthroughattention. arXivpreprint
+arXiv:2012.12877,2020.
+Wang,Y.,Joty,S.R.,Lyu,M.R.,King,I.,Xiong,C.,and
+Hoi, S. C. H. VD-BERT: A unified vision and dialog
+transformerwithBERT. InWebber,B.,Cohn,T.,He,Y.,
+andLiu,Y.(eds.),EMNLP,pp.3325–3338,2020.
+
+[PAGE 12]
+BLIP:BootstrappingLanguage-ImagePre-trainingforUnifiedVision-LanguageUnderstandingandGeneration
+A.DownstreamTaskDetails
+Task initLR(ViT-L) batchsize #epoch
+Table 14 shows the hyperparameters that we use for fine- Retrieval 1e−5(5e−6) 256 6
+tuningonthedownstreamvision-languagetasks. Alltasks Captioning 1e−5(2e−6) 256 5
+usesAdamWoptimizerwithaweightdecayof0.05anda VQA 2e−5 256 10
+cosinelearningrateschedule. Weuseanimageresolution NLVR2 3e−5 256 15
+of384×384,exceptforVQAwherewefollowWangetal. VisDial 2e−5 240 20
+(2021)anduse480×480images. Nextwedelineatethe
+Table14. Finetuninghyperparametersfordownstreamtasks.
+datasetdetails.
+Image-TextRetrieval. WeusetheKarpathysplit(Karpa- B.AdditionalExamplesofSyntheticCaptions
+thy & Li, 2015) for both COCO and Flickr30K. COCO
+contains 113/5k/5k images for train/validation/test, In Figure 6, we show additional examples of images and
+and Flickr30K contains 29k/1k/1k images for textswherethewebcaptionsarefilteredout,andthesyn-
+train/validation/test. theticcaptionsarekeptascleantrainingsamples.
+ImageCaptioning.WefinetuneonCOCO’sKarpathytrain
+C.Pre-trainingDatasetDetails
+split,andevaluateonCOCO’sKarpathytestsplitandNo-
+Capsvalidationsplit. Duringinference,weusebeamsearch
+Table15showsthestatisticsofthepre-trainingdatasets.
+with a beam size of 3, and set the maximum generation
+lengthas20.
+COCO VG SBU CC3M CC12M LAION
+VQA. We experiment with the VQA2.0 dataset (Goyal #image 113K 100K 860K 3M 10M 115M
+etal.,2017),whichcontains83k/41k/81kimagesfortrain- #text 567K 769K 860K 3M 10M 115M
+ing/validation/test. Following Li et al. (2021a), we use
+Table15. Statisticsofthepre-trainingdatasets.
+bothtrainingandvalidationsplitsfortraining,andinclude
+additionaltrainingsamplesfromVisualGenome. During
+inference on VQA, we use the decoder to rank the 3,128
+candidateanswers(Lietal.,2021a;Kimetal.,2018).
+NLVR2. Weconductexperimentontheofficialsplit(Suhr
+etal.,2019).
+VisDial. WefinetuneonthetrainingsplitofVisDialv1.0
+andevaluateonitsvalidationset.
+𝑇 !: “a week spent at our 𝑇 !: “that's what a sign 𝑇 !: “hand heldthrough the
+rented beach house in says over the door” glass in my front bedroom
+Sandbridge” window”
+𝑇 ": “the car is driving
+𝑇: “an outdoor walkway past a small old 𝑇: “a moon against the night
+" "
+on a grass covered hill” building” sky with a black background”
+𝑇 !: “stunning sky over 𝑇 !: “living in my 𝑇 !: “the pink rock
+walneyisland, lake little white house” from below”
+district, july2009”
+𝑇 ": “a tiny white 𝑇 ": “some colorful
+𝑇: “an outdoor walkway flower with a bee trees that are on a hill
+"
+on a grass covered hill” in it” in the mountains”
+Figure6.ExamplesofthewebtextT andthesynthetictextT .Greentextsareacceptedbythefilter,whereasredtextsarerejected.
+w s

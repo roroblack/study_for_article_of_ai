@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - CLIP &amp; BLIP</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.5); }
+  .hero .eng { font-size: 0.92rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+  .mb-pink { background: #831843; color: #fbcfe8; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #a5f3fc; }
+
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); position: relative; }
+  .neon-formula.indigo { border-color: #4338ca; box-shadow: 0 0 12px rgba(67,56,202,0.2), inset 0 0 8px rgba(67,56,202,0.05); }
+  .neon-formula.indigo .nf-title { color: #a5b4fc; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #a5f3fc; line-height: 1.4; white-space: pre; }
+
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+  .cmp-table .clip { color: #06b6d4; font-weight: 700; }
+  .cmp-table .blip { color: #ec4899; font-weight: 700; }
+
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #06b6d4; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #155e75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #06b6d4; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 16px 22px; margin-bottom: 12px; font-size: 1rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; }
+  .oneliner.pink { border-left-color: #ec4899; border-right-color: #ec4899; background: linear-gradient(90deg, rgba(236,72,153,0.15), rgba(139,92,246,0.15)); }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+  .oneliner.pink .hl { color: #f9a8d4; }
+  .oneliner .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; margin-right: 10px; background: #06b6d4; color: #0a0f1f; }
+  .oneliner.pink .tag { background: #ec4899; color: #fff; }
+
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ CLIP &amp; BLIP 핵심 요약 치트시트</h1>
+  <div class="eng">Vision-Language Pretraining: Contrastive (CLIP) + Bootstrapped Unified (BLIP)</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Radford et al. 2021 (CLIP)</span>
+    <span class="mb mb-pink">Li et al. 2022 (BLIP)</span>
+    <span class="mb mb-green">OpenAI · Salesforce</span>
+    <span class="mb mb-orange">ICML 2021/2022</span>
+    <span class="mb mb-cyan">Multimodal Standard</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">400M</div>
+        <div class="lbl">CLIP · 이미지-텍스트 쌍 (WIT)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">39.7</div>
+        <div class="lbl">BLIP · COCO 캡셔닝 CIDEr</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">30K+</div>
+        <div class="lbl">합계 피인용 (멀티모달 최상위)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">표준</div>
+        <div class="lbl">Vision-Language 사실상 표준 설계</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 (2편) -->
+  <div class="cheat-section">
+    <div class="section-title">💡 이 두 논문, 한 줄씩</div>
+    <div class="oneliner">
+      <span class="tag">CLIP</span>
+      <span class="hl">이미지-텍스트 쌍 대규모 contrastive 학습</span> →
+      범용 임베딩으로 <span class="hl">zero-shot 이미지 분류</span> 일반화
+    </div>
+    <div class="oneliner pink">
+      <span class="tag">BLIP</span>
+      <span class="hl">CapFilt 부트스트랩</span> + <span class="hl">MED 통합 구조</span> →
+      이해(VQA·검색)와 생성(캡셔닝) 모두 SOTA
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 수식 6개 -->
+  <div class="cheat-section">
+    <div class="section-title">🧮 핵심 수식 6선 (반드시 외울 것)</div>
+    <div class="grid-2">
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">① CLIP Contrastive (InfoNCE, 이미지→텍스트)</div>
+        <div class="nf-body">$L_{i \to t} = -\log \dfrac{\exp(\text{sim}(I, T)/\tau)}{\sum_{k=1}^{N} \exp(\text{sim}(I, T_k)/\tau)}$</div>
+        <div class="nf-note">미니배치 $N$개의 쌍에서 매칭되는 텍스트 $T$만 양성, 나머지 $N-1$개는 음성. 텍스트→이미지 방향도 대칭으로 합산.</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">② 코사인 유사도 (정규화 임베딩 내적)</div>
+        <div class="nf-body">$\text{sim}(I, T) = \dfrac{I \cdot T}{\|I\|\,\|T\|}$</div>
+        <div class="nf-note">$I, T$는 각각 이미지/텍스트 인코더 출력. $\tau$(temperature)는 학습 가능 스칼라. 단위 구 위에서 정렬학습.</div>
+      </div>
+
+      <div class="neon-formula indigo formula-card">
+        <div class="nf-title">③ BLIP ITC (Image-Text Contrastive)</div>
+        <div class="nf-body">$L_{\text{ITC}} = -\tfrac{1}{2}\!\left[\log \dfrac{e^{s(I,T)/\tau}}{\sum_k e^{s(I,T_k)/\tau}} + \log \dfrac{e^{s(T,I)/\tau}}{\sum_k e^{s(T,I_k)/\tau}}\right]$</div>
+        <div class="nf-note">CLIP과 동일한 양방향 InfoNCE. unimodal 인코더 정렬 단계에서 사용. ALBEF의 모멘텀 큐 기법 계승.</div>
+      </div>
+
+      <div class="neon-formula indigo formula-card">
+        <div class="nf-title">④ BLIP ITM (Image-Text Matching, 이진)</div>
+        <div class="nf-body">$L_{\text{ITM}} = -\mathbb{E}_{(I,T)}\!\left[y\log p_{\text{match}} + (1-y)\log(1-p_{\text{match}})\right]$</div>
+        <div class="nf-note">image-grounded text encoder의 [Encode] 토큰으로 매칭 여부를 1/0 분류. hard negative mining으로 어려운 음성 강조.</div>
+      </div>
+
+      <div class="neon-formula indigo formula-card">
+        <div class="nf-title">⑤ BLIP LM (Language Modeling, 캡션 생성)</div>
+        <div class="nf-body">$L_{\text{LM}} = -\displaystyle\sum_{t=1}^{T} \log P(w_t \mid w_{<t}, I)$</div>
+        <div class="nf-note">image-grounded text decoder의 causal self-attn으로 캡션을 autoregressive 생성. MLM 대신 LM 채택이 BLIP의 차별점.</div>
+      </div>
+
+      <div class="neon-formula indigo formula-card">
+        <div class="nf-title">⑥ BLIP 총 손실 (3 목적 동시)</div>
+        <div class="nf-body">$L_{\text{BLIP}} = L_{\text{ITC}} + L_{\text{ITM}} + L_{\text{LM}}$</div>
+        <div class="nf-note">하나의 MED 백본을 3 branch가 파라미터 공유(self-attn 제외)로 동시 학습. 이해와 생성이 한 모델로 통합.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 4: CLIP vs BLIP 비교표 -->
+  <div class="cheat-section">
+    <div class="section-title">⚖️ CLIP vs BLIP 한눈에 비교</div>
+    <div class="card card-indigo">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th style="width:14%;">항목</th>
+            <th>CLIP (2021)</th>
+            <th>BLIP (2022)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="term">Encoder</td>
+            <td><span class="clip">Dual encoder</span> · ViT/ResNet (img) + Transformer (txt), 완전 분리</td>
+            <td><span class="blip">MED</span> · ViT + 3 branch (unimodal txt / img-grounded encoder / img-grounded decoder)</td>
+          </tr>
+          <tr>
+            <td class="term">Loss</td>
+            <td>대칭 <b>InfoNCE</b> 단일 목적</td>
+            <td><b>ITC + ITM + LM</b> 3중 목적 동시</td>
+          </tr>
+          <tr>
+            <td class="term">데이터</td>
+            <td>WIT 400M (웹 크롤링, 원본 그대로)</td>
+            <td>COCO+VG+CC+SBU+LAION 129M → <b>CapFilt로 재합성·정제</b></td>
+          </tr>
+          <tr>
+            <td class="term">강점</td>
+            <td class="best">강력한 zero-shot 분류·검색, 단순/확장성, 임베딩 재사용성</td>
+            <td class="best">이해+생성 통합, 노이즈 데이터 정제, 캡셔닝·VQA 동시 SOTA</td>
+          </tr>
+          <tr>
+            <td class="term">약점</td>
+            <td>생성 불가, fine-grained 약함, 데이터 비공개</td>
+            <td>학습 복잡(2단계 + 부트스트랩), CLIP보다 zero-shot 분류 약함</td>
+          </tr>
+          <tr>
+            <td class="term">대표 활용</td>
+            <td>DALL·E 2 · Stable Diffusion 텍스트 인코더, 검색</td>
+            <td>BLIP-2 · InstructBLIP · LLaVA 계열 비전 어댑터의 모태</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 5: CLIP 구조 ASCII -->
+  <div class="cheat-section">
+    <div class="section-title">🏗️ CLIP 이중 인코더 + 대조 행렬</div>
+    <div class="ascii-box"><pre>
+    배치 N개의 (이미지, 텍스트) 쌍 동시 입력
+    ┌──────────────────────────┐                 ┌──────────────────────────┐
+    │   Image Encoder (ViT)    │                 │  Text Encoder (Transf.)  │
+    │   I₁  I₂  I₃  ...  I_N   │                 │   T₁  T₂  T₃  ...  T_N   │
+    └────────────┬─────────────┘                 └────────────┬─────────────┘
+                 │  L2 정규화                                  │  L2 정규화
+                 ▼                                             ▼
+              [N × d]                                       [N × d]
+                 │                                             │
+                 └───────────────  내적 (× 1/τ)  ──────────────┘
+                                       │
+                                       ▼
+                       ┌─────────────────────────────┐
+                       │   Similarity Matrix  N × N  │
+                       │   ┌─────────────────────┐   │
+                       │   │ ■ · · · · · · · · · │   │  ← 대각선만 양성 쌍 (N개)
+                       │   │ · ■ · · · · · · · · │   │
+                       │   │ · · ■ · · · · · · · │   │     비대각선 N²-N 개는 음성
+                       │   │ · · · ■ · · · · · · │   │
+                       │   │ · · · · ■ · · · · · │   │     softmax 행 방향 + 열 방향
+                       │   │ · · · · · ■ · · · · │   │       → InfoNCE 대칭 합산
+                       │   └─────────────────────┘   │
+                       └─────────────┬───────────────┘
+                                     ▼
+              Zero-shot 분류: "a photo of a {class}" 텍스트들과 sim 비교 → argmax
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ 핵심: <b style="color:#06b6d4;">"분류 헤드 없이"</b> 자연어 프롬프트로 새로운 클래스 즉시 추가 가능 → zero-shot.
+    </div>
+  </div>
+
+  <!-- SECTION 6: BLIP MED 구조 ASCII -->
+  <div class="cheat-section">
+    <div class="section-title">🏗️ BLIP MED 3-Branch 통합 구조</div>
+    <div class="ascii-box"><pre>
+                           ┌──────────────────────┐
+                           │  Image Encoder (ViT) │
+                           └──────────┬───────────┘
+                                      │ image feature
+        ┌─────────────────────────────┼─────────────────────────────┐
+        │                             │                             │
+        ▼                             ▼                             ▼
+  ┌──────────────┐           ┌─────────────────┐         ┌──────────────────┐
+  │ ① Unimodal   │           │ ② Image-grounded │         │ ③ Image-grounded │
+  │   Text Enc.  │           │   Text Encoder   │         │   Text Decoder   │
+  │              │           │  (+Cross-Attn)   │         │ (Causal SA+CA)   │
+  │  [CLS] token │           │  [Encode] token  │         │  [Decode] token  │
+  └──────┬───────┘           └────────┬─────────┘         └────────┬─────────┘
+         │                            │                            │
+         ▼                            ▼                            ▼
+      ITC Loss                    ITM Loss                       LM Loss
+   (img↔txt 정렬)             (이진 매칭 분류)              (캡션 autoregress.)
+
+   ※ 파라미터 공유: Feed-Forward + self-attention 가중치는 3 branch 모두 공유
+                    (cross-attention과 causal mask만 분기별로 다름)
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ <b style="color:#ec4899;">하나의 백본으로 3 가지 능력</b> — 검색(ITC), 매칭(ITM), 생성(LM)을 동시에.
+    </div>
+  </div>
+
+  <!-- SECTION 7: CapFilt 파이프라인 -->
+  <div class="cheat-section">
+    <div class="section-title">🔁 CapFilt 부트스트랩 파이프라인 (BLIP의 두뇌)</div>
+    <div class="ascii-box"><pre>
+   웹 크롤 노이즈 데이터              사람 주석 (소량, 깨끗)
+   ─────────────────                ──────────────────
+   (I_w, T_w) 수억 쌍                (I_h, T_h) COCO 등
+       │                                  │
+       │                                  ▼
+       │                       ┌──────────────────────┐
+       │                       │  사전학습된 MED 모델   │
+       │                       │  (1차 학습, 노이즈 포함)│
+       │                       └──────────┬───────────┘
+       │                                  │ fine-tune
+       │              ┌───────────────────┴───────────────────┐
+       │              ▼                                       ▼
+       │     ┌─────────────────┐                  ┌─────────────────┐
+       │     │  Captioner (LM)  │                  │  Filter (ITM)   │
+       │     │  이미지→새 캡션   │                  │  (I, T) 매칭여부 │
+       │     │   T_s 합성       │                  │  유지 / 폐기    │
+       │     └────────┬─────────┘                  └────────┬────────┘
+       │              │                                     │
+       ▼              ▼                                     ▼
+   (I_w, T_w)   (I_w, T_s) 합성캡션                  noisy 쌍 제거
+       └──────────────┴───────────────┬─────────────────────┘
+                                      ▼
+                       ┌─────────────────────────────┐
+                       │  정제된 새 데이터셋  D*      │
+                       │  → MED 재사전학습 (2차)      │
+                       │  → 모든 다운스트림 점수 ↑    │
+                       └─────────────────────────────┘
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ "모델이 데이터를 깨끗하게, 깨끗한 데이터가 다시 모델을 강하게" — <b style="color:#ec4899;">자기 강화 사이클</b>.
+    </div>
+  </div>
+
+  <!-- SECTION 8: 핵심 용어표 10개 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 10선</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr><th style="width:20%;">용어</th><th>한 줄 정의</th><th style="width:22%;">왜 중요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">Contrastive Learning</td><td>양성 쌍은 가깝게, 음성 쌍은 멀게 임베딩을 정렬하는 학습</td><td>레이블 없이 표현 학습</td></tr>
+          <tr><td class="term">InfoNCE</td><td>$N$개 후보 중 양성 1개를 softmax로 식별하는 대조 손실</td><td>CLIP/ITC의 수학적 토대</td></tr>
+          <tr><td class="term">ITC</td><td>Image-Text Contrastive · 양방향 InfoNCE로 unimodal 정렬</td><td>BLIP 1단계 핵심 목적</td></tr>
+          <tr><td class="term">ITM</td><td>Image-Text Matching · (I,T) 매칭 여부 이진분류</td><td>fine-grained 정렬, hard neg 활용</td></tr>
+          <tr><td class="term">MED</td><td>Multimodal Mixture of Encoder-Decoder · 3 branch 공유 구조</td><td>이해+생성 단일 백본 통합</td></tr>
+          <tr><td class="term">CapFilt</td><td>Captioner(LM)로 캡션 합성 + Filter(ITM)로 노이즈 제거</td><td>웹 데이터 자기정제, BLIP 핵심</td></tr>
+          <tr><td class="term">ViT</td><td>이미지를 패치 시퀀스로 변환해 Transformer 적용</td><td>CLIP/BLIP의 이미지 인코더</td></tr>
+          <tr><td class="term">Zero-shot</td><td>학습에 없던 클래스를 자연어 프롬프트로 즉시 분류</td><td>CLIP의 상징적 능력</td></tr>
+          <tr><td class="term">Image-Text Pair</td><td>이미지와 설명 텍스트 한 쌍 (웹에서 무한 수집)</td><td>VLP의 기본 학습 단위</td></tr>
+          <tr><td class="term">Prompt Engineering</td><td>"a photo of a {class}" 같은 템플릿 설계로 zero-shot 향상</td><td>NLP의 prompting을 비전에 이식</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 9: 실험 수치 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">🏆 실험 결과 핵심 수치</div>
+    <div class="grid-4">
+      <div class="card card-green">
+        <h2>🖼️ CLIP · ImageNet</h2>
+        <div style="text-align:center; padding:6px 0;">
+          <div style="font-size:2.2rem; font-weight:900; color:#34d399;">76.2</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">Top-1 Zero-shot (ViT-L/14)</div>
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:6px;">
+          fully-supervised ResNet-50과 동급. 라벨 한 장 안 쓰고 도달.
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>📝 BLIP · COCO Caption</h2>
+        <div style="text-align:center; padding:6px 0;">
+          <div style="font-size:2.2rem; font-weight:900; color:#34d399;">39.7</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">CIDEr (zero-shot to NoCaps)</div>
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:6px;">
+          fine-tune 시 BLEU-4 40.4, CIDEr 136.7 (SOTA).
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>❓ BLIP · VQA</h2>
+        <div style="text-align:center; padding:6px 0;">
+          <div style="font-size:2.2rem; font-weight:900; color:#34d399;">78.25</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">VQAv2 test-std (BLIP-129M)</div>
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:6px;">
+          ALBEF·SimVLM 등 동시기 모델 대비 +1.6
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>🌐 BLIP · NoCaps</h2>
+        <div style="text-align:center; padding:6px 0;">
+          <div style="font-size:2.2rem; font-weight:900; color:#34d399;">14.7</div>
+          <div style="font-size:0.78rem; color:#94a3b8;">SPICE (entire, zero-shot)</div>
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:6px;">
+          out-of-domain 일반화 SOTA (CIDEr 113.2)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: 5초 정리 -->
+  <div class="cheat-section">
+    <div class="section-title">⏱️ 5초 정리</div>
+    <div class="summary-final">
+      <h2>이 한 장으로 끝내는 CLIP &amp; BLIP</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">🤔 Why</div>
+          <div class="ts-text">
+            기존 비전은 <b style="color:#fbbf24;">고정 라벨 분류</b>에 갇힘 — 새 클래스마다 재학습.
+            웹에는 (이미지, 캡션) 쌍이 무한히 있는데 안 씀.
+            → CLIP은 자연어를 <b style="color:#06b6d4;">감독 신호</b>로, BLIP은 그 데이터를
+            <b style="color:#ec4899;">스스로 정제·생성</b>까지.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🎯 Where</div>
+          <div class="ts-text">
+            CLIP은 <b style="color:#34d399;">zero-shot 분류·검색</b> 새 패러다임 정립
+            (ImageNet 76.2, DALL·E 2 / Stable Diffusion의 텍스트 인코더).
+            BLIP은 <b style="color:#34d399;">이해+생성 통합</b>으로 캡셔닝·VQA·NoCaps 동시 SOTA.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🚀 Next</div>
+          <div class="ts-text">
+            BLIP-2(Q-Former로 LLM 연결) → InstructBLIP → <b style="color:#06b6d4;">LLaVA·GPT-4V</b>
+            계열 멀티모달 LLM의 직접 조상. CLIP 임베딩은 생성 모델·검색·로봇까지 표준 부품으로 정착.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  CLIP &amp; BLIP 핵심 요약 치트시트 · W7 · Radford et al. (ICML 2021, arXiv:2103.00020) · Li et al. (ICML 2022, arXiv:2201.12086) · 1-page edition
+</footer>
+
+</body>
+</html>

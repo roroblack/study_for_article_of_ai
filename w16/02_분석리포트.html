@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 — DPO & Generative Agents (Stanford 2023)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 6px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.82rem; white-space: nowrap; padding: 4px 10px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  nav .sep { color: rgba(255,255,255,0.35); padding: 4px 2px; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.45rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.12rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+  ul, ol { padding-left: 22px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+  .paper-label { display: inline-block; background: #7c3aed; color: white; padding: 4px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; margin-bottom: 16px; }
+  .paper-divider { border: none; border-top: 3px dashed #7c3aed; margin: 36px 0; opacity: 0.3; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+  .meta-card { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px; text-align: center; }
+  .meta-card .val { font-size: 1.1rem; font-weight: 700; color: #5b21b6; }
+  .meta-card .lbl { font-size: 0.78rem; color: #6b7280; margin-top: 4px; }
+  .contrib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; }
+  .contrib-card .icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+  .compare-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.87rem; }
+  .compare-table th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  .compare-table td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; vertical-align: top; }
+  .compare-table tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; }
+  .worst { color: #991b1b; }
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 6px; }
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+  .flow-diagram { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 16px 0; }
+  .flow-box { background: #ede9fe; border: 1px solid #c4b5fd; border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; text-align: center; }
+  .flow-box.highlight { background: #5b21b6; color: white; border-color: #4c1d95; font-weight: 700; }
+  .flow-arrow { font-size: 1.3rem; color: #7c3aed; padding: 0 2px; }
+  .arch-block { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 16px; margin: 10px 0; }
+  .arch-block h4 { color: #0c4a6e; margin-bottom: 8px; }
+  .arch-block p { font-size: 0.88rem; color: #374151; margin: 0; }
+  .score-bar-wrap { margin: 8px 0; }
+  .score-bar-label { font-size: 0.85rem; color: #374151; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .score-bar-bg { background: #ede9fe; border-radius: 6px; height: 16px; width: 100%; }
+  .score-bar { background: #7c3aed; border-radius: 6px; height: 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.87rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+  @media (max-width: 768px) { .pros-cons, .meta-grid { grid-template-columns: 1fr; } .flow-diagram { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>심층 분석 리포트</h1>
+  <div class="subtitle">DPO & Generative Agents — Stanford 2023 양대 논문 비교 분석</div>
+  <div>
+    <span class="badge">Rafailov et al. — NeurIPS 2023</span>
+    <span class="badge">Park et al. — UIST 2023</span>
+    <span class="badge">Stanford University</span>
+    <span class="badge">2023년 AI 최고 영향력 논문</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요</a>
+  <a href="#dpo-bg">DPO 배경</a>
+  <a href="#dpo-method">DPO 방법론</a>
+  <a href="#dpo-compare">DPO vs RLHF</a>
+  <a href="#dpo-exp">DPO 실험</a>
+  <a href="#dpo-eval">DPO 평가</a>
+  <span class="sep">|</span>
+  <a href="#ga-bg">GA 배경</a>
+  <a href="#ga-arch">GA 구조</a>
+  <a href="#ga-exp">GA 실험</a>
+  <a href="#ga-eval">GA 평가</a>
+  <a href="#impact">영향력</a>
+</nav>
+
+<div class="container">
+
+  <!-- ====== 개요 ====== -->
+  <div class="section" id="overview">
+    <h2>개요 — 왜 이 두 논문인가?</h2>
+    <p>2023년 Stanford에서 발표된 두 논문은 서로 다른 접근으로 AI의 핵심 문제를 해결했습니다. <b>DPO</b>는 언어모델을 인간 가치에 맞추는(alignment) 방법을, <b>Generative Agents</b>는 AI를 이용한 인간 사회 시뮬레이션 방법을 혁신했습니다.</p>
+    <div class="meta-grid">
+      <div class="meta-card"><div class="val">DPO</div><div class="lbl">RLHF 단순화</div></div>
+      <div class="meta-card"><div class="val">NeurIPS 2023</div><div class="lbl">DPO 발표 학회</div></div>
+      <div class="meta-card"><div class="val">25 에이전트</div><div class="lbl">Smallville 마을</div></div>
+      <div class="meta-card"><div class="val">UIST 2023</div><div class="lbl">GA 발표 학회</div></div>
+      <div class="meta-card"><div class="val">1단계 학습</div><div class="lbl">DPO의 혁신</div></div>
+      <div class="meta-card"><div class="val">3 메커니즘</div><div class="lbl">Memory·Reflection·Planning</div></div>
+    </div>
+    <div class="contrib-grid">
+      <div class="contrib-card cc1"><div class="icon">🎯</div><h4>DPO 핵심 기여</h4><p>보상 모델 + RL을 단일 분류 손실로 대체. 더 간단하고 더 성능이 좋음.</p></div>
+      <div class="contrib-card cc2"><div class="icon">🏘️</div><h4>GA 핵심 기여</h4><p>LLM 기반 25 에이전트 소도시 시뮬레이션. 창발적 사회 행동 관찰.</p></div>
+      <div class="contrib-card cc3"><div class="icon">📐</div><h4>공통점</h4><p>LLM을 단순한 텍스트 생성기가 아닌, 더 복잡한 목표 달성의 핵심 도구로 활용.</p></div>
+      <div class="contrib-card cc4"><div class="icon">🔬</div><h4>Stanford 2023</h4><p>같은 해, 같은 대학에서 AI 정렬(alignment)과 AI 시뮬레이션 분야를 동시에 선도.</p></div>
+    </div>
+  </div>
+
+  <!-- ====== DPO 배경 ====== -->
+  <div class="section" id="dpo-bg">
+    <span class="paper-label">논문 1 — DPO 분석</span>
+    <h2>연구 배경 — RLHF의 한계</h2>
+    <p>ChatGPT 등 최신 AI가 친절하고 안전하게 대화할 수 있는 이유는 <b>RLHF (인간 피드백 강화학습)</b> 덕분입니다. 그러나 RLHF는 심각한 문제들을 안고 있었습니다.</p>
+
+    <h3>기존 RLHF 파이프라인의 문제점</h3>
+    <div class="flow-diagram">
+      <div class="flow-box">사전학습 LM<br><small>(GPT 등)</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">SFT 미세조정<br><small>(고품질 데모)</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:#fee2e2; border-color:#fca5a5;">보상 모델 학습<br><small style="color:#991b1b;">별도 모델 필요!</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:#fee2e2; border-color:#fca5a5;">PPO 강화학습<br><small style="color:#991b1b;">불안정, 고비용!</small></div>
+    </div>
+
+    <table>
+      <tr><th>문제점</th><th>구체적 어려움</th><th>영향</th></tr>
+      <tr><td>복잡한 파이프라인</td><td>최소 3개 모델(SFT, 보상, 정책)을 동시에 관리</td><td>인프라·코드 복잡성 증가</td></tr>
+      <tr><td>학습 불안정성</td><td>PPO는 하이퍼파라미터에 민감, 자주 발산</td><td>반복 실험 필요</td></tr>
+      <tr><td>높은 계산 비용</td><td>학습 루프에서 LM 샘플링이 필수적</td><td>GPU 시간·비용 급증</td></tr>
+      <tr><td>보상 해킹 위험</td><td>모델이 실제 품질 대신 보상 함수를 속임</td><td>모델 품질 저하</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">핵심 통찰</div>
+      <p>DPO 팀은 "굳이 복잡한 2단계(보상 모델 + RL)가 필요한가?"라는 근본적 질문을 던졌습니다. 수학적으로 분석한 결과, RLHF의 최적해가 실은 정책 모델만으로 직접 표현 가능함을 발견했습니다.</p>
+    </div>
+  </div>
+
+  <!-- ====== DPO 방법론 ====== -->
+  <div class="section" id="dpo-method">
+    <h2>DPO 방법론 상세 분석</h2>
+    <h3>핵심 수학적 도출</h3>
+    <p>DPO의 핵심은 KL 제약 보상 최대화 문제의 최적해를 분석적으로 구하는 것입니다.</p>
+
+    <div class="formula-box">
+      <div class="formula-title">Step 1: 최적 정책의 폐쇄형 표현</div>
+      <div class="formula-content">
+        $$\pi_r(y|x) = \frac{1}{Z(x)}\pi_{ref}(y|x)\exp\!\left(\frac{r(x,y)}{\beta}\right)$$
+      </div>
+      <div class="formula-note">Z(x) 계산이 불가능하다는 것이 기존 방법의 병목이었음.</div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">Step 2: 보상을 정책 비율로 재표현</div>
+      <div class="formula-content">
+        $$r(x,y) = \beta\log\frac{\pi_r(y|x)}{\pi_{ref}(y|x)} + \beta\log Z(x)$$
+      </div>
+      <div class="formula-note">두 응답의 차이를 구하면 Z(x)가 소거됨! 이것이 DPO의 핵심 트릭.</div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">Step 3: DPO 최종 손실함수</div>
+      <div class="formula-content">
+        $$\mathcal{L}_{DPO}(\pi_\theta; \pi_{ref}) = -\mathbb{E}\!\left[\log\sigma\!\left(\beta\log\frac{\pi_\theta(y_w|x)}{\pi_{ref}(y_w|x)} - \beta\log\frac{\pi_\theta(y_l|x)}{\pi_{ref}(y_l|x)}\right)\right]$$
+      </div>
+      <div class="formula-note">보상 모델도, RL도 없이 이 하나의 손실만 최소화하면 됩니다.</div>
+    </div>
+
+    <h3>DPO 경사(Gradient) 분석</h3>
+    <p>DPO 손실의 경사를 분석하면, 업데이트의 의미를 직관적으로 이해할 수 있습니다:</p>
+    <ul>
+      <li>암묵적 보상 모델이 비선호 응답을 잘못 평가할수록 높은 가중치 부여</li>
+      <li>선호 응답 $y_w$의 로그 확률 증가</li>
+      <li>비선호 응답 $y_l$의 로그 확률 감소</li>
+      <li>단순 확률비 목적과 달리 동적 가중치가 모델 퇴화 방지</li>
+    </ul>
+  </div>
+
+  <!-- ====== DPO vs RLHF ====== -->
+  <div class="section" id="dpo-compare">
+    <h2>DPO vs RLHF (PPO) 비교 분석</h2>
+
+    <table class="compare-table">
+      <tr>
+        <th>비교 항목</th>
+        <th>기존 RLHF (PPO)</th>
+        <th>DPO (신규)</th>
+      </tr>
+      <tr>
+        <td><b>필요한 모델 수</b></td>
+        <td class="worst">3개 (SFT, 보상, 정책)</td>
+        <td class="best">2개 (SFT, 정책)</td>
+      </tr>
+      <tr>
+        <td><b>훈련 과정</b></td>
+        <td class="worst">보상 학습 → RL 최적화 (2단계)</td>
+        <td class="best">분류 손실 최소화 (1단계)</td>
+      </tr>
+      <tr>
+        <td><b>학습 안정성</b></td>
+        <td class="worst">불안정 (하이퍼파라미터 민감)</td>
+        <td class="best">안정적 (지도학습과 동일)</td>
+      </tr>
+      <tr>
+        <td><b>계산 비용</b></td>
+        <td class="worst">높음 (학습 중 LM 샘플링 필요)</td>
+        <td class="best">낮음 (샘플링 불필요)</td>
+      </tr>
+      <tr>
+        <td><b>구현 복잡도</b></td>
+        <td class="worst">높음 (TRLX, TRL 등 특수 라이브러리)</td>
+        <td class="best">낮음 (표준 파이어토치로 구현)</td>
+      </tr>
+      <tr>
+        <td><b>TL;DR 요약 성능</b></td>
+        <td>57% 승률</td>
+        <td class="best">61% 승률 (더 우수)</td>
+      </tr>
+      <tr>
+        <td><b>보상-KL 프론티어</b></td>
+        <td class="worst">PPO보다 열세</td>
+        <td class="best">모든 KL 값에서 우위</td>
+      </tr>
+      <tr>
+        <td><b>온도 민감도</b></td>
+        <td class="worst">높은 온도에서 성능 급락</td>
+        <td class="best">온도 변화에 강건함</td>
+      </tr>
+    </table>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>DPO의 강점</h4>
+        <ul>
+          <li>수학적으로 RLHF와 동등한 목적함수</li>
+          <li>구현이 극도로 단순 (수백 줄 → 수십 줄)</li>
+          <li>실험적으로 PPO보다 우수한 성능</li>
+          <li>하이퍼파라미터 튜닝 부담 없음</li>
+          <li>메모리 효율 (보상 모델 불필요)</li>
+          <li>오픈소스 생태계에 빠르게 통합됨</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>DPO의 한계 및 비판</h4>
+        <ul>
+          <li>오프라인 데이터에 의존 (온라인 탐색 없음)</li>
+          <li>분포 외 일반화 연구 부족</li>
+          <li>보상 과최적화 메커니즘 불명확</li>
+          <li>6B 이하 모델에서만 실험됨</li>
+          <li>명시적 보상 신호 없어 해석 어려움</li>
+          <li>일부 복잡한 정렬 작업에서 한계 보고</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== DPO 실험 ====== -->
+  <div class="section" id="dpo-exp">
+    <h2>DPO 실험 상세 분석</h2>
+
+    <h3>실험 1: 감성 생성 (IMDb 데이터셋)</h3>
+    <p>영화 리뷰 프리픽스가 주어지면 긍정적 감성의 리뷰를 생성하는 작업. 지상 진실 보상 함수(사전학습 감성 분류기)에 접근 가능하여 정확한 보상-KL 프론티어 측정 가능.</p>
+    <p><b>결과:</b> DPO의 보상-KL 프론티어가 PPO를 엄격하게 지배. 심지어 지상 진실 보상에 접근 가능한 PPO-GT보다도 우수.</p>
+
+    <h3>실험 2: TL;DR 요약 (Reddit 데이터셋)</h3>
+    <div class="score-bar-wrap">
+      <div class="score-bar-label"><span>DPO (온도 0.0)</span><span><b>61%</b></span></div>
+      <div class="score-bar-bg"><div class="score-bar" style="width:61%"></div></div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-label"><span>Best of 128</span><span>60%</span></div>
+      <div class="score-bar-bg"><div class="score-bar" style="width:60%; background:#6d28d9aa"></div></div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-label"><span>PPO (최적 온도 0.0)</span><span>57%</span></div>
+      <div class="score-bar-bg"><div class="score-bar" style="width:57%; background:#a78bfaaa"></div></div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-label"><span>Preferred-FT</span><span>55%</span></div>
+      <div class="score-bar-bg"><div class="score-bar" style="width:55%; background:#c4b5fdaa"></div></div>
+    </div>
+    <p style="font-size:0.85rem; color:#6b7280; margin-top:8px;">GPT-4가 평가한 인간 작성 요약 대비 승률. DPO 하이퍼파라미터 $\beta$를 거의 튜닝하지 않았음에도 PPO를 초과.</p>
+
+    <h3>실험 3: 단일 턴 대화 (Anthropic HH)</h3>
+    <p>Anthropic의 도움되고 무해한(Helpful and Harmless) 대화 데이터셋 170K 대화 사용. DPO는 Anthropic HH 데이터셋에서 선택된 완성물 대비 승률을 개선한 <b>유일한</b> 계산 효율적 방법. PPO는 기준 모델(Pythia-2.8B) 수준에도 못 미쳤음.</p>
+
+    <h3>분포 외 일반화 (Out-of-Distribution Generalization)</h3>
+    <table>
+      <tr><th>방법</th><th>온도 0</th><th>온도 0.25</th></tr>
+      <tr><td><b>DPO</b></td><td><b class="best">0.36</b></td><td><b class="best">0.31</b></td></tr>
+      <tr><td>PPO</td><td>0.26</td><td>0.23</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">Reddit TL;DR로 학습 후 CNN/DailyMail 뉴스 요약에서 GPT-4 평가. DPO가 분포 외 일반화에서도 PPO를 상회.</p>
+  </div>
+
+  <!-- ====== DPO 평가 ====== -->
+  <div class="section" id="dpo-eval">
+    <h2>DPO 비판적 평가</h2>
+    <div class="insight-box">
+      <div class="ih">역사적 의의</div>
+      <p>DPO는 2023년 이후 RLHF를 사실상 대체하는 표준 알고리즘이 되었습니다. Llama 2, Mistral, 오픈소스 LLM의 대부분이 DPO 또는 그 변형(IPO, KTO, ORPO 등)을 사용합니다.</p>
+    </div>
+    <div class="critical-box">
+      <div class="ch">비판적 시각</div>
+      <p>일부 연구자들은 DPO가 RLHF보다 "단순히 쉬울 뿐, 복잡한 다단계 정렬에서는 한계가 있다"고 주장합니다. 특히 헌법적 AI(Constitutional AI), 안전성 강화 등에서는 명시적 보상 함수가 여전히 필요할 수 있습니다.</p>
+    </div>
+    <h3>영향력 타임라인</h3>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2023 5월</div>
+        <div class="content"><h5>DPO 논문 arXiv 공개</h5><p>즉시 커뮤니티의 큰 주목을 받으며 빠른 재현 실험들이 쏟아짐.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023 하반기</div>
+        <div class="content"><h5>오픈소스 통합</h5><p>Hugging Face TRL 라이브러리에 DPO 트레이너 추가. 누구나 쉽게 사용 가능해짐.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023 12월</div>
+        <div class="content"><h5>NeurIPS 2023 발표</h5><p>공식 학회 발표. IPO, KTO 등 DPO 개선 논문들도 동시에 쏟아짐.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024~</div>
+        <div class="content"><h5>업계 표준화</h5><p>Llama 3, Qwen, Mistral 등 대부분의 오픈소스 모델이 DPO로 정렬. RLHF의 사실상 표준 대체제가 됨.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="paper-divider">
+
+  <!-- ====== GA 배경 ====== -->
+  <div class="section" id="ga-bg">
+    <span class="paper-label">논문 2 — Generative Agents 분석</span>
+    <h2>연구 배경 — 믿을 만한 AI 에이전트의 도전</h2>
+    <p>인간 행동을 시뮬레이션하는 AI는 40년 이상의 역사를 가집니다. 그러나 기존 방법들은 각각 심각한 한계를 안고 있었습니다.</p>
+
+    <table>
+      <tr><th>접근 방법</th><th>대표 사례</th><th>한계</th></tr>
+      <tr><td>규칙 기반 (Rule-based)</td><td>The Sims, Finite-state machines</td><td>사전 스크립트 범위 내에서만 행동, 창발 불가</td></tr>
+      <tr><td>강화학습</td><td>AlphaStar, OpenAI Five</td><td>명확한 보상 함수 필요, 오픈 월드 적용 어려움</td></tr>
+      <tr><td>인지 아키텍처</td><td>SOAR, ACT-R 기반 NPC</td><td>수동 절차적 지식 제한, 새 행동 학습 불가</td></tr>
+      <tr><td>단순 LLM 프롬프팅</td><td>Social simulacra</td><td>장기 일관성 없음, 기억 관리 불가</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">연구 질문</div>
+      <p>LLM은 단일 시점에서 인간 행동을 잘 시뮬레이션합니다. 하지만 며칠에 걸쳐 일관된 행동을 하고, 관계를 쌓고, 사회적으로 상호작용하려면 어떤 아키텍처가 필요할까요?</p>
+    </div>
+  </div>
+
+  <!-- ====== GA 구조 ====== -->
+  <div class="section" id="ga-arch">
+    <h2>Generative Agents 아키텍처 상세 분석</h2>
+
+    <h3>3가지 핵심 메커니즘</h3>
+    <div class="arch-block">
+      <h4>1. 메모리 스트림 (Memory Stream)</h4>
+      <p>에이전트의 모든 경험을 자연어로 기록하는 장기 데이터베이스. 각 메모리는 설명, 생성 타임스탬프, 최근 접근 시간을 포함. 검색 시 최근성(recency)·중요도(importance)·관련성(relevance) 3요소의 가중합으로 상위 기억을 선택.</p>
+    </div>
+    <div class="arch-block">
+      <h4>2. 반영 (Reflection)</h4>
+      <p>원시 관찰을 넘어 고수준 통찰을 생성. 누적 중요도 점수가 임계값(150)을 초과하면 최근 100개 기억에서 핵심 질문을 추출하고, 이에 기반한 추상적 사고를 생성. "Klaus는 연구에 헌신적이다"와 같은 자기 이해를 형성. 반영은 또 다른 반영의 입력이 되어 계층적 트리 구조를 형성.</p>
+    </div>
+    <div class="arch-block">
+      <h4>3. 계획 (Planning)</h4>
+      <p>하루 일정을 큰 덩어리에서 세밀한 행동으로 재귀적으로 분해. 예: "오전 8-12시: 약국 근무" → "9시: 재고 확인" → "9:15: 특정 선반 점검". 환경 변화나 예상치 못한 사건 발생 시 계획을 실시간으로 수정(re-planning).</p>
+    </div>
+
+    <h3>아키텍처의 독창성</h3>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>기존 방법 대비 혁신</h4>
+        <ul>
+          <li>동적 메모리 관리 (고정 지식 베이스 아님)</li>
+          <li>중요도 기반 기억 선별 (전부 기억하지 않음)</li>
+          <li>메타인지 — 스스로의 패턴을 인식하는 반영</li>
+          <li>계층적 계획 — 큰 목표에서 세밀한 행동으로</li>
+          <li>완전 자연어 표현 — LLM과 자연스럽게 통합</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>아키텍처의 한계</h4>
+        <ul>
+          <li>LLM API 호출 비용이 높음</li>
+          <li>메모리 검색 오류 시 행동 불일치 발생</li>
+          <li>LLM의 허구 생성(hallucination) 문제 상속</li>
+          <li>대화 스타일이 지나치게 형식적</li>
+          <li>병렬 에이전트 간 상호작용 비용 선형 증가</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Smallville 환경</h3>
+    <p>The Sims에서 영감을 받은 스프라이트 기반 2D 샌드박스. 트리 구조로 세계를 표현: 루트(전체 세계) → 구역(카페, 공원, 집) → 객체(테이블, 스토브, 침대). 에이전트는 자신이 방문한 부분 그래프만 기억하며, 본 적 없는 공간은 탐색 불가.</p>
+  </div>
+
+  <!-- ====== GA 실험 ====== -->
+  <div class="section" id="ga-exp">
+    <h2>Generative Agents 실험 분석</h2>
+
+    <h3>평가 방법 1: 에이전트 인터뷰 (통제 평가)</h3>
+    <p>에이전트를 자연어로 인터뷰하여 5가지 능력을 평가: 캐릭터 유지, 기억, 계획, 반응, 반영. 각 에이전트에 5명의 평가자가 1-5점으로 채점.</p>
+
+    <table>
+      <tr><th>구성</th><th>캐릭터 유지</th><th>기억</th><th>계획</th><th>반응</th><th>반영</th></tr>
+      <tr><td><b>완전 에이전트</b></td><td class="best">4.2</td><td class="best">4.1</td><td class="best">3.9</td><td class="best">4.0</td><td class="best">3.8</td></tr>
+      <tr><td>반영 없음</td><td>3.9</td><td>3.7</td><td>3.4</td><td>3.6</td><td>—</td></tr>
+      <tr><td>계획 없음</td><td>3.6</td><td>3.8</td><td>—</td><td>3.2</td><td>3.3</td></tr>
+      <tr><td>메모리 없음</td><td>2.8</td><td>2.1</td><td>2.7</td><td>2.5</td><td>2.4</td></tr>
+    </table>
+
+    <h3>평가 방법 2: 종단간 시뮬레이션 (2일간)</h3>
+    <p>Valentine's Day 파티 씨앗으로 시작한 종단간 평가에서 관찰된 창발적 사회 행동들:</p>
+    <ul>
+      <li><b>정보 확산</b>: Sam의 시장 출마 소식이 에이전트 간 대화를 통해 점진적으로 퍼짐</li>
+      <li><b>관계 형성</b>: 처음 만난 에이전트가 이후 만남에서 이전 대화를 기억하며 관계 지속</li>
+      <li><b>조율과 협업</b>: 파티 초대, 장식, 데이트 요청, 시간 맞춰 나타나기 등이 자율적으로 발생</li>
+      <li><b>적응적 반응</b>: 스토브에 불이 붙으면 즉시 끄고 아침 식사 다시 준비</li>
+    </ul>
+
+    <div class="insight-box">
+      <div class="ih">가장 놀라운 발견</div>
+      <p>단 하나의 씨앗 정보(파티를 열겠다)만으로 25명의 에이전트가 며칠에 걸쳐 복잡한 사회적 시나리오를 자발적으로 구성했습니다. 이는 사전 프로그래밍 없이 창발된 행동입니다.</p>
+    </div>
+  </div>
+
+  <!-- ====== GA 평가 ====== -->
+  <div class="section" id="ga-eval">
+    <h2>Generative Agents 비판적 평가</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>논문의 강점</h4>
+        <ul>
+          <li>에이전트 아키텍처의 구체적 설계 공개</li>
+          <li>정성적 사례뿐 아니라 정량적 아블레이션 포함</li>
+          <li>사회 과학, HCI, 게임 등 다양한 응용 가능성 제시</li>
+          <li>공개 시뮬레이션 데모로 재현 가능성 확보</li>
+          <li>윤리적 위험 (딥페이크, 기생적 관계) 솔직하게 언급</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>비판적 시각</h4>
+        <ul>
+          <li>25개 에이전트로 규모가 제한적</li>
+          <li>평가가 주관적 (비평가의 '믿을 만한' 판단)</li>
+          <li>실제 인간 행동과 얼마나 일치하는지 검증 부족</li>
+          <li>API 의존성 — GPT-3.5 중단 시 재현 불가</li>
+          <li>계산 비용이 실용 배포에는 과도함</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 영향력 ====== -->
+  <div class="section" id="impact">
+    <h2>두 논문의 영향력과 후속 연구</h2>
+
+    <h3>DPO 이후 발전</h3>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">IPO</div>
+        <div class="content"><h5>Identity Preference Optimization</h5><p>DPO의 보상 포화 문제를 해결. 더 규칙적인 최적화 목적함수 제안.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">KTO</div>
+        <div class="content"><h5>Kahneman-Tversky Optimization</h5><p>선호-비선호 쌍 없이 단순 이진 피드백(좋음/나쁨)만으로 학습.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">ORPO</div>
+        <div class="content"><h5>Odds Ratio Preference Optimization</h5><p>SFT와 선호 최적화를 단일 단계로 통합.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">SimPO</div>
+        <div class="content"><h5>Simple Preference Optimization</h5><p>참조 모델 없이 길이 정규화된 목적함수로 더욱 단순화.</p></div>
+      </div>
+    </div>
+
+    <h3>Generative Agents 이후 발전</h3>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2023</div>
+        <div class="content"><h5>AgentSims, Werewolf Game</h5><p>생성형 에이전트 아키텍처를 다양한 시뮬레이션 시나리오에 적용.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024</div>
+        <div class="content"><h5>Town of Salem, AI-Town</h5><p>Generative Agents 영감을 받은 오픈소스 에이전트 시뮬레이션 프레임워크들 등장.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024</div>
+        <div class="content"><h5>Multi-agent 사회 시뮬레이션</h5><p>사회 과학 실험, 정책 시뮬레이션, 경제 모델링에 에이전트 적용 연구 급증.</p></div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">두 논문의 공통 시사점</div>
+      <p>DPO와 Generative Agents 모두 LLM을 "블랙박스 텍스트 생성기"가 아닌 "조합 가능한 모듈"로 바라볼 때 더 강력해진다는 것을 보여줍니다. DPO는 LLM이 암묵적 보상 모델이 될 수 있음을, GA는 LLM이 기억·계획·반영 모듈과 결합할 때 인간다운 에이전트가 될 수 있음을 증명했습니다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  DPO (Rafailov et al., NeurIPS 2023) &amp; Generative Agents (Park et al., UIST 2023) — 심층 분석 리포트<br>
+  Stanford University | AI 논문 분석 프로젝트 w16
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Attention Is All You Need (Transformer)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  .struct-diagram { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .struct-row { display: flex; gap: 6px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+  .struct-item .item-num { font-weight: 700; color: #7c3aed; font-size: 0.82rem; }
+  .struct-item .item-title { font-weight: 700; color: #1f2937; }
+  .struct-item .item-desc { color: #6b7280; font-size: 0.8rem; margin-top: 2px; }
+
+  /* Transformer 구조 다이어그램 전용 */
+  .tf-diagram { display: flex; justify-content: center; gap: 24px; margin: 20px 0; flex-wrap: wrap; }
+  .tf-stack { background: #faf5ff; border: 2px solid #c4b5fd; border-radius: 12px; padding: 16px; width: 280px; }
+  .tf-stack .stack-title { text-align: center; font-weight: 700; color: #5b21b6; font-size: 1rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px dashed #c4b5fd; }
+  .tf-block { background: white; border: 1px solid #d8b4fe; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.82rem; }
+  .tf-block.attn { background: #ede9fe; border-color: #a78bfa; color: #4c1d95; font-weight: 600; }
+  .tf-block.norm { background: #e0e7ff; border-color: #818cf8; color: #3730a3; }
+  .tf-block.ffn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tf-block.mask { background: #fee2e2; border-color: #fca5a5; color: #991b1b; font-weight: 600; }
+  .tf-stack .repeat-tag { text-align: center; color: #7c3aed; font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
+  .tf-arrow { display: flex; align-items: center; font-size: 1.6rem; color: #7c3aed; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Attention Is All You Need — Transformer 아키텍처의 탄생</div>
+  <div>
+    <span class="badge">Vaswani et al. (2017)</span>
+    <span class="badge">NeurIPS 2017</span>
+    <span class="badge">Google Brain / Research</span>
+    <span class="badge">인용 100,000+ </span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요·메타</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">모델 구조</a>
+  <a href="#methodology">방법론 상세</a>
+  <a href="#experiments">실험 설정</a>
+  <a href="#results">결과</a>
+  <a href="#strength">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. 개요·메타 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>"Attention Is All You Need"</strong>는 2017년 NeurIPS에 발표된 논문으로, RNN과 CNN을 완전히 배제하고
+      <strong>오로지 어텐션(attention) 메커니즘만으로 시퀀스 변환(sequence transduction)을 수행하는 Transformer 아키텍처</strong>를
+      처음 제안했습니다. 발표 후 8년이 지난 현재, 누적 인용은 <strong>10만 회를 넘어섰으며</strong> BERT·GPT·T5·LLaMA·ChatGPT 등
+      현존하는 모든 대형 언어 모델의 공통된 뿌리입니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>Attention Is All You Need</td></tr>
+      <tr><td>저자 (8명)</td><td>Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin</td></tr>
+      <tr><td>소속</td><td>Google Brain · Google Research · University of Toronto</td></tr>
+      <tr><td>발표</td><td>NeurIPS 2017 (arXiv:1706.03762)</td></tr>
+      <tr><td>분야</td><td>시퀀스 모델링, 신경망 기계번역, 어텐션 메커니즘</td></tr>
+      <tr><td>인용 수</td><td>약 100,000+ (2026년 기준)</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"RNN 없이 attention만으로 시퀀스 변환"</strong> — 순환·합성곱 없이 자기-어텐션만으로 더 빠르고 더 정확한 번역 달성</td></tr>
+    </table>
+
+    <h3>🎯 네 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">🧱</div>
+        <h4>순수 어텐션 아키텍처</h4>
+        <p>RNN/CNN 없이 self-attention만으로 인코더-디코더 구성</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">⚡</div>
+        <h4>완전 병렬화</h4>
+        <p>전체 시퀀스를 한 번에 처리 — GPU 활용 극대화</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">🎯</div>
+        <h4>SOTA 번역 성능</h4>
+        <p>WMT'14 EN-DE BLEU 28.4, EN-FR 41.8 달성</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">💰</div>
+        <h4>학습 비용 절감</h4>
+        <p>기존 최고 모델 대비 1/4 ~ 1/100 비용</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔬 2. 연구 배경</h2>
+
+    <h3>2.1 RNN 계열의 한계: 순차 처리</h3>
+    <p>
+      2017년 이전까지 시퀀스 변환의 표준은 <strong>RNN, LSTM, GRU 기반 인코더-디코더</strong>였습니다.
+      이들은 입력을 한 토큰씩 순서대로 처리하며 은닉 상태 $h_t = f(h_{t-1}, x_t)$를 갱신합니다.
+      이 구조에는 본질적인 문제가 두 가지 있었습니다.
+    </p>
+    <ul style="padding-left:24px; font-size:0.92rem; margin-bottom:12px;">
+      <li><strong>병렬화 불가:</strong> $h_t$ 계산이 $h_{t-1}$에 의존하므로 GPU의 병렬 연산 능력을 학습 시점에 활용할 수 없습니다. 길이 $n$의 문장은 $O(n)$ 순차 연산이 필요합니다.</li>
+      <li><strong>장거리 의존성 문제:</strong> 멀리 떨어진 토큰끼리 정보를 주고받으려면 정보가 $O(n)$ 단계의 은닉 상태를 거쳐 전달돼야 해, 기울기 소실/희석이 발생합니다.</li>
+    </ul>
+
+    <h3>2.2 Convolutional 시도의 한계</h3>
+    <p>
+      이를 해결하기 위해 <strong>ByteNet, ConvS2S</strong> 같은 합성곱 기반 모델이 제안됐습니다. CNN은 시퀀스 전체를 동시에 처리할 수 있어 병렬화에 유리하지만,
+      두 위치 사이의 신호 전달에 필요한 연산 수가 거리에 비례($\text{ConvS2S}$: $O(n/k)$, $\text{ByteNet}$: $O(\log_k n)$)했습니다.
+      여전히 <strong>장거리 의존성 학습이 어렵다</strong>는 한계가 남아 있었습니다.
+    </p>
+
+    <h3>2.3 어텐션의 등장</h3>
+    <p>
+      어텐션 메커니즘(Bahdanau et al., 2014; w2 참조)은 입력 시퀀스의 모든 위치를 한 번에 참조할 수 있게 해주는 핵심 도구로 자리잡았습니다.
+      그러나 당시까지의 어텐션은 <strong>RNN의 부속 모듈</strong>로만 사용됐습니다.
+      이 논문의 핵심 통찰은 다음 한 문장입니다:
+    </p>
+    <div class="insight-box">
+      <div class="ih">💡 핵심 통찰</div>
+      <p>"RNN을 보조하는 attention이 그렇게 강력하다면, <strong>RNN을 완전히 빼고 attention만 남기면</strong> 어떨까?" — 이 질문이 Transformer를 낳았습니다.</p>
+    </div>
+
+    <h3>2.4 위치별 연산 복잡도 비교</h3>
+    <table>
+      <tr><th>레이어 종류</th><th>레이어당 복잡도</th><th>순차 연산</th><th>최대 경로 길이</th></tr>
+      <tr><td><strong>Self-Attention</strong></td><td class="best">$O(n^2 \cdot d)$</td><td class="best">$O(1)$</td><td class="best">$O(1)$</td></tr>
+      <tr><td>Recurrent</td><td>$O(n \cdot d^2)$</td><td class="worst">$O(n)$</td><td class="worst">$O(n)$</td></tr>
+      <tr><td>Convolutional</td><td>$O(k \cdot n \cdot d^2)$</td><td>$O(1)$</td><td>$O(\log_k n)$</td></tr>
+      <tr><td>Self-Attention (제한 $r$)</td><td>$O(r \cdot n \cdot d)$</td><td>$O(1)$</td><td>$O(n/r)$</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">
+      $n$=시퀀스 길이, $d$=표현 차원, $k$=커널 크기. Self-Attention은 순차 연산이 $O(1)$이라 GPU 병렬화에 이상적이며,
+      임의의 두 위치 간 경로 길이도 1입니다.
+    </p>
+  </div>
+
+  <!-- 3. 모델 구조 -->
+  <div class="section" id="structure">
+    <h2>🏗️ 3. 모델 구조 다이어그램</h2>
+    <p>
+      Transformer는 전형적인 <strong>인코더-디코더(Encoder-Decoder)</strong> 구조를 따릅니다.
+      인코더는 입력 시퀀스를 연속된 표현으로 변환하고, 디코더는 그 표현을 보면서 출력 시퀀스를 한 토큰씩 생성합니다.
+      각각이 <strong>6개의 동일한 층(layer)</strong>을 쌓아 만들어집니다.
+    </p>
+
+    <div class="tf-diagram">
+      <!-- Encoder Stack -->
+      <div class="tf-stack">
+        <div class="stack-title">📥 Encoder (×6)</div>
+        <div class="tf-block">Input Embedding + Positional Encoding</div>
+        <div class="tf-block attn">Multi-Head Self-Attention</div>
+        <div class="tf-block norm">Add &amp; Norm (Residual + LayerNorm)</div>
+        <div class="tf-block ffn">Position-wise Feed-Forward Network</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="repeat-tag">⟲ N = 6번 반복</div>
+      </div>
+
+      <div class="tf-arrow">➜</div>
+
+      <!-- Decoder Stack -->
+      <div class="tf-stack">
+        <div class="stack-title">📤 Decoder (×6)</div>
+        <div class="tf-block">Output Embedding + Positional Encoding</div>
+        <div class="tf-block mask">Masked Multi-Head Self-Attention</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block attn">Encoder-Decoder Multi-Head Attention</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block ffn">Position-wise Feed-Forward Network</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="repeat-tag">⟲ N = 6번 반복</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">🔑 핵심 빌딩 블록</div>
+      <p>
+        각 층은 <strong>두 개(Encoder) 또는 세 개(Decoder)의 서브레이어</strong>로 구성되고, 모든 서브레이어는
+        <em>잔차 연결(Residual Connection) → Layer Normalization</em>의 동일한 패턴으로 감싸집니다.
+        수식으로는 <code>LayerNorm(x + Sublayer(x))</code>. 잔차 연결이 깊은 네트워크의 학습을 안정시킵니다.
+      </p>
+    </div>
+
+    <h3>3.1 디코더의 마스킹</h3>
+    <p>
+      디코더의 첫 번째 self-attention은 <strong>masked</strong> 처리됩니다. 위치 $i$의 토큰을 생성할 때
+      $i+1, i+2, \ldots$ 미래 토큰을 보지 못하도록, attention의 score 행렬에서 미래 위치를 $-\infty$로 마스킹한 뒤 softmax를 취합니다.
+      이 덕분에 학습 시 <strong>전체 출력 시퀀스를 한 번에 병렬 처리</strong>하면서도 추론 시의 자기-회귀(auto-regressive) 성질을 보존합니다.
+    </p>
+
+    <h3>3.2 하이퍼파라미터 (base 모델)</h3>
+    <table>
+      <tr><th>층수 $N$</th><th>모델 차원 $d_{model}$</th><th>FFN 차원 $d_{ff}$</th><th>헤드 수 $h$</th><th>$d_k = d_v$</th><th>드롭아웃</th></tr>
+      <tr><td>6</td><td>512</td><td>2048</td><td>8</td><td>64</td><td>0.1</td></tr>
+    </table>
+  </div>
+
+  <!-- 4. 방법론 -->
+  <div class="section" id="methodology">
+    <h2>🧮 4. 방법론 상세</h2>
+
+    <h3>4.1 Scaled Dot-Product Attention</h3>
+    <p>
+      Transformer의 가장 작은 단위 연산. 입력으로 <strong>Query($Q$), Key($K$), Value($V$)</strong> 세 행렬을 받아
+      "어떤 Value를 얼마나 봐야 하는가"를 가중합으로 계산합니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 Scaled Dot-Product Attention</div>
+      <div class="formula-content">
+        $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V$$
+      </div>
+      <div class="formula-note">
+        <strong>왜 $\sqrt{d_k}$로 나누는가?</strong> $d_k$가 커지면 $QK^\top$의 분산도 함께 커져 softmax가
+        한 위치에 극단적으로 몰립니다. 그러면 기울기가 거의 0이 돼 학습이 멈춥니다.
+        $\sqrt{d_k}$ 스케일링은 이 분산을 정규화해 안정적인 기울기를 보장합니다.
+      </div>
+    </div>
+
+    <h3>4.2 Multi-Head Attention</h3>
+    <p>
+      한 번에 하나의 어텐션만 계산하는 대신, <strong>$h=8$개의 어텐션을 병렬</strong>로 수행한 뒤 결합합니다.
+      각 헤드는 서로 다른 부분공간(subspace)에 투영돼, "구문 관계", "지시 대명사 해소", "동격 관계" 등
+      <strong>서로 다른 종류의 의존성</strong>을 동시에 학습할 수 있습니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 Multi-Head Attention</div>
+      <div class="formula-content">
+        $$\text{MultiHead}(Q,K,V) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h)\, W^O$$
+        $$\text{head}_i = \text{Attention}(Q W_i^Q,\, K W_i^K,\, V W_i^V)$$
+      </div>
+      <div class="formula-note">
+        $W_i^Q, W_i^K \in \mathbb{R}^{d_{model}\times d_k}$, $W_i^V \in \mathbb{R}^{d_{model}\times d_v}$, $W^O \in \mathbb{R}^{hd_v \times d_{model}}$.
+        본 논문에서는 $h=8$, $d_k=d_v=d_{model}/h=64$로 설정해, 전체 연산량은 단일 헤드 풀-차원 어텐션과 거의 동일하게 유지됩니다.
+      </div>
+    </div>
+
+    <h4>세 가지 사용처</h4>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>Encoder Self-Attention:</strong> $Q,K,V$ 모두 이전 인코더 층의 출력 — 입력 시퀀스 내부 의존성 학습</li>
+      <li><strong>Decoder Masked Self-Attention:</strong> $Q,K,V$ 모두 이전 디코더 층의 출력 + 미래 마스킹</li>
+      <li><strong>Encoder-Decoder Attention:</strong> $Q$는 디코더에서, $K,V$는 인코더 최종 출력에서 — 기존 seq2seq의 attention과 동일한 역할</li>
+    </ul>
+
+    <h3>4.3 Positional Encoding</h3>
+    <p>
+      Self-attention은 입력 순서에 무관(permutation-equivariant)합니다. 즉, "고양이가 쥐를 쫓는다"와
+      "쥐가 고양이를 쫓는다"를 구분할 수 없습니다. 이를 보완하기 위해 토큰 임베딩에
+      <strong>고정된 사인/코사인 함수</strong>로 만든 위치 벡터를 더해 줍니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 Sinusoidal Positional Encoding</div>
+      <div class="formula-content">
+        $$PE_{(pos,\,2i)} = \sin\!\left(\frac{pos}{10000^{2i/d_{model}}}\right)$$
+        $$PE_{(pos,\,2i+1)} = \cos\!\left(\frac{pos}{10000^{2i/d_{model}}}\right)$$
+      </div>
+      <div class="formula-note">
+        $pos$는 토큰 위치, $i$는 차원 인덱스. 각 차원은 서로 다른 주파수의 사인파를 가지며, 어떤 고정된 오프셋 $k$에 대해서도
+        $PE_{pos+k}$가 $PE_{pos}$의 <strong>선형 함수</strong>로 표현되므로 모델이 "상대적 위치 관계"를 쉽게 학습합니다.
+        학습 시 본 길이보다 긴 시퀀스에도 외삽 가능하다는 장점이 있습니다.
+      </div>
+    </div>
+
+    <h3>4.4 Position-wise Feed-Forward Network</h3>
+    <p>
+      각 위치에 동일하게 적용되는 <strong>2-layer MLP</strong>. 위치 간 정보 교환은 attention이 담당하고,
+      FFN은 각 위치의 표현을 더 풍부하게 비선형 변환하는 역할을 합니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 Position-wise FFN</div>
+      <div class="formula-content">
+        $$\text{FFN}(x) = \max(0,\, x W_1 + b_1)\, W_2 + b_2$$
+      </div>
+      <div class="formula-note">
+        입출력 차원은 $d_{model}=512$, 내부 은닉 차원은 $d_{ff}=2048$. 즉 한 위치당 약 4배로 확장 후 다시 축소합니다.
+        모든 위치에 같은 파라미터가 적용되므로 사실상 커널 크기 1의 합성곱과 동일합니다.
+      </div>
+    </div>
+
+    <h3>4.5 학습 트릭</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>Adam optimizer</strong> ($\beta_1=0.9, \beta_2=0.98, \epsilon=10^{-9}$)</li>
+      <li><strong>Learning rate warmup schedule:</strong> $lr = d_{model}^{-0.5} \cdot \min(step^{-0.5}, step \cdot warmup^{-1.5})$, $warmup=4000$</li>
+      <li><strong>Dropout 0.1</strong>: 각 서브레이어 출력, 임베딩+PE 합 직후에 적용</li>
+      <li><strong>Label smoothing</strong> $\epsilon_{ls} = 0.1$: 모델이 너무 확신하지 않도록 정답 분포를 평탄화</li>
+    </ul>
+  </div>
+
+  <!-- 5. 실험 설정 -->
+  <div class="section" id="experiments">
+    <h2>🧪 5. 실험 설정</h2>
+
+    <h3>5.1 데이터셋</h3>
+    <table>
+      <tr><th>데이터셋</th><th>문장 쌍</th><th>토크나이저</th><th>어휘 크기</th></tr>
+      <tr><td>WMT'14 English-German</td><td>약 450만 쌍</td><td>byte-pair encoding (BPE)</td><td>공유 37,000 토큰</td></tr>
+      <tr><td>WMT'14 English-French</td><td>약 3,600만 쌍</td><td>word-piece</td><td>32,000 토큰</td></tr>
+    </table>
+
+    <h3>5.2 학습 환경</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>하드웨어:</strong> NVIDIA P100 GPU 8장 (한 서버)</li>
+      <li><strong>배치:</strong> 약 25,000 source + 25,000 target 토큰/배치</li>
+      <li><strong>base 모델 학습:</strong> 100,000 스텝, 약 12시간</li>
+      <li><strong>big 모델 학습:</strong> 300,000 스텝, 약 3.5일</li>
+    </ul>
+
+    <h3>5.3 두 가지 모델 변형</h3>
+    <table>
+      <tr><th>모델</th><th>$N$</th><th>$d_{model}$</th><th>$d_{ff}$</th><th>$h$</th><th>$d_k=d_v$</th><th>드롭아웃</th><th>파라미터</th></tr>
+      <tr><td><strong>base</strong></td><td>6</td><td>512</td><td>2048</td><td>8</td><td>64</td><td>0.1</td><td>65M</td></tr>
+      <tr><td><strong>big</strong></td><td>6</td><td>1024</td><td>4096</td><td>16</td><td>64</td><td>0.3</td><td>213M</td></tr>
+    </table>
+
+    <h3>5.4 추론 시 디테일</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>Beam search</strong>: beam size 4, length penalty $\alpha=0.6$</li>
+      <li><strong>Checkpoint averaging</strong>: 마지막 5개(base) 또는 20개(big) 체크포인트의 평균을 사용</li>
+      <li><strong>최대 출력 길이</strong>: 입력 길이 + 50</li>
+    </ul>
+  </div>
+
+  <!-- 6. 결과 -->
+  <div class="section" id="results">
+    <h2>📈 6. 실험 결과</h2>
+
+    <h3>6.1 WMT'14 번역 BLEU 점수</h3>
+    <table>
+      <tr><th>모델</th><th>EN→DE (BLEU)</th><th>EN→FR (BLEU)</th><th>학습 비용 (FLOPs)</th></tr>
+      <tr><td>ByteNet</td><td>23.75</td><td>—</td><td>—</td></tr>
+      <tr><td>Deep-Att + PosUnk</td><td>—</td><td>39.2</td><td>$1.0 \times 10^{20}$</td></tr>
+      <tr><td>GNMT + RL</td><td>24.6</td><td>39.92</td><td>$2.3 \times 10^{19}$</td></tr>
+      <tr><td>ConvS2S</td><td>25.16</td><td>40.46</td><td>$9.6 \times 10^{18}$</td></tr>
+      <tr><td>MoE</td><td>26.03</td><td>40.56</td><td>$2.0 \times 10^{19}$</td></tr>
+      <tr><td>GNMT+RL Ensemble</td><td>26.30</td><td>41.16</td><td>$1.8 \times 10^{20}$</td></tr>
+      <tr><td>ConvS2S Ensemble</td><td>26.36</td><td>41.29</td><td>$7.7 \times 10^{19}$</td></tr>
+      <tr><td><strong>Transformer (base)</strong></td><td class="best">27.3</td><td class="best">38.1</td><td class="best">$3.3 \times 10^{18}$</td></tr>
+      <tr><td><strong>Transformer (big)</strong></td><td class="best">28.4</td><td class="best">41.8</td><td>$2.3 \times 10^{19}$</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">🏆 결과 요약</div>
+      <p>
+        <strong>1) 단일 모델로 EN-DE에서 처음으로 BLEU 28을 넘었습니다</strong>(기존 최고는 앙상블로 26.36).
+        <strong>2) EN-FR에서 single-model SOTA(41.8)</strong>를 단 1/4의 학습 비용으로 달성했습니다.
+        <strong>3) base 모델은 모든 경쟁 모델보다 BLEU가 높으면서도 학습 FLOPs가 1/3 ~ 1/100 수준</strong>입니다.
+      </p>
+    </div>
+
+    <h3>6.2 모델 변형 분석 (Ablation)</h3>
+    <p>주요 발견을 요약하면 다음과 같습니다.</p>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>헤드 수 $h$</strong>: $h=1$일 때 BLEU 0.9 하락. $h=16, 32$도 base($h=8$)보다 약간 낮음 → <strong>적절한 다중성</strong>이 중요.</li>
+      <li><strong>$d_k$ 축소</strong>: $d_k$를 줄이면 BLEU 하락 — attention의 호환성 함수 품질이 중요함을 시사.</li>
+      <li><strong>모델 크기</strong>: $d_{model}, d_{ff}, N$을 키울수록 성능이 단조 증가 → "scale matters"의 초기 증거.</li>
+      <li><strong>Dropout</strong>: 매우 효과적. 없애면 overfitting 심해짐.</li>
+      <li><strong>위치 인코딩 방식</strong>: sinusoidal vs learned positional embedding — 결과 거의 동일. 학습되지 않은 sinusoidal이 외삽에 유리하다는 점에서 채택.</li>
+    </ul>
+
+    <h3>6.3 일반화: 영어 구문 분석</h3>
+    <p>
+      번역 외에 <strong>English Constituency Parsing</strong>(영어 구문 트리 예측) 과제에서도 Transformer를 검증.
+      WSJ 23 섹션에서 F1 91.3(소량 데이터) / 92.7(준지도) 점수로,
+      task-specific 튜닝 없이도 RNN 기반 모델들과 동등하거나 우수한 결과를 보여 <strong>범용성</strong>을 입증했습니다.
+    </p>
+  </div>
+
+  <!-- 7. 강점·한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li><strong>완전 병렬화</strong>: GPU/TPU 활용 극대화 → 학습 속도 비약적 향상</li>
+          <li><strong>장거리 의존성 해결</strong>: 임의 두 위치 간 경로 길이 $O(1)$</li>
+          <li><strong>해석 가능성</strong>: attention 가중치를 시각화하면 모델이 어떤 단어에 주목했는지 확인 가능</li>
+          <li><strong>구조의 단순성</strong>: 동일한 블록을 반복 쌓는 구조 → 깊이 확장 용이</li>
+          <li><strong>범용성</strong>: 번역·파싱뿐 아니라 이후 비전·음성·코드 등 거의 모든 도메인에 일반화</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>⚠️ 한계</h4>
+        <ul>
+          <li><strong>$O(n^2)$ 메모리·연산</strong>: 시퀀스가 길어질수록 quadratic하게 폭증 → 긴 문서 처리 곤란</li>
+          <li><strong>위치 정보가 약함</strong>: PE를 더하는 방식은 RNN의 본질적 순서 처리에 비해 간접적</li>
+          <li><strong>큰 데이터에 의존</strong>: 강한 inductive bias가 없어 소량 데이터에서는 RNN/CNN 대비 불리</li>
+          <li><strong>학습이 까다로움</strong>: warmup, layer norm 배치, label smoothing 등 다양한 튜닝 필수</li>
+          <li><strong>샘플당 계산량 큼</strong>: base도 65M 파라미터 — 모바일/엣지 환경 부담</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 후속 연구가 채운 빈틈</div>
+      <p>
+        $O(n^2)$ 문제는 <strong>Sparse Attention(Longformer, BigBird), Linear Attention(Performer, Linformer), FlashAttention</strong>으로,
+        위치 표현은 <strong>RoPE, ALiBi, Relative Position</strong>으로,
+        데이터 효율 문제는 <strong>대규모 사전학습 + fine-tuning 패러다임(BERT, GPT)</strong>으로 각각 해결됐습니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 영향력 타임라인</h2>
+    <p>Transformer가 발표된 후 9년간의 흐름은 곧 현대 AI의 역사입니다.</p>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2017</div>
+        <div class="content">
+          <h5>Transformer 공개 (본 논문)</h5>
+          <p>NeurIPS 2017. 기계번역에서 SOTA + 학습 비용 1/4. 코드는 tensor2tensor로 공개.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2018</div>
+        <div class="content">
+          <h5>BERT (Devlin et al.) &amp; GPT-1 (Radford et al.)</h5>
+          <p>인코더만 떼어내 양방향 사전학습(BERT), 디코더만 떼어내 자기회귀 언어모델 사전학습(GPT). NLP 모든 태스크에서 SOTA 갱신.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2019</div>
+        <div class="content">
+          <h5>GPT-2, T5, RoBERTa, XLNet</h5>
+          <p>GPT-2(1.5B 파라미터)가 "스케일 = 성능"을 본격 입증. T5는 모든 NLP 문제를 text-to-text로 통일.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2020</div>
+        <div class="content">
+          <h5>GPT-3 (175B) &amp; Vision Transformer (ViT)</h5>
+          <p>GPT-3가 few-shot/zero-shot의 가능성을 열고, ViT가 Transformer를 이미지 도메인으로 확장. "Transformer는 만능"이라는 인식 확립.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022</div>
+        <div class="content">
+          <h5>ChatGPT 출시</h5>
+          <p>InstructGPT + RLHF 기반의 대화형 인터페이스. 일주일 만에 100만 사용자 돌파, AI 대중화의 결정적 분기점.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023~2026</div>
+        <div class="content">
+          <h5>모든 현대 LLM의 공통 백본</h5>
+          <p>GPT-4/4o, Claude, Gemini, LLaMA-2/3, Mistral, Qwen 등 사실상 모든 프런티어 모델이 Transformer 변형. 멀티모달·코드·로보틱스로 확장 중.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 9. 비판적 평가</h2>
+
+    <h3>9.1 재현성 측면</h3>
+    <p>
+      논문은 데이터셋·하이퍼파라미터·하드웨어를 비교적 자세히 명시했고, 저자들이 직접 <strong>tensor2tensor</strong>(이후 fairseq, HuggingFace 등에 이식)
+      라이브러리로 코드를 공개해 <strong>재현성은 매우 높은 편</strong>입니다. 다만 비용 면에서 P100 GPU 8장 × 3.5일은 당시에도 적지 않은 자원이라
+      개인 연구자가 처음부터 동일 실험을 재현하기는 부담스럽다는 한계가 있습니다.
+    </p>
+
+    <h3>9.2 평가 지표의 한계</h3>
+    <p>
+      성능 지표가 <strong>BLEU 단일 지표에 거의 의존</strong>합니다. BLEU는 n-gram 일치 기반이라 의미 일치를 충분히 포착하지 못하고,
+      특히 짧은 문장이나 의역에 약합니다. 후속 연구들(METEOR, COMET, BLEURT)이 이 한계를 보완하면서,
+      Transformer의 진짜 강점이 단순 BLEU 외에도 <strong>유창성·일관성</strong>에 있다는 점이 더 명확해졌습니다.
+    </p>
+
+    <h3>9.3 이론적 근거의 부족</h3>
+    <p>
+      "왜 attention만으로 충분한가?", "왜 6층인가?", "왜 8 헤드인가?" 같은 질문에 대한
+      <strong>이론적 정당화가 거의 없고 경험적 ablation에 의존</strong>합니다. 논문 발표 이후 수년에 걸쳐서야
+      <em>attention as kernel smoothing, attention sinks, induction heads</em> 등의 해석이 발전했습니다.
+    </p>
+
+    <div class="critical-box">
+      <div class="ch">⚠️ 주요 비판점</div>
+      <p>
+        1. <strong>"Attention is all you need" 라는 제목의 과장</strong>: 실제로는 FFN, residual, layer norm, positional encoding이 모두 본질적이며 attention만으로는 동작하지 않습니다.<br>
+        2. <strong>긴 문맥 처리의 약점</strong>: $O(n^2)$ 복잡도 때문에 문서 단위·게놈 단위 데이터에는 변형이 필수.<br>
+        3. <strong>해석 가능성의 신화</strong>: attention 가중치 시각화가 실제 모델의 "주목 대상"을 정확히 반영하지 않는다는 후속 연구(Jain &amp; Wallace, 2019)도 존재.<br>
+        4. <strong>큰 데이터·큰 계산 의존</strong>: 데이터·전력 비용 면에서 환경적·접근성 문제를 유발 — "scale at all costs" 패러다임의 출발점.
+      </p>
+    </div>
+
+    <h3>9.4 후속 변형 흐름</h3>
+    <table>
+      <tr><th>범주</th><th>대표 모델</th><th>핵심 아이디어</th></tr>
+      <tr><td>효율 attention</td><td>Sparse Transformer, Longformer, BigBird</td><td>희소 패턴으로 $O(n^2)$→$O(n\log n)$ 또는 $O(n)$</td></tr>
+      <tr><td>선형 attention</td><td>Performer, Linformer, Linear Transformer</td><td>커널 트릭/저차원 근사로 $O(n)$ 달성</td></tr>
+      <tr><td>하드웨어 최적화</td><td>FlashAttention (v1/v2/v3)</td><td>GPU 메모리 계층 활용, 정확한 attention을 더 빠르게</td></tr>
+      <tr><td>위치 표현 개선</td><td>Relative PE, RoPE, ALiBi</td><td>상대 위치 정보, 외삽 능력 강화</td></tr>
+      <tr><td>대안 아키텍처</td><td>State Space (Mamba), RWKV, Hyena</td><td>긴 문맥에서 RNN의 효율성과 Transformer의 표현력 결합 시도</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">🎯 종합 평가</div>
+      <p>
+        Transformer는 <strong>"단순한 아이디어 + 강력한 엔지니어링 + 적절한 시점"</strong>의 결합이 어떻게 한 분야를 통째로 재편할 수 있는지를 보여 준
+        교과서적 사례입니다. 이론적 완성도보다는 <strong>"실용성과 확장성"</strong>이 핵심 가치였고, 그 가치가 후속 10년의 모든 발전을 견인했습니다.
+        한계점(긴 문맥, 데이터 비용, 해석 가능성)은 여전히 활발한 연구 주제로 남아 있습니다.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W3 Transformer · 2026-06-08 ~ 2026-06-14 · c:\_proj\study_for_article_of_ai\w3\</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - BERT: Pre-training of Deep Bidirectional Transformers</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  .struct-diagram { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .struct-row { display: flex; gap: 6px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+
+  .tf-diagram { display: flex; justify-content: center; gap: 24px; margin: 20px 0; flex-wrap: wrap; }
+  .tf-stack { background: #faf5ff; border: 2px solid #c4b5fd; border-radius: 12px; padding: 16px; width: 280px; }
+  .tf-stack .stack-title { text-align: center; font-weight: 700; color: #5b21b6; font-size: 1rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px dashed #c4b5fd; }
+  .tf-block { background: white; border: 1px solid #d8b4fe; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.82rem; }
+  .tf-block.attn { background: #ede9fe; border-color: #a78bfa; color: #4c1d95; font-weight: 600; }
+  .tf-block.norm { background: #e0e7ff; border-color: #818cf8; color: #3730a3; }
+  .tf-block.ffn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tf-block.mask { background: #fee2e2; border-color: #fca5a5; color: #991b1b; font-weight: 600; }
+  .tf-stack .repeat-tag { text-align: center; color: #7c3aed; font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
+  .tf-arrow { display: flex; align-items: center; font-size: 1.6rem; color: #7c3aed; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  .mlm-strategy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .mlm-card { border-radius: 10px; padding: 14px; text-align: center; }
+  .mlm-card .pct { font-size: 1.6rem; font-weight: 700; }
+  .mlm-card .label { font-size: 0.82rem; margin-top: 4px; color: #4a5568; }
+  .mlm-1 { background: #ede9fe; border: 1px solid #c4b5fd; } .mlm-1 .pct { color: #5b21b6; }
+  .mlm-2 { background: #dbeafe; border: 1px solid #93c5fd; } .mlm-2 .pct { color: #1e40af; }
+  .mlm-3 { background: #d1fae5; border: 1px solid #6ee7b7; } .mlm-3 .pct { color: #065f46; }
+
+  .emb-stack { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; max-width: 520px; margin-left: auto; margin-right: auto; }
+  .emb-row { display: flex; align-items: center; gap: 8px; }
+  .emb-row .emb-label { width: 130px; font-weight: 700; font-size: 0.85rem; color: #5b21b6; text-align: right; }
+  .emb-row .emb-box { flex: 1; background: #ede9fe; border: 1px solid #c4b5fd; border-radius: 6px; padding: 8px 10px; font-size: 0.82rem; text-align: center; color: #4c1d95; }
+  .emb-plus { text-align: center; font-size: 1.1rem; font-weight: 700; color: #7c3aed; margin: 2px 0; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</div>
+  <div>
+    <span class="badge">Devlin et al. (2018)</span>
+    <span class="badge">NAACL 2019</span>
+    <span class="badge">Google AI Language</span>
+    <span class="badge">인용 100,000+</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요·메타</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">모델 구조</a>
+  <a href="#methodology">방법론 상세</a>
+  <a href="#experiments">실험 설정</a>
+  <a href="#results">결과</a>
+  <a href="#strength">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. 개요·메타 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"</strong>은
+      2018년 10월 arXiv에 공개되어 2019년 NAACL Best Long Paper를 수상한 논문으로,
+      <strong>Transformer 인코더 스택만</strong>을 사용해 대규모 비지도 사전학습(pre-training)을 수행하고
+      각 다운스트림 태스크에 미세조정(fine-tuning)하는 패러다임을 확립했습니다.
+      BERT 등장 이후 <strong>자연어 이해(NLU) 분야는 "pre-train + fine-tune"이 사실상 표준</strong>이 됐고,
+      현재까지 인용 10만 회를 넘기며 NLP 역사상 가장 영향력 있는 논문 중 하나로 평가됩니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</td></tr>
+      <tr><td>저자 (4명)</td><td>Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova</td></tr>
+      <tr><td>소속</td><td>Google AI Language</td></tr>
+      <tr><td>발표</td><td>NAACL 2019 (arXiv:1810.04805, 2018-10-11 공개)</td></tr>
+      <tr><td>분야</td><td>자연어 이해(NLU), 사전학습-미세조정, Transformer Encoder</td></tr>
+      <tr><td>인용 수</td><td>약 100,000+ (2026년 기준)</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"양방향 Transformer 인코더 + MLM·NSP 사전학습"</strong> — 단방향 한계를 깨고 모든 NLU 벤치마크 SOTA 갱신</td></tr>
+    </table>
+
+    <h3>🎯 네 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">🔁</div>
+        <h4>진정한 양방향 사전학습</h4>
+        <p>MLM으로 좌우 문맥을 동시에 활용</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">🧩</div>
+        <h4>단일 모델, 다중 태스크</h4>
+        <p>출력 헤드만 바꿔 11개 NLU 태스크 fine-tuning</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">🏆</div>
+        <h4>11개 SOTA 동시 갱신</h4>
+        <p>GLUE, SQuAD v1.1/v2.0, SWAG 등 일제히 갱신</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">🌐</div>
+        <h4>패러다임 확립</h4>
+        <p>"pre-train + fine-tune"을 NLP 표준으로</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔬 2. 연구 배경</h2>
+
+    <h3>2.1 사전학습 언어 모델의 두 갈래</h3>
+    <p>
+      BERT 이전, 언어 표현을 사전학습해 다운스트림에 전이하는 방식은 크게 두 가지였습니다.
+    </p>
+    <ul style="padding-left:24px; font-size:0.92rem; margin-bottom:12px;">
+      <li><strong>특징 기반(feature-based) 접근:</strong> <em>ELMo</em>(Peters et al., 2018)가 대표. 좌→우 LSTM과 우→좌 LSTM을 <strong>각각 따로</strong> 학습한 뒤 두 표현을 단순 연결(concatenate)해 다운스트림 모델의 입력 특징으로 사용. "얕은(shallow) 양방향"이며 두 방향이 직접 상호작용하지 않습니다.</li>
+      <li><strong>미세조정(fine-tuning) 접근:</strong> <em>GPT-1</em>(Radford et al., 2018)이 대표. Transformer 디코더로 좌→우 자기회귀 LM을 학습 후 전체 모델을 fine-tune. 그러나 단방향 self-attention(미래 마스킹)을 사용하므로 문장 수준 태스크에서 우측 문맥을 보지 못합니다.</li>
+    </ul>
+
+    <h3>2.2 단방향성의 본질적 한계</h3>
+    <p>
+      두 접근 모두 표준적인 좌→우(또는 우→좌) LM 목적식을 사용합니다.
+      이는 자기회귀 생성에는 자연스럽지만, <strong>토큰 수준 태스크</strong>(예: SQuAD 같은 질의응답)에는 치명적입니다.
+      어떤 단어의 의미는 좌우 문맥 모두에 의존하는데, 단방향 모델은 한쪽 절반밖에 보지 못하기 때문입니다.
+    </p>
+    <div class="insight-box">
+      <div class="ih">💡 핵심 통찰</div>
+      <p>
+        "왜 양방향 표현을 직접 학습하지 못했는가?" — 표준 LM에서는 양방향을 허용하면
+        <strong>각 단어가 결국 자기 자신을 간접적으로 보게 되어(see itself)</strong> 학습이 무의미해지기 때문입니다.
+        이 논문의 핵심 발상은 <em>"일부 토큰을 가린 뒤 그것을 맞추도록 학습"</em>(MLM)함으로써 이 문제를 우회한 것입니다.
+      </p>
+    </div>
+
+    <h3>2.3 ELMo · GPT-1 · BERT 비교</h3>
+    <table>
+      <tr><th>모델</th><th>구조</th><th>방향성</th><th>전이 방식</th><th>한계</th></tr>
+      <tr><td>ELMo (2018)</td><td>biLSTM 2층</td><td>얕은 양방향 (concat)</td><td>feature-based</td><td>좌·우 LSTM이 직접 상호작용 X</td></tr>
+      <tr><td>GPT-1 (2018)</td><td>Transformer 디코더 12층</td><td>단방향 (좌→우)</td><td>fine-tuning</td><td>우측 문맥 미사용</td></tr>
+      <tr><td><strong>BERT (2018)</strong></td><td><strong>Transformer 인코더 12/24층</strong></td><td class="best"><strong>깊은 양방향</strong></td><td><strong>fine-tuning</strong></td><td>(논문 발표 시점) MASK 토큰 mismatch</td></tr>
+    </table>
+  </div>
+
+  <!-- 3. 모델 구조 -->
+  <div class="section" id="structure">
+    <h2>🏗️ 3. 모델 구조</h2>
+    <p>
+      BERT는 Vaswani et al. (2017)의 <strong>Transformer 인코더 블록만</strong>을 그대로 가져와 깊게 쌓은 구조입니다.
+      디코더, masked self-attention, encoder-decoder attention은 모두 사용하지 않습니다.
+      "동일한 모델 구조"로 사전학습과 미세조정을 모두 수행한다는 점이 큰 특징입니다.
+    </p>
+
+    <div class="tf-diagram">
+      <!-- BERT-Base -->
+      <div class="tf-stack">
+        <div class="stack-title">📦 BERT-Base (L=12)</div>
+        <div class="tf-block">Input Embeddings (Token + Segment + Position)</div>
+        <div class="tf-block attn">Multi-Head Self-Attention (H=12 heads)</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block ffn">Position-wise FFN ($d_{ff}=3072$)</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="repeat-tag">⟲ L = 12층 반복 · 110M 파라미터</div>
+      </div>
+
+      <!-- BERT-Large -->
+      <div class="tf-stack">
+        <div class="stack-title">📦 BERT-Large (L=24)</div>
+        <div class="tf-block">Input Embeddings (Token + Segment + Position)</div>
+        <div class="tf-block attn">Multi-Head Self-Attention (H=16 heads)</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block ffn">Position-wise FFN ($d_{ff}=4096$)</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="repeat-tag">⟲ L = 24층 반복 · 340M 파라미터</div>
+      </div>
+    </div>
+
+    <h3>3.1 두 변형 모델 비교</h3>
+    <table>
+      <tr><th>모델</th><th>층수 $L$</th><th>은닉 $H$</th><th>헤드 수 $A$</th><th>FFN 차원</th><th>파라미터</th><th>비교 대상</th></tr>
+      <tr><td><strong>BERT-Base</strong></td><td>12</td><td>768</td><td>12</td><td>3072</td><td>110M</td><td>GPT-1과 동일 크기</td></tr>
+      <tr><td><strong>BERT-Large</strong></td><td>24</td><td>1024</td><td>16</td><td>4096</td><td>340M</td><td>당시 최대급</td></tr>
+    </table>
+
+    <h3>3.2 입력 표현 — 세 임베딩의 합</h3>
+    <p>
+      BERT의 입력은 단일 문장이든 문장 쌍이든 하나의 토큰 시퀀스로 표현됩니다.
+      각 토큰의 최종 입력 벡터는 <strong>세 가지 임베딩의 합</strong>입니다.
+    </p>
+    <div class="emb-stack">
+      <div class="emb-row"><div class="emb-label">Token</div><div class="emb-box">[CLS] my dog is cute [SEP] he likes play ##ing [SEP]</div></div>
+      <div class="emb-plus">+</div>
+      <div class="emb-row"><div class="emb-label">Segment</div><div class="emb-box">E_A E_A E_A E_A E_A E_A E_B E_B E_B E_B E_B</div></div>
+      <div class="emb-plus">+</div>
+      <div class="emb-row"><div class="emb-label">Position</div><div class="emb-box">E_0 E_1 E_2 E_3 E_4 E_5 E_6 E_7 E_8 E_9 E_10</div></div>
+      <div class="emb-plus">=</div>
+      <div class="emb-row"><div class="emb-label">Input</div><div class="emb-box" style="background:#7c3aed;color:white;border-color:#7c3aed;">최종 입력 표현</div></div>
+    </div>
+    <ul style="padding-left:24px; font-size:0.9rem; margin-top:10px;">
+      <li><strong>Token Embedding</strong>: WordPiece(30,522 어휘)로 분절된 서브워드 단위. <code>##ing</code>처럼 <code>##</code>가 붙으면 단어 내부 조각입니다.</li>
+      <li><strong>Segment Embedding</strong>: 첫 번째 문장은 $E_A$, 두 번째 문장은 $E_B$. NSP·QA 등 문장 쌍 태스크에 필수.</li>
+      <li><strong>Position Embedding</strong>: 학습되는(learned) 위치 임베딩 사용 (Transformer 원논문의 sinusoidal과 다른 선택).</li>
+      <li><strong>특수 토큰</strong>: <code>[CLS]</code>는 항상 시퀀스 맨 앞에 위치하며, 최종 은닉 상태가 <strong>분류 태스크의 집계 표현</strong>으로 사용. <code>[SEP]</code>은 문장 분리.</li>
+    </ul>
+  </div>
+
+  <!-- 4. 방법론 -->
+  <div class="section" id="methodology">
+    <h2>🧮 4. 방법론 상세</h2>
+
+    <h3>4.1 사전학습 과제 1 — Masked Language Model (MLM)</h3>
+    <p>
+      양방향 표현을 학습하기 위해 BERT는 입력 토큰의 <strong>15%를 무작위로 선택</strong>해 "가리고",
+      그 자리에 무엇이 들어가야 하는지를 모델에게 맞추게 합니다. 빈칸 채우기(Cloze task)와 같은 발상입니다.
+    </p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 MLM 손실</div>
+      <div class="formula-content">
+        $$\mathcal{L}_{\text{MLM}} = -\sum_{i \in \mathcal{M}} \log P(x_i \mid \tilde{x}_{\setminus \mathcal{M}})$$
+      </div>
+      <div class="formula-note">
+        $\mathcal{M}$: 마스킹 대상 위치 집합(전체 토큰의 15%), $\tilde{x}_{\setminus \mathcal{M}}$: 마스킹이 적용된 입력 시퀀스.
+        모델은 마스킹된 위치의 최종 은닉 상태에 softmax 분류기를 얹어 <strong>WordPiece 어휘 전체에 대한 확률 분포</strong>를 예측합니다.
+      </div>
+    </div>
+
+    <h4>📦 80/10/10 마스킹 전략 (논문의 핵심 디테일)</h4>
+    <p>
+      선택된 15% 토큰을 단순히 모두 <code>[MASK]</code>로 바꾸면, 사전학습 때는 <code>[MASK]</code>가 등장하지만
+      fine-tuning 때는 절대 나타나지 않는 <strong>사전학습/fine-tuning mismatch</strong>가 생깁니다.
+      BERT는 이 mismatch를 줄이기 위해 다음과 같은 전략을 사용합니다.
+    </p>
+    <div class="mlm-strategy">
+      <div class="mlm-card mlm-1">
+        <div class="pct">80%</div>
+        <div class="label"><code>[MASK]</code> 토큰으로 치환<br><small>my dog is <b>[MASK]</b></small></div>
+      </div>
+      <div class="mlm-card mlm-2">
+        <div class="pct">10%</div>
+        <div class="label">무작위 다른 토큰으로 치환<br><small>my dog is <b>apple</b></small></div>
+      </div>
+      <div class="mlm-card mlm-3">
+        <div class="pct">10%</div>
+        <div class="label">원래 토큰 그대로 유지<br><small>my dog is <b>cute</b></small></div>
+      </div>
+    </div>
+    <div class="insight-box">
+      <div class="ih">💡 80/10/10 전략의 의도</div>
+      <p>
+        모델은 어떤 위치가 마스킹됐는지 미리 알 수 없으므로, <strong>모든 위치에 대해 "원래 토큰이 무엇이었을까"를 항상 추론</strong>해야 합니다.
+        무작위 치환(10%)이 잡음을 주입해 모델이 <strong>특정 입력 토큰에 과의존하지 않도록</strong> 만들고,
+        원본 유지(10%)는 실제 단어의 강한 표현 또한 유지하도록 균형을 잡습니다.
+      </p>
+    </div>
+
+    <h3>4.2 사전학습 과제 2 — Next Sentence Prediction (NSP)</h3>
+    <p>
+      QA·NLI 같은 <strong>문장 간 관계</strong>를 다루는 태스크를 위해, BERT는 두 문장 $A, B$의 쌍을 입력받아
+      $B$가 실제로 $A$의 다음 문장인지(<code>IsNext</code>) 아니면 코퍼스에서 무작위로 뽑힌 문장인지(<code>NotNext</code>)를
+      이진 분류합니다. 양/음 샘플 비율은 50:50입니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 NSP 손실</div>
+      <div class="formula-content">
+        $$\mathcal{L}_{\text{NSP}} = -\log P(y \mid \mathbf{h}_{\text{[CLS]}}), \quad y \in \{\text{IsNext},\, \text{NotNext}\}$$
+      </div>
+      <div class="formula-note">
+        <code>[CLS]</code>의 최종 은닉 상태 $\mathbf{h}_{\text{[CLS]}}$에 단순 2-way softmax 분류기를 얹어 학습.
+        최종 사전학습 손실은 두 과제의 합: $\mathcal{L} = \mathcal{L}_{\text{MLM}} + \mathcal{L}_{\text{NSP}}$.
+
+    </div>
+
+    <h3>4.3 Fine-tuning — 단일 출력 헤드 교체</h3>
+    <p>
+      사전학습된 BERT 위에 <strong>태스크별 소량의 출력 층 한 개만 추가</strong>해 모든 다운스트림 태스크에 동일한 절차로 적용합니다.
+      모든 파라미터를 함께 미세조정하지만, 학습 시간은 대개 단일 GPU/TPU에서 수 시간 이내입니다.
+    </p>
+    <table>
+      <tr><th>태스크 유형</th><th>입력</th><th>출력 헤드</th><th>예시</th></tr>
+      <tr><td>문장 분류</td><td>단일 문장</td><td><code>[CLS]</code> → softmax</td><td>SST-2, CoLA</td></tr>
+      <tr><td>문장 쌍 분류</td><td>두 문장 (A, B)</td><td><code>[CLS]</code> → softmax</td><td>MNLI, QQP, MRPC</td></tr>
+      <tr><td>질의응답 (QA)</td><td>질문 + 문단</td><td>각 토큰 → start/end 확률</td><td>SQuAD v1.1 / v2.0</td></tr>
+      <tr><td>토큰 분류 (NER)</td><td>단일 문장</td><td>각 토큰 → softmax</td><td>CoNLL-2003 NER</td></tr>
+    </table>
+
+    <h3>4.4 활성함수와 사소한 디테일</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li>FFN 활성함수로 ReLU 대신 <strong>GELU</strong>($x\cdot \Phi(x)$) 사용 — 부드러운 비선형성</li>
+      <li>위치 임베딩은 sinusoidal 대신 <strong>learned positional embedding</strong> 사용, 최대 길이 512</li>
+      <li>Pre-LayerNorm이 아니라 <strong>Post-LayerNorm</strong> 구조 (원논문 Transformer와 동일)</li>
+      <li><strong>WordPiece</strong> 토크나이저, 어휘 30,522</li>
+    </ul>
+  </div>
+
+  <!-- 5. 실험 설정 -->
+  <div class="section" id="experiments">
+    <h2>🧪 5. 실험 설정</h2>
+
+    <h3>5.1 사전학습 데이터</h3>
+    <table>
+      <tr><th>코퍼스</th><th>토큰 수</th><th>비고</th></tr>
+      <tr><td>BooksCorpus</td><td>약 800M 단어</td><td>장편 소설 → 긴 연속 문맥</td></tr>
+      <tr><td>English Wikipedia</td><td>약 2,500M 단어</td><td>리스트·표·헤더 제외, 본문만 추출</td></tr>
+      <tr><td><strong>합계</strong></td><td><strong>약 3.3B 단어</strong></td><td>문서 단위 셔플 X — 문서 내 연속 문장 추출 필요(NSP용)</td></tr>
+    </table>
+
+    <h3>5.2 사전학습 하이퍼파라미터</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>배치 크기</strong>: 256 sequences × 512 tokens = 128,000 tokens/batch</li>
+      <li><strong>총 스텝</strong>: 1,000,000 steps (약 40 epochs · 3.3B 단어)</li>
+      <li><strong>옵티마이저</strong>: Adam ($\beta_1=0.9, \beta_2=0.999$), L2 weight decay 0.01</li>
+      <li><strong>학습률</strong>: 1e-4, 처음 10,000 step warmup → linear decay</li>
+      <li><strong>Dropout</strong>: 모든 층에 0.1, 활성함수 GELU</li>
+      <li><strong>하드웨어</strong>: BERT-Base는 Cloud TPU(Pod) 4개(16칩), Large는 16개(64칩) — 각각 약 4일 학습</li>
+    </ul>
+
+    <h3>5.3 Fine-tuning 하이퍼파라미터</h3>
+    <p>대부분의 태스크에서 동일한 범위에서 grid search:</p>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>배치 크기</strong>: 16 또는 32</li>
+      <li><strong>학습률 (Adam)</strong>: 5e-5, 3e-5, 2e-5 중 택일</li>
+      <li><strong>Epoch 수</strong>: 2 ~ 4</li>
+      <li><strong>특징</strong>: 사전학습 대비 매우 짧고 가벼움 — task 추가 비용이 작음</li>
+    </ul>
+
+    <h3>5.4 평가 벤치마크</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>GLUE</strong>: 9개 자연어 이해 태스크(MNLI, QQP, QNLI, SST-2, CoLA, STS-B, MRPC, RTE, WNLI)</li>
+      <li><strong>SQuAD v1.1</strong>: 추출형 QA (답이 항상 문단 내 존재)</li>
+      <li><strong>SQuAD v2.0</strong>: v1.1 + "답 없음" 가능성 추가</li>
+      <li><strong>SWAG</strong>: 113k 문장 쌍 상식 추론 (네 가지 후보 중 자연스러운 다음 문장 선택)</li>
+    </ul>
+  </div>
+
+  <!-- 6. 결과 -->
+  <div class="section" id="results">
+    <h2>📈 6. 실험 결과</h2>
+
+    <h3>6.1 GLUE 벤치마크 (8 태스크 평균)</h3>
+    <table>
+      <tr><th>모델</th><th>MNLI-(m/mm)</th><th>QQP</th><th>QNLI</th><th>SST-2</th><th>CoLA</th><th>STS-B</th><th>MRPC</th><th>RTE</th><th><strong>평균</strong></th></tr>
+      <tr><td>Pre-OpenAI SOTA</td><td>80.6/80.1</td><td>66.1</td><td>82.3</td><td>93.2</td><td>35.0</td><td>81.0</td><td>86.0</td><td>61.7</td><td>74.0</td></tr>
+      <tr><td>BiLSTM+ELMo+Attn</td><td>76.4/76.1</td><td>64.8</td><td>79.8</td><td>90.4</td><td>36.0</td><td>73.3</td><td>84.9</td><td>56.8</td><td>71.0</td></tr>
+      <tr><td>OpenAI GPT-1</td><td>82.1/81.4</td><td>70.3</td><td>87.4</td><td>91.3</td><td>45.4</td><td>80.0</td><td>82.3</td><td>56.0</td><td>75.1</td></tr>
+      <tr><td>BERT-Base</td><td>84.6/83.4</td><td>71.2</td><td>90.5</td><td>93.5</td><td>52.1</td><td>85.8</td><td>88.9</td><td>66.4</td><td>79.6</td></tr>
+      <tr><td><strong>BERT-Large</strong></td><td class="best">86.7/85.9</td><td class="best">72.1</td><td class="best">92.7</td><td class="best">94.9</td><td class="best">60.5</td><td class="best">86.5</td><td class="best">89.3</td><td class="best">70.1</td><td class="best">80.5</td></tr>
+    </table>
+    <p style="font-size:0.85rem;color:#6b7280;">
+      GPT-1 대비 평균 <strong>+5.4점</strong>(75.1 → 80.5), 특히 데이터가 적은 RTE에서 +14.1점, CoLA에서 +15.1점 향상.
+      <strong>작은 태스크일수록 사전학습의 효과가 큽니다</strong>.
+    </p>
+
+    <h3>6.2 SQuAD v1.1 / v2.0 — 질의응답</h3>
+    <table>
+      <tr><th>모델</th><th colspan="2">SQuAD v1.1 (Dev)</th><th colspan="2">SQuAD v2.0 (Test)</th></tr>
+      <tr><th></th><th>EM</th><th>F1</th><th>EM</th><th>F1</th></tr>
+      <tr><td>Human Performance</td><td>82.3</td><td>91.2</td><td>86.3</td><td>89.0</td></tr>
+      <tr><td>이전 SOTA (앙상블)</td><td>86.0</td><td>91.7</td><td>74.9</td><td>78.0</td></tr>
+      <tr><td>BERT-Base (단일)</td><td>80.8</td><td>88.5</td><td>—</td><td>—</td></tr>
+      <tr><td>BERT-Large (단일)</td><td>84.1</td><td>90.9</td><td>78.7</td><td>81.9</td></tr>
+      <tr><td><strong>BERT-Large (TriviaQA 추가)</strong></td><td class="best">85.1</td><td class="best">91.8</td><td class="best">80.0</td><td class="best">83.1</td></tr>
+      <tr><td><strong>BERT-Large 앙상블</strong></td><td class="best">87.4</td><td class="best">93.2</td><td>—</td><td>—</td></tr>
+    </table>
+    <p style="font-size:0.85rem;color:#6b7280;">
+      SQuAD v1.1에서 F1 <strong>93.2</strong>로 인간 성능(91.2)을 처음으로 추월. v2.0에서도 이전 SOTA를 F1 +5점 가량 갱신.
+    </p>
+
+    <h3>6.3 SWAG — 상식적 추론</h3>
+    <table>
+      <tr><th>모델</th><th>Dev Acc</th><th>Test Acc</th></tr>
+      <tr><td>ESIM + GloVe</td><td>51.9</td><td>52.7</td></tr>
+      <tr><td>ESIM + ELMo</td><td>59.1</td><td>59.2</td></tr>
+      <tr><td>OpenAI GPT-1</td><td>—</td><td>78.0</td></tr>
+      <tr><td>BERT-Base</td><td>81.6</td><td>—</td></tr>
+      <tr><td><strong>BERT-Large</strong></td><td class="best">86.6</td><td class="best">86.3</td></tr>
+      <tr><td>Human (전문가)</td><td>—</td><td>85.0</td></tr>
+    </table>
+    <p style="font-size:0.85rem;color:#6b7280;">상식 추론에서도 인간 성능을 추월 (86.3 vs 85.0).</p>
+
+    <h3>6.4 Ablation — 양방향성과 NSP의 효과</h3>
+    <table>
+      <tr><th>변형</th><th>MNLI-m</th><th>QNLI</th><th>MRPC</th><th>SST-2</th><th>SQuAD F1</th></tr>
+      <tr><td>BERT-Base (MLM + NSP)</td><td class="best">84.4</td><td class="best">88.4</td><td class="best">86.7</td><td class="best">92.7</td><td class="best">88.5</td></tr>
+      <tr><td>No NSP (MLM만)</td><td>83.9</td><td>84.9</td><td>86.5</td><td>92.6</td><td>87.9</td></tr>
+      <tr><td>LTR &amp; No NSP (단방향 LM)</td><td class="worst">82.1</td><td class="worst">84.3</td><td class="worst">75.7</td><td>92.1</td><td class="worst">77.8</td></tr>
+      <tr><td>LTR + BiLSTM 추가</td><td>82.1</td><td>84.9</td><td>75.8</td><td>91.6</td><td>84.9</td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">🏆 결과 요약</div>
+      <p>
+        <strong>1) 양방향성의 효과가 압도적</strong>: 단방향(LTR)으로 가면 SQuAD F1이 88.5 → 77.8로 10점 이상 폭락.
+        <strong>2) NSP는 문장 쌍 태스크(QNLI)에 도움</strong>: 88.4 → 84.9로 약 3.5점 차이.
+        <strong>3) 모델 크기가 클수록 일관되게 성능 증가</strong> — small task에서도 마찬가지로, 충분히 미세조정하면 큰 모델이 더 좋다는 점을 보였습니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- 7. 강점·한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li><strong>깊은 양방향 문맥</strong>: MLM을 통해 양쪽 문맥을 단일 표현으로 통합</li>
+          <li><strong>패러다임 통일</strong>: 출력 헤드 한 개만 바꿔 11개 NLU 태스크 모두 처리</li>
+          <li><strong>fine-tuning 효율</strong>: 사전학습된 모델을 단일 GPU에서 수 시간 내 적응</li>
+          <li><strong>강력한 전이</strong>: 데이터가 적은 태스크일수록 성능 향상 폭이 큼</li>
+          <li><strong>구조의 단순성</strong>: Transformer 인코더 + 두 가지 사전학습 과제만으로 SOTA</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>⚠️ 한계</h4>
+        <ul>
+          <li><strong>[MASK] mismatch</strong>: 사전학습에만 등장 → fine-tuning과의 분포 차이(80/10/10으로도 완전 해결 X)</li>
+          <li><strong>토큰 독립 가정</strong>: 같은 시퀀스에서 마스킹된 토큰들이 서로 독립이라 가정 — 결합 분포 학습 불가</li>
+          <li><strong>15% 마스킹의 비효율</strong>: 한 번에 15%만 학습 신호로 쓰여 ELMo·GPT 대비 학습 속도 느림</li>
+          <li><strong>$O(n^2)$ 메모리</strong>: 최대 길이 512로 제한, 긴 문서 처리 불가</li>
+          <li><strong>생성 불가</strong>: 양방향이라 자기회귀 생성 부적합 (요약·번역·대화에 직접 활용 어려움)</li>
+          <li><strong>막대한 사전학습 비용</strong>: BERT-Large 기준 TPU 64칩 × 4일</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 후속 연구가 채운 빈틈</div>
+      <p>
+        <strong>RoBERTa</strong>(2019)는 NSP 제거 + 더 큰 배치/데이터/스텝으로 BERT를 크게 능가,
+        <strong>ALBERT</strong>(2019)는 임베딩 분해·층 공유로 파라미터 효율 개선,
+        <strong>DistilBERT</strong>(2019)는 지식 증류로 60% 크기·97% 성능,
+        <strong>ELECTRA</strong>(2020)는 "교체된 토큰 탐지(RTD)"로 모든 토큰에서 학습 신호를 얻어 효율을 비약적으로 끌어올렸습니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 영향력 타임라인</h2>
+    <p>BERT가 등장한 2018년 10월 이후의 흐름은 곧 현대 NLU의 역사 그 자체입니다.</p>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2018</div>
+        <div class="content">
+          <h5>BERT 공개 (본 논문)</h5>
+          <p>arXiv 2018-10-11 공개 직후 GLUE·SQuAD·SWAG 11개 SOTA 동시 갱신. 코드와 사전학습 가중치를 즉시 GitHub에 오픈.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2019</div>
+        <div class="content">
+          <h5>RoBERTa · ALBERT · DistilBERT · XLNet</h5>
+          <p>RoBERTa는 NSP 제거 + 동적 마스킹 + 10배 데이터로 BERT 능가. ALBERT는 파라미터 효율, DistilBERT는 경량화, XLNet은 순열 LM으로 양방향성 재해석.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2019</div>
+        <div class="content">
+          <h5>다국어 확장: KoBERT, ChineseBERT, mBERT</h5>
+          <p>SKT의 KoBERT, Google의 mBERT(104개 언어 공유 사전학습) 등 각국 언어 NLU에 BERT 적용 붐.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2020</div>
+        <div class="content">
+          <h5>T5 · ELECTRA · BART</h5>
+          <p>T5는 모든 NLP 문제를 text-to-text로 통일하며 BERT 사전학습 패러다임을 인코더-디코더로 확장.
+          ELECTRA는 RTD로 학습 효율을 4배 개선.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2021</div>
+        <div class="content">
+          <h5>도메인 BERT: BioBERT, SciBERT, FinBERT, LegalBERT, CodeBERT</h5>
+          <p>특정 도메인 코퍼스로 추가 사전학습 → 의료·과학·금융·법률·코드 등 전문 분야에 활발히 응용.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022~2026</div>
+        <div class="content">
+          <h5>생성형 LLM 시대에도 살아남은 BERT</h5>
+          <p>GPT-4·Claude 등 생성형 LLM이 NLP를 주도하는 와중에도, BERT 계열은 <strong>검색 임베딩, 분류, NER, RAG retriever</strong> 등 <em>실시간·저비용 NLU</em> 영역에서 여전히 표준. ColBERT, E5, BGE 등 retrieval 모델의 백본 역할.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 9. 비판적 평가</h2>
+
+    <h3>9.1 재현성 측면</h3>
+    <p>
+      Google이 사전학습된 모델 가중치(<code>BERT-Base/Large, Cased/Uncased</code>)와 TensorFlow 코드를 GitHub(google-research/bert)에 즉시 공개해
+      <strong>fine-tuning 재현성은 매우 높습니다</strong>. HuggingFace <code>transformers</code> 라이브러리 출범도 BERT가 결정적 계기였습니다.
+      그러나 사전학습부터 재현하려면 TPU Pod 16개 × 4일 자원이 필요해 학계 일반 연구자에게는 사실상 불가능합니다.
+      이는 후속 RoBERTa 논문이 <strong>"BERT는 심하게 undertrained"</strong>라는 결론을 늦게 발견하게 만든 한 원인입니다.
+    </p>
+
+    <h3>9.2 NSP 효과에 대한 의문 — RoBERTa의 반례</h3>
+    <p>
+      BERT는 NSP가 QA·NLI에 도움이 된다고 주장했지만, 1년 후 <strong>RoBERTa</strong>(Liu et al., 2019)는
+      "NSP를 제거하고 동일한 segment 안에서 긴 문장만 뽑아도 성능이 오히려 같거나 개선된다"는 결과를 보였습니다.
+      이는 NSP가 너무 쉬워(주제 일치 여부만 학습) 본질적인 문장 관계 추론 신호로는 약했음을 시사합니다.
+      현재는 거의 모든 BERT 후속 모델이 NSP를 제거하거나 SOP(Sentence Order Prediction, ALBERT) 등 다른 목적으로 대체합니다.
+    </p>
+
+    <h3>9.3 평가 지표·벤치마크의 한계</h3>
+    <p>
+      GLUE는 발표 1년도 안 되어 인간 성능을 거의 따라잡혀, 2019년 <strong>SuperGLUE</strong>가 후속 벤치마크로 등장했습니다.
+      BERT가 보여준 점수의 상당 부분이 <strong>벤치마크 데이터의 표면적 단서(spurious cues)</strong>를 학습한 결과라는 비판도 잇따랐고
+      (Niven &amp; Kao 2019, Gururangan et al. 2018), 이로 인해 <strong>적대적 데이터셋(Adversarial NLI, HANS, CheckList)</strong>이 후속으로 개발됐습니다.
+    </p>
+
+    <div class="critical-box">
+      <div class="ch">⚠️ 주요 비판점</div>
+      <p>
+        1. <strong>[MASK] 토큰 노이즈</strong>: 사전학습에만 존재하는 인공적 토큰이 fine-tuning 입력 분포와 불일치 — XLNet은 이를 "순열 LM"으로 우회.<br>
+        2. <strong>학습 신호의 낭비</strong>: 15%만 학습에 쓰여 ELECTRA 대비 비효율적.<br>
+        3. <strong>NSP의 약한 신호</strong>: RoBERTa·ALBERT가 NSP 제거/대체로 더 나은 결과.<br>
+        4. <strong>긴 문서 처리 불가</strong>: 512 토큰 제한 → Longformer·BigBird 등 별도 변형 필요.<br>
+        5. <strong>편향 학습</strong>: Wikipedia·BooksCorpus의 사회적 편향(성별·인종·종교)이 BERT 임베딩에도 그대로 반영됨이 후속 연구로 다수 보고.<br>
+        6. <strong>에너지·환경 비용</strong>: Strubell et al. (2019)는 BERT-Base 학습 1회 ≈ 자동차 수명 5대분 탄소 배출이라 추산.
+      </p>
+    </div>
+
+    <h3>9.4 한국어 NLP에 미친 영향</h3>
+    <p>
+      국내에서는 SKT의 <strong>KoBERT</strong>(2019)를 시작으로 <strong>KorBERT(ETRI), HanBERT(엔씨소프트), KLUE-BERT, KcBERT(댓글), KoELECTRA</strong> 등
+      한국어 특화 BERT가 잇따라 공개됐습니다. 한국어 NLU 벤치마크 <strong>KLUE</strong>(2021)는 BERT 계열을 기본 베이스라인으로 채택했으며,
+      현재까지도 한국어 검색·분류·NER·RAG retriever의 사실상 표준 백본은 BERT 계열입니다(KoSimCSE, KoSBERT, ko-sroberta 등).
+    </p>
+
+    <h3>9.5 후속 변형 정리</h3>
+    <table>
+      <tr><th>범주</th><th>대표 모델</th><th>핵심 아이디어</th></tr>
+      <tr><td>학습 방식 개선</td><td>RoBERTa, ALBERT, SpanBERT</td><td>NSP 제거, 동적 마스킹, span 마스킹, 더 큰 배치/데이터</td></tr>
+      <tr><td>학습 효율</td><td>ELECTRA, DeBERTa</td><td>RTD(교체 탐지), Disentangled Attention</td></tr>
+      <tr><td>경량화</td><td>DistilBERT, TinyBERT, MobileBERT</td><td>지식 증류 + 구조 압축으로 추론 가속</td></tr>
+      <tr><td>긴 문맥</td><td>Longformer, BigBird, ETC</td><td>희소 attention으로 4K~16K 토큰 처리</td></tr>
+      <tr><td>다국어/도메인</td><td>mBERT, XLM-R, BioBERT, CodeBERT, KoBERT</td><td>언어/도메인 특화 코퍼스로 추가 사전학습</td></tr>
+      <tr><td>임베딩/검색</td><td>SBERT, ColBERT, E5, BGE</td><td>대조학습으로 문장 임베딩화 → 의미 검색·RAG</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">🎯 종합 평가</div>
+      <p>
+        BERT는 <strong>"Transformer 인코더 + 양방향 사전학습 + 단순 fine-tuning"</strong>이라는 단순한 조합으로 NLU 분야 전체를 재편한 교과서적 사례입니다.
+        이론적으로 새로운 발견은 적었지만, <strong>대규모 사전학습 + 단일 모델 다중 태스크</strong>라는 패러다임 자체가 가장 큰 기여였습니다.
+        한계점(MASK mismatch, 15% 비효율, NSP의 약한 신호, 긴 문맥, 생성 불가)은 모두 후속 연구의 출발점이 됐고,
+        2026년 현재 생성형 LLM 시대에도 BERT 계열은 <strong>임베딩·검색·실시간 분류</strong> 영역에서 여전히 가장 실용적인 선택지로 남아 있습니다.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W4 BERT · 2026-06-15 ~ 2026-06-21 · c:\_proj\study_for_article_of_ai\w4\</p>
+</footer>
+
+</body>
+</html>

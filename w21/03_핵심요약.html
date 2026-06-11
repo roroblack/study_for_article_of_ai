@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 - TurboQuant: 온라인 벡터 양자화</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #4c1d95 60%, #7c3aed 85%, #a855f7 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #7c3aed; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 16px rgba(168,85,247,0.6); }
+  .hero .eng { font-size: 0.92rem; color: #c4b5fd; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-purple { background: #4c1d95; color: #ddd6fe; }
+  .mb-violet { background: #5b21b6; color: #ede9fe; }
+  .mb-indigo { background: #312e81; color: #c7d2fe; }
+  .mb-green { background: #064e3b; color: #a7f3d0; }
+  .mb-orange { background: #78350f; color: #fde68a; }
+  .mb-blue { background: #1e3a5f; color: #bfdbfe; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-violet { border-top: 4px solid #7c3aed; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #ddd6fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #c4b5fd; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #2d1f5e; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #a855f7; text-shadow: 0 0 10px rgba(168,85,247,0.5); }
+  .stat-item .val-sm { font-size: 1.4rem; font-weight: 800; color: #a855f7; text-shadow: 0 0 10px rgba(168,85,247,0.5); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+  .neon-formula { background: #0d0d1f; border: 1.5px solid #7c3aed; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 14px rgba(124,58,237,0.2), inset 0 0 8px rgba(124,58,237,0.06); position: relative; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #a855f7; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0d7ff; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #2d1f5e; padding-top: 6px; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #a855f7; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4c1d95; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .bad { color: #f87171; }
+  .cmp-table .term { color: #c4b5fd; font-weight: 700; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { width: 110px; font-size: 0.78rem; color: #94a3b8; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; background: #0f172a; border-radius: 4px; height: 22px; overflow: hidden; border: 1px solid #2d1f5e; }
+  .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.72rem; font-weight: 700; color: white; transition: width 0.6s ease; }
+  .bf-purple { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+  .bf-green { background: linear-gradient(90deg, #059669, #10b981); }
+  .bf-orange { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .bf-red { background: linear-gradient(90deg, #dc2626, #ef4444); }
+  .bf-blue { background: linear-gradient(90deg, #1d4ed8, #3b82f6); }
+  .bf-pink { background: linear-gradient(90deg, #be185d, #ec4899); }
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #a855f7; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #2d1f5e; }
+  .flow-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .fi-box { background: #2d1f5e; border: 1px solid #5b21b6; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; color: #ddd6fe; font-weight: 600; }
+  .fi-box.active { background: #5b21b6; color: white; border-color: #7c3aed; }
+  .fi-arrow { color: #7c3aed; font-weight: 700; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .tag { background: #2d1f5e; border: 1px solid #4c1d95; border-radius: 12px; padding: 3px 10px; font-size: 0.75rem; color: #c4b5fd; }
+  .tag.green { background: #064e3b; border-color: #065f46; color: #a7f3d0; }
+  .tag.red { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+  .tag.orange { background: #431407; border-color: #7c2d12; color: #fed7aa; }
+  .tagline { background: linear-gradient(90deg, rgba(168,85,247,0.22), rgba(124,58,237,0.18)); border: 1px solid #7c3aed; border-radius: 10px; padding: 16px 22px; margin-bottom: 16px; font-size: 1rem; color: #f3e8ff; font-weight: 700; line-height: 1.6; text-align: center; box-shadow: 0 0 16px rgba(124,58,237,0.25); }
+  .oneliner { background: linear-gradient(90deg, rgba(124,58,237,0.18), rgba(76,29,149,0.18)); border-left: 4px solid #7c3aed; border-right: 4px solid #a855f7; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0d7ff; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #a855f7; font-weight: 800; }
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #2d1f5e 50%, #1e293b); border: 2px solid #7c3aed; border-radius: 12px; padding: 24px; box-shadow: 0 0 24px rgba(124,58,237,0.25); }
+  .summary-final h2 { font-size: 1.2rem; color: #c4b5fd; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.7); border-radius: 8px; padding: 14px; border: 1px solid #4c1d95; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #a855f7; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0d7ff; line-height: 1.6; }
+  .ascii-box { background: #0d0d1f; border: 1px solid #4c1d95; border-radius: 10px; padding: 16px; margin: 10px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(124,58,237,0.15); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #c4b5fd; line-height: 1.45; white-space: pre; }
+  .kv-bar { margin: 6px 0; }
+  .kv-bar-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>TurboQuant 핵심 요약 치트시트</h1>
+  <div class="eng">TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate</div>
+  <div class="meta-badges">
+    <span class="mb mb-purple">Google Research</span>
+    <span class="mb mb-violet">NYU</span>
+    <span class="mb mb-indigo">Google DeepMind</span>
+    <span class="mb mb-green">arXiv 2025</span>
+    <span class="mb mb-orange">벡터 양자화</span>
+    <span class="mb mb-blue">KV 캐시 압축</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 한 줄 요약 (tagline) -->
+  <div class="tagline">📌 한 줄 요약: 무작위 회전으로 좌표별 베타 분포를 유도하고, 최적 스칼라 양자화(MSE)와 1비트 QJL 잔차 보정(내적 비편향)을 결합하여 정보이론적 하한의 약 2.7배 이내로 압축하는 온라인·가속기 친화적 벡터 양자화 알고리즘.</div>
+
+  <!-- 핵심 한 줄 -->
+  <div class="oneliner">
+    랜덤 회전으로 Beta 분포를 유도하고, <span class="hl">Lloyd-Max 최적 스칼라 양자화 + QJL 잔차 보정</span>을 결합하여<br>
+    <span class="hl">정보이론적 하한의 ~2.7배</span> 이내에서 비편향 벡터 양자화를 달성하는 <span class="hl">온라인·가속기 친화적</span> 알고리즘
+  </div>
+
+  <!-- 핵심 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 성능 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">~2.7x</div>
+        <div class="lbl">정보이론적 하한 대비 최대 왜곡 배율</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">1.45x</div>
+        <div class="lbl">b=1(1비트)에서 실제 달성 배율 (이론 예측: 1.44)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">&gt;5x</div>
+        <div class="lbl">KV 캐시 압축률 (3.5bit, 품질 손실 없음)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val-sm">~0 ms</div>
+        <div class="lbl">온라인 인덱싱 오버헤드 (PQ 대비 사실상 제로)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알고리즘 + 수식 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 수식 카드</div>
+    <div class="grid-2">
+      <div class="card card-purple">
+        <h2>&#128257; MSE 최적 TurboQuant (Stage 1)</h2>
+        <div class="neon-formula">
+          <div class="nf-title">좌표 분포 (Lemma 1)</div>
+          <div class="nf-body">$x_j \sim f_X(x) = \dfrac{\Gamma(d/2)}{\sqrt{\pi}\,\Gamma\!\left(\frac{d-1}{2}\right)}\!\left(1-x^2\right)^{\!\frac{d-3}{2}}$</div>
+          <div class="nf-note">고차원: $f_X \to \mathcal{N}(0, 1/d)$, 좌표 간 근사 독립</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">최적 코드북 최적화 (식 4)</div>
+          <div class="nf-body">$\mathcal{C}(f_X, b) = \min_{\{c_i\}} \sum_{i=1}^{2^b} \int |x-c_i|^2 f_X(x)\,dx$</div>
+          <div class="nf-note">Voronoi 분할 조건 만족 &rarr; Max-Lloyd 알고리즘으로 사전 계산</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">MSE 상한 (Theorem 1)</div>
+          <div class="nf-body">$D_\mathrm{mse}(Q_\mathrm{mse}) \le \dfrac{\sqrt{3\pi}}{2} \cdot \dfrac{1}{4^b}$</div>
+          <div class="nf-note">b=1,2,3,4 시: 0.36, 0.117, 0.030, 0.009 (수치 해법)</div>
+        </div>
+      </div>
+
+      <div class="card card-violet">
+        <h2>&#128200; 내적 최적 TurboQuant (Stage 2)</h2>
+        <div class="neon-formula">
+          <div class="nf-title">QJL 변환 정의 (Definition 1)</div>
+          <div class="nf-body">$Q_\mathrm{qjl}(\mathbf{x}) = \mathrm{sign}(S\mathbf{x})$, $\quad Q^{-1}_\mathrm{qjl}(\mathbf{z}) = \dfrac{\sqrt{\pi/2}}{d}S^\top\mathbf{z}$</div>
+          <div class="nf-note">$S \in \mathbb{R}^{d\times d}$: i.i.d. $\mathcal{N}(0,1)$ — 비편향, 분산 $\le \frac{\pi}{2d}\|\mathbf{y}\|^2$</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">2단계 양자화 맵</div>
+          <div class="nf-body">$Q_\mathrm{prod}(\mathbf{x}) = \bigl[Q_\mathrm{mse}(\mathbf{x}),\; Q_\mathrm{qjl}(\mathbf{r}),\; \|\mathbf{r}\|_2\bigr]$</div>
+          <div class="nf-note">잔차 $\mathbf{r} = \mathbf{x} - Q^{-1}_\mathrm{mse}(Q_\mathrm{mse}(\mathbf{x}))$, 비트폭 $(b-1)+1 = b$</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">내적 왜곡 상한 (Theorem 2)</div>
+          <div class="nf-body">$D_\mathrm{prod} \le \dfrac{\sqrt{3\pi^2}\,\|\mathbf{y}\|_2^2}{2d} \cdot \dfrac{1}{4^b}$, $\quad \mathbb{E}[\langle\mathbf{y},\tilde{\mathbf{x}}\rangle] = \langle\mathbf{y},\mathbf{x}\rangle$</div>
+          <div class="nf-note">비편향 보장 + 분산 상한. b=1,2,3,4: 1.57, 0.56, 0.18, 0.047 ($/d$)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 정보이론적 하한 -->
+  <div class="cheat-section">
+    <div class="section-title">정보이론적 하한 (Shannon Lower Bound)</div>
+    <div class="grid-2">
+      <div class="card card-indigo">
+        <h2>&#128203; Theorem 3: 보편적 하한</h2>
+        <div class="neon-formula">
+          <div class="nf-title">MSE 하한</div>
+          <div class="nf-body">$D_\mathrm{mse}(Q) \ge \dfrac{1}{4^b}$ for any VQ algorithm $Q$</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">내적 하한</div>
+          <div class="nf-body">$D_\mathrm{prod}(Q) \ge \dfrac{\|\mathbf{y}\|_2^2}{d} \cdot \dfrac{1}{4^b}$</div>
+        </div>
+        <p style="font-size:0.83rem;color:#94a3b8;margin-top:10px;">Shannon 하한 + Yao 미니맥스 원리로 도출. TurboQuant는 이 하한과 상수 배율($\le 2.73$) 이내에서 일치합니다.</p>
+      </div>
+
+      <div class="card card-green">
+        <h2>&#128293; MSE 왜곡 성능 바 차트</h2>
+        <div class="bar-row">
+          <div class="bar-label">하한 (b=1)</div>
+          <div class="bar-track"><div class="bar-fill bf-green" style="width:69%">0.250</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">TQ b=1</div>
+          <div class="bar-track"><div class="bar-fill bf-purple" style="width:100%">0.360</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">하한 (b=2)</div>
+          <div class="bar-track"><div class="bar-fill bf-green" style="width:17%">0.063</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">TQ b=2</div>
+          <div class="bar-track"><div class="bar-fill bf-purple" style="width:33%">0.117</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">하한 (b=3)</div>
+          <div class="bar-track"><div class="bar-fill bf-green" style="width:5%">0.016</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">TQ b=3</div>
+          <div class="bar-track"><div class="bar-fill bf-purple" style="width:9%">0.030</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">하한 (b=4)</div>
+          <div class="bar-track"><div class="bar-fill bf-green" style="width:1%">-</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">TQ b=4</div>
+          <div class="bar-track"><div class="bar-fill bf-purple" style="width:3%">0.009</div></div>
+        </div>
+        <p style="font-size:0.74rem;color:#64748b;margin-top:8px;">막대가 길수록 왜곡 큼. TurboQuant(보라)는 항상 하한(초록)에 근접합니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알고리즘 흐름 + 방법 비교 -->
+  <div class="cheat-section">
+    <div class="section-title">알고리즘 처리 흐름</div>
+    <div class="grid-2">
+      <div class="card card-orange">
+        <h2>&#9654; TurboQuant 처리 흐름</h2>
+        <div class="ascii-box">
+<pre>
+입력 벡터 x ∈ R^d (||x||=1)
+        │
+        ▼
+  ┌─────────────────┐
+  │ 1) 랜덤 회전   │  y = Π·x
+  │    Π ∈ R^{d×d} │  각 y_j ~ Beta분포
+  └────────┬────────┘
+           │
+           ▼
+  ┌─────────────────────────────┐
+  │ 2) MSE 최적 스칼라 양자화  │  idx_j = argmin_k |y_j - c_k|
+  │    (b-1 비트, 코드북 조회) │  사전계산 코드북 {c_1,...,c_{2^b}}
+  └────────┬────────────────────┘
+           │
+   ┌───────┴──────────┐
+   │ [MSE 경로]       │ [내적 경로]
+   ▼                  ▼
+출력: idx         잔차 r = x - DeQuant(idx)
+(b비트 재구성)         │
+                       ▼
+                  ┌─────────────┐
+                  │ 3) QJL 1비트 양자화 │
+                  │  qjl = sign(S·r)   │
+                  └───────┬─────────────┘
+                           ▼
+                  출력: (idx, qjl, ||r||)
+                  (비편향 내적 추정)
+</pre>
+        </div>
+      </div>
+
+      <div class="card card-blue">
+        <h2>&#128202; 방법론 비교표</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>방법</th>
+              <th>온라인</th>
+              <th>GPU</th>
+              <th>이론 보장</th>
+              <th>비편향</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="term">TurboQuant</td>
+              <td class="best">O</td>
+              <td class="best">O</td>
+              <td class="best">근사최적</td>
+              <td class="best">O</td>
+            </tr>
+            <tr>
+              <td class="term">PQ (k-means)</td>
+              <td class="bad">X</td>
+              <td>부분</td>
+              <td class="bad">없음</td>
+              <td class="bad">X</td>
+            </tr>
+            <tr>
+              <td class="term">GridPQ</td>
+              <td class="best">O</td>
+              <td class="bad">X</td>
+              <td class="bad">준최적</td>
+              <td class="bad">X</td>
+            </tr>
+            <tr>
+              <td class="term">QJL (1bit)</td>
+              <td class="best">O</td>
+              <td class="best">O</td>
+              <td>1비트만</td>
+              <td class="best">O</td>
+            </tr>
+            <tr>
+              <td class="term">GPTQ/AWQ</td>
+              <td class="bad">X</td>
+              <td>부분</td>
+              <td class="bad">없음</td>
+              <td class="bad">X</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top:14px;">KV 캐시 압축 성능 바</h3>
+        <div class="kv-bar">
+          <div class="kv-bar-label"><span>FP16 기준</span><span>1x</span></div>
+          <div class="bar-track"><div class="bar-fill bf-blue" style="width:100%">1x (기준)</div></div>
+        </div>
+        <div class="kv-bar">
+          <div class="kv-bar-label"><span>3.5 bit (품질 중립)</span><span>&gt;5x</span></div>
+          <div class="bar-track"><div class="bar-fill bf-green" style="width:55%">&gt;5x</div></div>
+        </div>
+        <div class="kv-bar">
+          <div class="kv-bar-label"><span>2.5 bit (미미한 저하)</span><span>&gt;6x</span></div>
+          <div class="bar-track"><div class="bar-fill bf-purple" style="width:40%">&gt;6x</div></div>
+        </div>
+        <p style="font-size:0.74rem;color:#64748b;margin-top:8px;">막대 길이 = 압축률 역수. 압축률 높을수록 메모리 절감.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 핵심 개념 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 개념 용어 정리</div>
+    <div class="grid-3">
+      <div class="card card-purple">
+        <h2>&#127981; 벡터 양자화 목표</h2>
+        <p style="font-size:0.83rem;color:#c4b5fd;margin-bottom:10px;">$Q: \mathbb{R}^d \to \{0,1\}^{b\cdot d}$ 설계, $Q^{-1}$로 재구성</p>
+        <div class="tag-row">
+          <span class="tag">MSE 왜곡 최소화</span>
+          <span class="tag">내적 왜곡 최소화</span>
+          <span class="tag">비편향 추정</span>
+        </div>
+        <p style="font-size:0.8rem;color:#94a3b8;margin-top:10px;">$D_\mathrm{mse} = \mathbb{E}\|\mathbf{x} - Q^{-1}(Q(\mathbf{x}))\|_2^2$<br>$D_\mathrm{prod} = \mathbb{E}|\langle\mathbf{y},\mathbf{x}\rangle - \langle\mathbf{y},\tilde{\mathbf{x}}\rangle|^2$</p>
+      </div>
+
+      <div class="card card-violet">
+        <h2>&#128260; Beta 분포 수렴 성질</h2>
+        <p style="font-size:0.83rem;color:#c4b5fd;margin-bottom:8px;">랜덤 회전 후 각 좌표의 분포</p>
+        <div class="ascii-box">
+<pre>
+d 차원  Beta분포            근사
+d=10  : 뚜렷한 Beta        정규 부정확
+d=100 : Beta ≈ N(0,1/d)   괜찮음
+d=1000: Beta ≈ N(0,1/d)   거의 동일
+</pre>
+        </div>
+        <div class="tag-row">
+          <span class="tag green">고차원에서 정규분포 수렴</span>
+          <span class="tag green">좌표 간 근사 독립</span>
+        </div>
+      </div>
+
+      <div class="card card-pink">
+        <h2>&#128161; 편향 문제와 해결</h2>
+        <p style="font-size:0.83rem;color:#c4b5fd;margin-bottom:8px;">MSE 최적화 시 내적 편향 발생</p>
+        <div class="neon-formula">
+          <div class="nf-title">b=1 MSE 양자화의 편향</div>
+          <div class="nf-body" style="font-size:0.85rem;">$\mathbb{E}[\langle\mathbf{y},\tilde{\mathbf{x}}\rangle] = \tfrac{2}{\pi}\langle\mathbf{y},\mathbf{x}\rangle$</div>
+          <div class="nf-note">$2/\pi \approx 0.637$ 배 곱셈 편향 발생</div>
+        </div>
+        <div class="tag-row">
+          <span class="tag red">MSE 단독: 편향 있음</span>
+          <span class="tag green">+QJL 잔차: 비편향</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 응용 및 실험 결과 -->
+  <div class="cheat-section">
+    <div class="section-title">응용 분야 및 실험 결과 요약</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>&#129504; KV 캐시 양자화</h2>
+        <div class="neon-formula">
+          <div class="nf-title">핵심 결과</div>
+          <div class="nf-body">3.5 bit &rarr; 5x+ 압축, 품질 중립</div>
+        </div>
+        <div class="tag-row">
+          <span class="tag green">NIAH 완벽 검색</span>
+          <span class="tag green">롱 컨텍스트 유지</span>
+          <span class="tag orange">2.5bit: 미미한 저하</span>
+        </div>
+        <p style="font-size:0.8rem;color:#94a3b8;margin-top:10px;">needle-in-a-haystack 태스크에서 5x 이상 압축에도 완벽한 검색 성능 유지.</p>
+      </div>
+
+      <div class="card card-blue">
+        <h2>&#128269; 최근접 이웃 탐색 (NNS)</h2>
+        <div class="neon-formula">
+          <div class="nf-title">핵심 결과</div>
+          <div class="nf-body">PQ 초과 Recall + 인덱싱 시간 ~0</div>
+        </div>
+        <div class="tag-row">
+          <span class="tag green">데이터 의존 PQ 능가</span>
+          <span class="tag green">전처리 없음</span>
+          <span class="tag green">GPU 완전 호환</span>
+        </div>
+        <p style="font-size:0.8rem;color:#94a3b8;margin-top:10px;">데이터 의존 Product Quantization보다 높은 재현율을 보이면서 인덱싱 비용을 사실상 제로로 줄임.</p>
+      </div>
+
+      <div class="card card-orange">
+        <h2>&#9881; 이론적 왜곡 검증</h2>
+        <div class="neon-formula">
+          <div class="nf-title">핵심 결과</div>
+          <div class="nf-body">실험적 왜곡 = 이론 예측에 근접</div>
+        </div>
+        <div class="tag-row">
+          <span class="tag green">다양한 실제 데이터셋</span>
+          <span class="tag green">하한에 근접</span>
+          <span class="tag orange">상수 갭 확인</span>
+        </div>
+        <p style="font-size:0.8rem;color:#94a3b8;margin-top:10px;">여러 실세계 데이터셋에서 이론적 왜곡 바운드와 실제 관측값이 밀접하게 일치함을 실증.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 요약 -->
+  <div class="summary-final">
+    <h2>TurboQuant 3줄 핵심 요약</h2>
+    <div class="three-split">
+      <div class="ts-item">
+        <div class="ts-label">이론</div>
+        <div class="ts-text">Shannon 소스 코딩 이론에서 도출된 정보이론적 하한을 상수 배율(~2.7) 이내에서 달성하는 최초의 실용적 온라인 VQ 알고리즘. Yao 미니맥스 원리로 하한의 타이트함도 증명.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">방법론</div>
+        <div class="ts-text">랜덤 회전으로 Beta 분포 유도 &rarr; Max-Lloyd 최적 스칼라 양자화(MSE) &rarr; QJL 1비트 잔차 양자화(내적 비편향). 두 단계를 결합하여 온라인·가속기 친화적 설계 달성.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">실용성</div>
+        <div class="ts-text">LLM KV 캐시: 3.5 bit에서 5x+ 압축 및 절대적 품질 중립. 최근접 이웃 탐색: PQ보다 높은 재현율에 인덱싱 비용 제로. 데이터 무관, 즉시 배포 가능.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  TurboQuant 핵심 요약 | Zandieh, Daliri, Hadian, Mirrokni (2025) | Google Research &middot; NYU &middot; Google DeepMind
+</footer>
+
+</body>
+</html>

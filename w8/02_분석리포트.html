@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Sparsely-Gated MoE (Shazeer et al., 2017)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #1e1b4b; line-height: 1.85; font-size: 15px; }
+.hero { background: linear-gradient(135deg, #2e1065 0%, #7c3aed 60%, #a855f7 100%); color: white; padding: 60px 40px; text-align: center; }
+.hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+.hero .subtitle { font-size: 1rem; opacity: 0.85; margin-bottom: 16px; }
+.badge { display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+nav { background: #7c3aed; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 12px; overflow-x: auto; }
+nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.82rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+nav a:hover { background: rgba(255,255,255,0.15); }
+.container { max-width: 980px; margin: 0 auto; padding: 40px 20px; }
+.section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(124,58,237,0.08); border-top: 5px solid #7c3aed; }
+.section h2 { font-size: 1.45rem; color: #2e1065; margin-bottom: 18px; }
+.section h3 { font-size: 1.1rem; color: #7c3aed; margin: 22px 0 10px; border-left: 4px solid #7c3aed; padding-left: 12px; }
+.section h4 { font-size: 1rem; color: #2e1065; margin: 14px 0 8px; font-weight: 700; }
+p { margin-bottom: 14px; }
+.formula-box { background: #faf5ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 20px; margin: 18px 0; }
+.formula-box .formula-title { font-weight: 700; color: #6d28d9; font-size: 0.95rem; margin-bottom: 10px; }
+.formula-content { text-align: center; padding: 10px 0; }
+.formula-explain { background: #ede9fe; border-radius: 6px; padding: 12px 14px; margin-top: 12px; font-size: 0.87rem; color: #3b0764; }
+.formula-explain ul { padding-left: 18px; }
+.formula-explain li { margin-bottom: 4px; }
+.key-box { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px 18px; margin: 12px 0; }
+.key-box .key-header { font-weight: 700; color: #6d28d9; font-size: 0.9rem; margin-bottom: 6px; }
+.key-box .key-body { font-size: 0.88rem; color: #1e1b4b; }
+.insight-box { background: #fdf4ff; border-left: 4px solid #a855f7; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 0.9rem; color: #581c87; }
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+.pros { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+.cons { background: #fff1f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+.pros h4 { color: #166534; margin-bottom: 10px; }
+.cons h4 { color: #991b1b; margin-bottom: 10px; }
+.pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+.pros li, .cons li { margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.87rem; }
+th { background: #7c3aed; color: white; padding: 10px 14px; text-align: left; }
+td { padding: 10px 14px; border-bottom: 1px solid #e9d5ff; }
+tr:nth-child(even) td { background: #faf5ff; }
+.compare-winner td { background: #fef3c7 !important; font-weight: 700; }
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #c4b5fd; }
+.tl-item { position: relative; margin-bottom: 24px; }
+.tl-item::before { content: ''; position: absolute; left: -22px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: #7c3aed; border: 2px solid white; box-shadow: 0 0 0 2px #7c3aed; }
+.tl-year { font-weight: 700; color: #7c3aed; font-size: 0.85rem; margin-bottom: 4px; }
+.tl-content { font-size: 0.88rem; color: #1e1b4b; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+.stat-card { background: linear-gradient(135deg, #7c3aed, #a855f7); color: white; border-radius: 10px; padding: 18px; text-align: center; }
+.stat-card .stat-num { font-size: 1.8rem; font-weight: 700; margin-bottom: 4px; }
+.stat-card .stat-label { font-size: 0.8rem; opacity: 0.85; }
+footer { text-align: center; padding: 30px; color: #7c3aed; font-size: 0.82rem; border-top: 1px solid #e9d5ff; margin-top: 20px; }
+@media (max-width: 700px) { .pros-cons, .stat-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>MoE 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer — Shazeer et al., ICLR 2017</div>
+  <div>
+    <span class="badge">심층 분석</span>
+    <span class="badge">기술 세부사항</span>
+    <span class="badge">실험 결과 분석</span>
+    <span class="badge">영향력 타임라인</span>
+    <span class="badge">비판적 평가</span>
+  </div>
+</div>
+<nav>
+  <a href="#overview">개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#tech">기술 분석</a>
+  <a href="#gating-detail">게이팅 상세</a>
+  <a href="#load">부하 균형</a>
+  <a href="#exp">실험 분석</a>
+  <a href="#compare">비교표</a>
+  <a href="#impact">후속 영향</a>
+  <a href="#critique">비판적 평가</a>
+</nav>
+<div class="container">
+
+<div class="section" id="overview">
+  <h2>&#128203; 논문 핵심 개요</h2>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-num">1000x</div>
+      <div class="stat-label">모델 용량 향상 배율</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">137B</div>
+      <div class="stat-label">최대 MoE 파라미터 수</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">40.56</div>
+      <div class="stat-label">WMT En→Fr BLEU (SOTA)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">28.0</div>
+      <div class="stat-label">최고 퍼플렉시티 (기준 34.7)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">6%</div>
+      <div class="stat-label">기준 대비 필요 계산량</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">39%</div>
+      <div class="stat-label">100B 코퍼스 퍼플렉시티 감소</div>
+    </div>
+  </div>
+  <p>이 논문은 2017년 ICLR에서 발표된 Google Brain의 연구로, <strong>조건부 계산(Conditional Computation)</strong>이라는 오래된 이론적 아이디어를 최초로 대규모로 실용화했습니다. 핵심 기여 세 가지:</p>
+  <ol style="padding-left:20px;margin:12px 0;font-size:0.92rem;">
+    <li style="margin-bottom:8px;"><strong>Noisy Top-K Gating</strong>: 희소성과 노이즈를 결합한 학습 가능한 게이팅 메커니즘</li>
+    <li style="margin-bottom:8px;"><strong>배치 문제 해결</strong>: 데이터/모델 병렬성 혼합 + 합성곱 트릭으로 수축하는 배치 문제 해결</li>
+    <li style="margin-bottom:8px;"><strong>부하 균형 손실</strong>: Importance Loss + Load Loss로 전문가 편향 방지</li>
+  </ol>
+</div>
+
+<div class="section" id="background">
+  <h2>&#128269; 연구 배경 및 문제 제기</h2>
+  <h3>기존 연구의 한계와 5가지 장벽</h3>
+  <table>
+    <thead><tr><th>장벽</th><th>문제</th><th>이 논문의 해결책</th></tr></thead>
+    <tbody>
+      <tr><td>GPU 분기 비효율</td><td>GPU는 분기(if-else)보다 행렬 곱에 최적화</td><td>큰 덩어리의 네트워크를 통째로 켜고 끔</td></tr>
+      <tr><td>배치 크기 축소</td><td>조건부 실행 시 전문가당 배치가 1/n으로 줄어듦</td><td>데이터/모델 병렬성 혼합 + 합성곱 트릭</td></tr>
+      <tr><td>네트워크 대역폭</td><td>파라미터 이동 비용이 계산 비용보다 커질 수 있음</td><td>은닉층 크기를 늘려 계산/통신 비율 개선</td></tr>
+      <tr><td>부하 불균형</td><td>게이팅이 소수 전문가에 집중되는 붕괴 현상</td><td>Importance Loss + Load Loss (소프트 제약)</td></tr>
+      <tr><td>작은 데이터셋</td><td>기존 연구는 60만 개 이하 이미지 사용</td><td>10억~1000억 단어 텍스트 코퍼스 사용</td></tr>
+    </tbody>
+  </table>
+  <div class="insight-box">
+    <strong>핵심 인사이트:</strong> 이 논문이 성공한 이유는 단순히 "MoE를 쓰자"가 아니라, 5가지 장벽 각각에 구체적인 엔지니어링 해결책을 제시했기 때문입니다. 기술적 혁신과 시스템 공학이 결합된 사례입니다.
+  </div>
+</div>
+
+<div class="section" id="tech">
+  <h2>&#9881;&#65039; MoE 아키텍처 기술 세부분석</h2>
+  <h3>전체 모델 구조 (언어 모델링)</h3>
+  <div style="background:#faf5ff;border:1px solid #c4b5fd;border-radius:8px;padding:20px;margin:14px 0;font-family:monospace;font-size:0.9rem;line-height:2.2;">
+    입력 임베딩 레이어 (512차원)<br>
+    &nbsp;&nbsp;&darr;<br>
+    LSTM 레이어 1 (512 유닛)<br>
+    &nbsp;&nbsp;&darr; + Residual Connection<br>
+    <strong style="color:#7c3aed;">MoE 레이어 (n개 전문가, Top-K 게이팅)</strong><br>
+    &nbsp;&nbsp;&darr; Sigmoid + Dropout<br>
+    LSTM 레이어 2 (512 유닛)<br>
+    &nbsp;&nbsp;&darr; + Residual Connection<br>
+    Softmax 출력 레이어
+  </div>
+
+  <h3>전문가(Expert) 세부 구조</h3>
+  <div class="key-box">
+    <div class="key-header">언어 모델링용 Expert (약 1M 파라미터)</div>
+    <div class="key-body">입력(512) → Linear(512×1024) → ReLU → Linear(1024×512) → 출력(512)<br>파라미터: 512×1024 + 1024×512 = <strong>1,048,576 ≈ 1M</strong></div>
+  </div>
+  <div class="key-box">
+    <div class="key-header">기계 번역용 Expert (약 2M 파라미터)</div>
+    <div class="key-body">입력(512) → Linear(512×2048) → ReLU → Linear(2048×512) → 출력(512)<br>파라미터: 512×2048 + 2048×512 = <strong>2,097,152 ≈ 2M</strong></div>
+  </div>
+
+  <h3>전문가당 실효 배치 크기 공식</h3>
+  <div class="formula-box">
+    <div class="formula-title">배치 크기 확장 공식</div>
+    <div class="formula-content">$$\text{ExpertBatch} = \frac{k \cdot b \cdot d}{n}$$</div>
+    <div class="formula-explain">
+      <ul>
+        <li>$k$: 예시당 활성화 전문가 수 (실험에서 4)</li>
+        <li>$b$: 장치당 배치 크기 (예: 약 300문장)</li>
+        <li>$d$: 병렬 장치 수 (예: 16 GPU)</li>
+        <li>$n$: 전문가 총 수 (예: 256)</li>
+      </ul>
+      예: $k=4, b=300, d=16, n=256$ &rarr; 전문가당 약 <strong>75문장</strong>의 배치 (순진한 구현 대비 $d=16$배 개선)
+    </div>
+  </div>
+
+  <h3>합성곱 트릭 (Convolutional Trick)</h3>
+  <p>언어 모델에서 동일한 MoE가 각 타임스텝에 독립적으로 적용됩니다. LSTM의 이전 레이어가 완전히 처리된 후, 모든 타임스텝을 <strong>하나의 큰 배치</strong>로 묶어서 MoE에 한꺼번에 투입합니다:</p>
+  <div class="formula-box">
+    <div class="formula-title">합성곱 트릭에 의한 배치 크기</div>
+    <div class="formula-content">$$\text{MoEBatch} = b \times T$$</div>
+    <div class="formula-explain">
+      $b$: 원래 배치 크기, $T$: 언롤된 타임스텝 수 (보통 20~100)<br>
+      결과: MoE 레이어에 투입되는 유효 배치 크기가 $T$배 증가
+    </div>
+  </div>
+</div>
+
+<div class="section" id="gating-detail">
+  <h2>&#128275; Noisy Top-K 게이팅 심층 분석</h2>
+
+  <h3>설계 선택의 이유</h3>
+  <div class="key-box">
+    <div class="key-header">왜 K=1이 아니라 K=4인가?</div>
+    <div class="key-body">K=1(Hard Routing): 가장 효율적이나 학습이 불안정. 선택받지 못한 전문가에 그래디언트가 전달되지 않아 다양성 붕괴 위험.<br>K=4: 4개 전문가의 소프트 가중합 &rarr; 더 안정적인 역전파 가능. 이후 Switch Transformer는 K=1을 안정화하는 방법을 개발.</div>
+  </div>
+  <div class="key-box">
+    <div class="key-header">왜 가우시안 노이즈인가?</div>
+    <div class="key-body">노이즈 없음 &rarr; 게이팅이 항상 동일한 전문가 선택 &rarr; 자기 강화(rich-get-richer) &rarr; 부하 불균형.<br>가우시안 노이즈: (1) 매 스텝 약간 다른 전문가 탐색 가능, (2) $P(x,i)$를 미분 가능하게 만들어 Load Loss 계산 가능.<br>노이즈 크기 $\text{Softplus}((x \cdot W_\text{noise})_i)$가 입력마다 달라지는 <strong>적응적 노이즈</strong>임.</div>
+  </div>
+  <div class="key-box">
+    <div class="key-header">KeepTopK → Softmax 순서의 중요성</div>
+    <div class="key-body">KeepTopK 적용 후 Softmax: 선택된 K개만 정규화되어 가중합이 1이 됨. Softmax 후 TopK를 적용하면 제거된 가중치가 다시 분배되어야 해서 복잡.<br>현재 방식이 깔끔하고 미분 가능한 희소성 구현에 최적.</div>
+  </div>
+
+  <div class="formula-box">
+    <div class="formula-title">Noisy Top-K 게이팅 — 완전한 수식</div>
+    <div class="formula-content">
+      $$H(x)_i = \underbrace{(x \cdot W_g)_i}_{\text{결정론적 스코어}} + \underbrace{\varepsilon \cdot \text{Softplus}((x \cdot W_\text{noise})_i)}_{\text{적응적 노이즈}}, \quad \varepsilon \sim \mathcal{N}(0,1)$$
+      $$G(x) = \text{Softmax}\!\left(\text{KeepTopK}(H(x), k)\right)$$
+    </div>
+    <div class="formula-explain">
+      두 가지 학습 가능한 행렬: $W_g$ (게이팅 방향), $W_\text{noise}$ (노이즈 크기).<br>
+      훈련 초기에 둘 다 0으로 초기화 &rarr; 초기 완전 랜덤 라우팅 &rarr; 균등 부하 &rarr; 안전한 초기화.
+    </div>
+  </div>
+</div>
+
+<div class="section" id="load">
+  <h2>&#9878;&#65039; 부하 균형 메커니즘 심층 분석</h2>
+
+  <h3>두 손실 함수의 역할 구분</h3>
+  <table>
+    <thead><tr><th>손실 함수</th><th>측정 대상</th><th>해결하는 문제</th><th>권장 가중치</th></tr></thead>
+    <tbody>
+      <tr><td>$L_\text{importance}$</td><td>게이트 가중치 합계 균등성</td><td>선택 빈도×가중치 불균형</td><td>$w_\text{importance} = 0.1$</td></tr>
+      <tr><td>$L_\text{load}$</td><td>예시 배정 수 균등성</td><td>메모리/처리량 병목</td><td>$w_\text{load} = 0.1$</td></tr>
+    </tbody>
+  </table>
+
+  <div class="formula-box">
+    <div class="formula-title">Load Loss 핵심 수식</div>
+    <div class="formula-content">
+      $$P(x, i) = \Phi\!\left(\frac{(x \cdot W_g)_i - \text{kth\_excl}(H(x), k, i)}{\text{Softplus}((x \cdot W_\text{noise})_i)}\right)$$
+    </div>
+    <div class="formula-explain">
+      $P(x,i)$: 입력 $x$가 새로운 노이즈 샘플 하에서 전문가 $i$에 라우팅될 확률.<br>
+      $\Phi$: 표준 정규 CDF (미분 가능). 이 확률을 합산하면 미분 가능한 "기대 부하"가 됨.<br>
+      이것이 이산적인 라우팅 횟수를 역전파 가능하게 만드는 핵심 아이디어.
+    </div>
+  </div>
+
+  <h3>부록 A 실험: 손실 조합 효과</h3>
+  <table>
+    <thead><tr><th>$w_\text{imp}$</th><th>$w_\text{load}$</th><th>퍼플렉시티</th><th>CV(Imp)</th><th>CV(Load)</th><th>최대부하/평균</th></tr></thead>
+    <tbody>
+      <tr><td>0.0</td><td>0.0</td><td>39.8</td><td>3.04</td><td>3.01</td><td>17.80</td></tr>
+      <tr><td>0.2</td><td>0.0</td><td>35.6</td><td>0.06</td><td>0.17</td><td>1.47</td></tr>
+      <tr><td>0.0</td><td>0.2</td><td>35.7</td><td>0.22</td><td>0.04</td><td>1.15</td></tr>
+      <tr class="compare-winner"><td>0.1</td><td>0.1</td><td>35.6</td><td>0.06</td><td>0.05</td><td>1.14</td></tr>
+      <tr><td>1.0</td><td>1.0</td><td>35.7</td><td>0.03</td><td>0.02</td><td>1.07</td></tr>
+    </tbody>
+  </table>
+  <div class="insight-box">
+    손실 미적용 시 퍼플렉시티 39.8 (vs 최적 35.6) + 최대 부하 평균의 17.8배. 어느 하나만 써도 품질은 크게 개선. 둘 다 쓰면(0.1, 0.1) 부하도 균형잡힘. 가중치를 너무 크게 해도(1.0) 추가 이득 없음.
+  </div>
+</div>
+
+<div class="section" id="exp">
+  <h2>&#128202; 실험 결과 심층 분석</h2>
+
+  <h3>1B 벤치마크: 동일 계산 예산에서 용량 확장 효과</h3>
+  <table>
+    <thead><tr><th>모델</th><th>전문가 수</th><th>파라미터 (M)</th><th>퍼플렉시티</th><th>기준 대비 개선</th></tr></thead>
+    <tbody>
+      <tr><td>LSTM-2048-512 (기준)</td><td>-</td><td>9.4</td><td>44.7</td><td>-</td></tr>
+      <tr><td>MoE-4</td><td>4</td><td>8.4</td><td>45.0</td><td>-0.7%</td></tr>
+      <tr><td>MoE-32</td><td>32</td><td>37.8</td><td>39.7</td><td>+11.2%</td></tr>
+      <tr><td>MoE-256</td><td>256</td><td>272.9</td><td>35.7</td><td>+20.1%</td></tr>
+      <tr><td>MoE-1024-h</td><td>1024</td><td>1079.0</td><td>34.6</td><td>+22.6%</td></tr>
+      <tr class="compare-winner"><td>MoE-4096-h</td><td>4096</td><td>4303.4</td><td>34.1</td><td>+23.7%</td></tr>
+      <tr><td>2xLSTM-8192 (SOTA)</td><td>-</td><td>151M</td><td>34.7</td><td>+22.4%</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight-box">
+    <strong>수확 체감 패턴:</strong> 전문가 수가 기하급수적으로 증가하는 동안 퍼플렉시티 개선은 선형적으로 느려집니다. 4→32 (8배 증가, 5.0 개선), 32→256 (8배 증가, 4.0 개선), 256→4096 (16배 증가, 1.6 개선). 수확 체감이 뚜렷합니다.
+  </div>
+
+  <h3>높은 용량 모델 비교 (계산-품질 트레이드오프)</h3>
+  <table>
+    <thead><tr><th>모델</th><th>ops/timestep</th><th>파라미터</th><th>퍼플렉시티 (10에폭)</th><th>TFLOPS/GPU</th></tr></thead>
+    <tbody>
+      <tr><td>2xLSTM-8192 (SOTA)</td><td>151M</td><td>151M</td><td>34.7</td><td>1.09</td></tr>
+      <tr><td>낮은 예산 MoE</td><td>8.9M (6%)</td><td>4303M</td><td>34.1</td><td>0.74</td></tr>
+      <tr><td>중간 예산 MoE</td><td>33.8M (22%)</td><td>4313M</td><td>31.3</td><td>1.22</td></tr>
+      <tr class="compare-winner"><td>높은 예산 MoE</td><td>142.7M (95%)</td><td>4371M</td><td>28.0</td><td>1.56</td></tr>
+    </tbody>
+  </table>
+
+  <h3>100B 코퍼스: 규모 확장의 한계</h3>
+  <p>전문가 수 65536(680억 파라미터)까지는 퍼플렉시티가 단조 감소하지만, 131072(1370억 파라미터)에서 역전됩니다. 두 가지 가능한 원인:</p>
+  <ul style="padding-left:20px;font-size:0.9rem;margin:12px 0;">
+    <li style="margin-bottom:6px;"><strong>과도한 희소성:</strong> 99.997% 희소성에서 각 전문가가 너무 적은 학습 신호를 받음</li>
+    <li style="margin-bottom:6px;"><strong>부하 균형 한계:</strong> 100만 개 이상의 전문가에 대해 소프트 제약이 충분하지 않을 수 있음</li>
+  </ul>
+</div>
+
+<div class="section" id="compare">
+  <h2>&#128296; 방법론 비교 분석</h2>
+
+  <h3>WMT'14 En→Fr 기계 번역 성능 비교</h3>
+  <table>
+    <thead><tr><th>모델</th><th>파라미터</th><th>ops/timestep</th><th>BLEU</th><th>퍼플렉시티</th><th>훈련 시간</th></tr></thead>
+    <tbody>
+      <tr><td>PBMT (Durrani et al.)</td><td>-</td><td>-</td><td>37.0</td><td>-</td><td>-</td></tr>
+      <tr><td>DeepAtt+PosUnk</td><td>-</td><td>-</td><td>39.2</td><td>-</td><td>-</td></tr>
+      <tr><td>GNMT (Wu et al.)</td><td>278M</td><td>214M</td><td>39.22</td><td>2.79</td><td>6일/K80×96</td></tr>
+      <tr><td>GNMT+RL</td><td>278M</td><td>214M</td><td>39.92</td><td>2.96</td><td>6일/K80×96</td></tr>
+      <tr class="compare-winner"><td>MoE (longer training)</td><td>8.7B</td><td>85M</td><td>40.56</td><td>2.63</td><td>6일/K40×64</td></tr>
+    </tbody>
+  </table>
+
+  <h3>조건부 계산 접근법 역사적 비교</h3>
+  <table>
+    <thead><tr><th>방법</th><th>연도</th><th>게이팅</th><th>훈련</th><th>최대 전문가 수</th></tr></thead>
+    <tbody>
+      <tr><td>Bengio et al.</td><td>2013</td><td>확률적 이진</td><td>REINFORCE</td><td>소수</td></tr>
+      <tr><td>Eigen et al.</td><td>2013</td><td>소프트</td><td>역전파</td><td>2-3개</td></tr>
+      <tr><td>Bengio et al.</td><td>2015</td><td>불리언</td><td>REINFORCE</td><td>소수</td></tr>
+      <tr class="compare-winner"><td>Shazeer et al. (이 논문)</td><td>2017</td><td>Noisy Top-K</td><td>역전파</td><td>131,072개</td></tr>
+      <tr><td>Switch Transformer</td><td>2021</td><td>Top-1</td><td>역전파+z-loss</td><td>수천 개</td></tr>
+    </tbody>
+  </table>
+
+  <h3>다국어 번역 성능 (MoE vs GNMT)</h3>
+  <table>
+    <thead><tr><th>언어 쌍</th><th>GNMT-단일 (278M)</th><th>GNMT-다국어 (278M)</th><th>MoE-다국어 (8.7B)</th><th>MoE 향상</th></tr></thead>
+    <tbody>
+      <tr><td>한국어→영어</td><td>25.42</td><td>22.87</td><td>28.71</td><td class="compare-winner">+5.84</td></tr>
+      <tr><td>일본어→영어</td><td>23.41</td><td>21.62</td><td>25.91</td><td class="compare-winner">+4.29</td></tr>
+      <tr><td>독일어→영어</td><td>31.77</td><td>31.17</td><td>34.80</td><td class="compare-winner">+3.63</td></tr>
+      <tr><td>프랑스어→영어</td><td>36.47</td><td>34.40</td><td>37.46</td><td class="compare-winner">+3.06</td></tr>
+      <tr><td>영어→한국어</td><td>19.75</td><td>18.41</td><td>16.62</td><td style="color:#991b1b;">-1.79</td></tr>
+    </tbody>
+  </table>
+  <div class="insight-box">영어→한국어 성능 저하: 논문은 희귀 언어 쌍의 훈련 데이터 과다샘플링을 원인으로 제시. MoE가 과적합에 더 취약할 수 있음을 시사.</div>
+</div>
+
+<div class="section" id="impact">
+  <h2>&#127756; 이후 연구에 미친 영향</h2>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-year">2017 — 이 논문</div>
+      <div class="tl-content"><strong>Sparsely-Gated MoE</strong> — MoE를 LSTM에 적용. 최초 대규모 실용화. 137B 파라미터. Noisy Top-K 게이팅 도입.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2020 — GShard (Google)</div>
+      <div class="tl-content">MoE를 Transformer에 적용. 600B 파라미터 다국어 번역. Top-2 게이팅. 이 논문의 아이디어를 Transformer 시대로 이전.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2021 — Switch Transformer (Google)</div>
+      <div class="tl-content">K=1 단일 전문가 라우팅으로 단순화. Router z-loss로 안정화. 1.6T 파라미터. T5보다 최대 7배 빠른 사전학습. 이 논문의 직접 계승.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2022 — GLaM (Google)</div>
+      <div class="tl-content">1.2T 파라미터 MoE 언어모델. GPT-3보다 1/3 계산으로 동등 성능. 에너지 효율 강조.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2022 — ST-MoE (Google)</div>
+      <div class="tl-content">MoE 훈련 안정성 체계적 연구. Router z-loss 도입. 품질 저하 없이 대규모 MoE 안정 훈련 가능.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2024 — Mixtral 8x7B (Mistral AI)</div>
+      <div class="tl-content">오픈소스 MoE. 46.7B 전체 파라미터, 활성화는 12.9B. GPT-3.5 수준. 이 논문의 원리를 현대 오픈소스 LLM에 직접 적용.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">2024 — DeepSeek-MoE / Gemini 1.5</div>
+      <div class="tl-content">대부분의 frontier 모델이 MoE 또는 유사 sparse 구조 채택. Shazeer의 2017년 아이디어가 AI 업계 표준 아키텍처가 됨.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="critique">
+  <h2>&#9878;&#65039; 비판적 평가 (Critical Analysis)</h2>
+
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>강점 (Strengths)</h4>
+      <ul>
+        <li>조건부 계산의 최초 대규모 실용화</li>
+        <li>Noisy Top-K 게이팅: 단순하고 역전파 가능</li>
+        <li>두 종류 부하 균형 손실로 분산 훈련 안정화</li>
+        <li>언어 모델링 + 기계 번역 모두 SOTA 달성</li>
+        <li>계산 효율-품질 트레이드오프 체계적 분석</li>
+        <li>전문가 특화 현상 정성적 검증 (표 9)</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>한계 (Limitations)</h4>
+      <ul>
+        <li>LSTM 기반 — Transformer 시대에 직접 적용 불가</li>
+        <li>최적 K값 결정의 이론적 근거 부족</li>
+        <li>손실 가중치 $w_\text{imp}, w_\text{load}$는 수동 조정 필요</li>
+        <li>131072 전문가에서 성능 저하 원인 불명확</li>
+        <li>추론 시 소규모 배치에서 효율 저하 문제</li>
+        <li>전문가 특화의 정량적 분석 미흡</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>후속 연구가 보완한 사항</h3>
+  <table>
+    <thead><tr><th>이 논문의 한계</th><th>해결 연구</th><th>해결책</th></tr></thead>
+    <tbody>
+      <tr><td>LSTM에만 적용</td><td>GShard, Switch Transformer (2020-21)</td><td>Transformer FFN 레이어를 MoE로 대체</td></tr>
+      <tr><td>K=1 불안정</td><td>Switch Transformer (2021)</td><td>Router z-loss + capacity factor</td></tr>
+      <tr><td>손실 가중치 수동 조정</td><td>ST-MoE (2022)</td><td>Router z-loss: 자동 정규화</td></tr>
+      <tr><td>추론 시 배치 문제</td><td>이 논문 부록 F</td><td>임계값 벡터 T 학습</td></tr>
+      <tr><td>전문가 수 확장 한계</td><td>이 논문 부록 B</td><td>2단계 계층적 MoE</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight-box">
+    <strong>역사적 평가:</strong> Noam Shazeer는 이 논문 외에도 Attention is All You Need (Transformer), PaLM 등 AI 역사에서 가장 중요한 논문들의 저자입니다. 이 MoE 논문은 그의 연구 커리어에서 "효율적 규모 확장"이라는 일관된 주제를 보여주는 대표 작품입니다. 2017년 당시에는 다소 과도한 논문으로 여겨졌지만, 7년 후 AI 업계 표준이 된 기술의 씨앗이 되었습니다.
+  </div>
+</div>
+
+</div><!-- container -->
+<footer>
+  Shazeer et al. (2017) — Sparsely-Gated MoE 심층 분석 리포트 · Google Brain · ICLR 2017<br>
+  기술 분석 · 실험 결과 · 후속 영향 · 비판적 평가
+</footer>
+</body>
+</html>

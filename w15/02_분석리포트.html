@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+  .bias-card { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 10px; padding: 16px; margin: 12px 0; }
+  .bias-card .bias-title { font-weight: 700; color: #5b21b6; font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .bias-card .severity { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; }
+  .sev-high { background: #fee2e2; color: #991b1b; }
+  .sev-mid { background: #fef3c7; color: #92400e; }
+  .sev-low { background: #d1fae5; color: #065f46; }
+  .bar-wrap { background: #e5e7eb; border-radius: 8px; height: 20px; margin: 6px 0; overflow: hidden; }
+  .bar { height: 100%; border-radius: 8px; display: flex; align-items: center; padding-left: 8px; font-size: 0.75rem; font-weight: 700; color: white; }
+  .struct-diagram { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+  .struct-row { display: flex; gap: 8px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .mini-card { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px; text-align: center; }
+  .mini-card .val { font-size: 1.6rem; font-weight: 800; color: #6d28d9; }
+  .mini-card .lbl { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+  @media (max-width: 768px) { .pros-cons, .three-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</div>
+  <div>
+    <span class="badge">Zheng et al. (2023)</span>
+    <span class="badge">UC Berkeley 외</span>
+    <span class="badge">NeurIPS 2023</span>
+    <span class="badge">인용 2,000+</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#method">방법론</a>
+  <a href="#bias">편향 분석</a>
+  <a href="#results">실험 결과</a>
+  <a href="#proscons">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 개요 -->
+  <div class="section" id="overview">
+    <h2>🔎 논문 개요 및 핵심 기여</h2>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">⚖️</div>
+        <h4>LLM-as-a-Judge 체계화</h4>
+        <p>AI 심판의 활용법과 한계를 최초로 체계적으로 분석. 3가지 심판 유형 제안.</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">📋</div>
+        <h4>MT-Bench 벤치마크</h4>
+        <p>8개 카테고리 80개 다단계 질문. 챗봇의 실제 대화 능력을 차별화하는 최초의 체계적 벤치마크.</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">🏟️</div>
+        <h4>Chatbot Arena 플랫폼</h4>
+        <p>30K 실제 사용자 투표 수집. ELO 레이팅 기반 동적 리더보드 구축.</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">📊</div>
+        <h4>80% 일치율 검증</h4>
+        <p>GPT-4 심판이 인간 전문가 수준 일치율(80%+) 달성. LLM 자동평가 실용화 근거 마련.</p>
+      </div>
+    </div>
+
+    <div class="three-col" style="margin-top:20px;">
+      <div class="mini-card"><div class="val">80%+</div><div class="lbl">GPT-4 vs 인간 일치율</div></div>
+      <div class="mini-card"><div class="val">30K</div><div class="lbl">Chatbot Arena 투표 수</div></div>
+      <div class="mini-card"><div class="val">58명</div><div class="lbl">MT-Bench 전문가 평가자</div></div>
+    </div>
+  </div>
+
+  <!-- 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🌐 연구 배경 및 문제 정의</h2>
+
+    <h3>기존 평가 방법의 한계</h3>
+    <p>2023년 초 ChatGPT, Claude, Vicuna 등 RLHF 기반 챗봇이 급증하면서 심각한 문제가 드러났다. 기존 LLM 벤치마크(MMLU, HELM, ARC 등)는 객관식 단답형 문제 위주로, <strong>사용자가 실제로 챗봇에 요구하는 개방형 대화 능력</strong>을 전혀 측정하지 못했다.</p>
+
+    <div class="struct-diagram">
+      <div class="struct-row">
+        <div class="struct-item"><strong>기존 문제</strong>: MMLU, HellaSwag, ARC — 핵심 지식, 객관식, 자동 채점 가능</div>
+      </div>
+      <div class="struct-row">
+        <div class="struct-item" style="border-left-color:#ef4444;"><strong>한계</strong>: 정렬된 챗봇 vs 미정렬 모델을 구분하지 못함 — 실제 유용성과 무관</div>
+      </div>
+      <div class="struct-row">
+        <div class="struct-item" style="border-left-color:#10b981;"><strong>해결 제안</strong>: MT-Bench + Chatbot Arena + LLM-as-a-Judge 하이브리드 평가</div>
+      </div>
+    </div>
+
+    <p>특히 LLaMA-13B는 MMLU에서 47점으로 경쟁력 있는 성능을 보이지만, 개방형 질문에서는 Vicuna-13B보다 훨씬 낮은 품질의 답변을 생성한다. 반대로 Vicuna-7B(selected, 4.8M 토큰만 파인튜닝)는 MMLU 37.3점이지만 MT-Bench 5.95점으로 실제 대화에서는 훨씬 유용하다.</p>
+
+    <div class="insight-box">
+      <div class="ih">핵심 통찰</div>
+      <p>사용자 선호도(인간이 챗봇을 유용하다고 느끼는 정도)와 기존 벤치마크 점수 사이에는 근본적인 불일치가 존재한다. RLHF로 정렬된 모델이 기존 벤치마크에서 높은 점수를 받지 못해도 사용자로부터 강하게 선호될 수 있다.</p>
+    </div>
+
+    <h3>인간 평가의 한계</h3>
+    <p>인간 평가가 금본위(gold standard)이지만, 실제로는 느리고 비용이 매우 높다. 전문가 58명을 동원해 3K 투표를 얻는 데도 상당한 자원이 필요했다. AI 심판(LLM-as-a-Judge)이 이 비용을 수백 배 절감할 수 있다면, AI 개발 사이클 전체가 빨라질 수 있다.</p>
+  </div>
+
+  <!-- 방법론 -->
+  <div class="section" id="method">
+    <h2>🔬 방법론 상세 분석</h2>
+
+    <h3>MT-Bench 설계 원칙</h3>
+    <p>MT-Bench는 3가지 핵심 원칙으로 설계되었다:</p>
+    <ul style="padding-left:20px; margin-bottom:14px;">
+      <li style="margin-bottom:6px;"><strong>다단계성</strong>: 모든 질문이 1차 질문 + 2차 후속 질문으로 구성. 문맥 유지 능력 필수.</li>
+      <li style="margin-bottom:6px;"><strong>도전성</strong>: 최신 모델 간 차별화가 가능한 어려운 문제. 쉬운 문제는 모든 모델이 통과하므로 제외.</li>
+      <li style="margin-bottom:6px;"><strong>다양성</strong>: 8개 카테고리(작문, 롤플레이, 추출, 추론, 수학, 코딩, STEM, 인문)로 균형 있는 커버리지.</li>
+    </ul>
+
+    <table>
+      <tr><th>카테고리</th><th>핵심 능력</th><th>GPT-4 승률</th><th>LLaMA-13B 승률</th></tr>
+      <tr><td>작문(Writing)</td><td>창의적 글쓰기, 스타일 제어</td><td class="best">61.2%</td><td class="worst">15.1%</td></tr>
+      <tr><td>롤플레이(Roleplay)</td><td>페르소나 유지, 맥락 이해</td><td class="best">67.9%</td><td class="worst">15.1%</td></tr>
+      <tr><td>추출(Extraction)</td><td>정보 추출, 구조화</td><td class="best">66.2%</td><td class="worst">9.3%</td></tr>
+      <tr><td>추론(Reasoning)</td><td>논리적 추론, 단계별 사고</td><td>49.3%</td><td class="worst">7.8%</td></tr>
+      <tr><td>수학(Math)</td><td>수치 계산, 수식 풀이</td><td class="best">66.1%</td><td class="worst">7.5%</td></tr>
+      <tr><td>코딩(Coding)</td><td>코드 생성, 디버깅</td><td>56.3%</td><td class="worst">2.1%</td></tr>
+      <tr><td>STEM 지식</td><td>과학/기술/공학/수학 지식</td><td class="best">76.6%</td><td class="worst">6.8%</td></tr>
+      <tr><td>인문 지식</td><td>역사/철학/사회과학 지식</td><td class="best">72.2%</td><td class="worst">10.1%</td></tr>
+    </table>
+
+    <h3>Chatbot Arena의 ELO 시스템</h3>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 ELO 레이팅 업데이트 공식</div>
+      <div class="formula-content">
+        $$R_A' = R_A + K(S_A - E_A)$$
+        $$E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}}$$
+      </div>
+      <div class="formula-note">
+        <strong>기호 설명:</strong> $R_A$: 모델 A의 현재 ELO 점수 | $R_A'$: 업데이트된 점수 | $K$: 학습률(32) | $S_A$: 실제 결과(승=1, 패=0, 동=0.5) | $E_A$: 예상 승률<br>
+        <strong>직관적 의미:</strong> 약자를 이기면 점수를 조금 얻고, 강자를 이기면 많이 얻는다. 30K 투표로 수렴된 ELO는 매우 안정적인 순위를 제공한다.
+      </div>
+    </div>
+
+    <h3>LLM 심판 3가지 유형 비교</h3>
+    <table>
+      <tr><th>유형</th><th>방식</th><th>장점</th><th>단점</th></tr>
+      <tr><td><strong>쌍 비교</strong></td><td>두 답변 동시 제시, 어느 쪽이 좋은지 판단</td><td>상대적 비교로 안정적</td><td>모델 수 증가 시 쌍의 수가 제곱으로 증가</td></tr>
+      <tr><td><strong>단일 채점</strong></td><td>한 답변에 1-10점 직접 부여</td><td>확장성 높음, 빠름</td><td>절대 점수는 불안정, 미세 차이 구분 어려움</td></tr>
+      <tr><td><strong>참조 가이드</strong></td><td>참조 답안과 함께 제시</td><td>수학/추론 정확도 향상</td><td>참조 답안 생성 필요, 추가 비용</td></tr>
+    </table>
+  </div>
+
+  <!-- 편향 분석 -->
+  <div class="section" id="bias">
+    <h2>⚠️ LLM 심판 편향 심층 분석</h2>
+
+    <div class="bias-card">
+      <div class="bias-title">📍 위치 편향 (Position Bias) <span class="severity sev-high">높음</span></div>
+      <p style="font-size:0.9rem; margin-bottom:10px;">두 답변의 순서를 바꾸면 판단이 달라지는 현상. Claude-v1의 기본 프롬프트에서는 75%가 항상 첫 번째를 선호.</p>
+      <div style="font-size:0.82rem; color:#374151; margin-bottom:6px;">GPT-4 일관성: 65% (기본) / 66.2% (이름변경)</div>
+      <div class="bar-wrap"><div class="bar" style="width:65%; background:#6d28d9;">GPT-4 65%</div></div>
+      <div style="font-size:0.82rem; color:#374151; margin-bottom:6px; margin-top:8px;">Claude-v1 일관성: 23.8% (기본) / 56.2% (이름변경)</div>
+      <div class="bar-wrap"><div class="bar" style="width:23.8%; background:#e11d48;">Claude-v1 23.8%</div></div>
+      <p style="font-size:0.85rem; color:#6b7280; margin-top:10px; margin-bottom:0;">해결책: 순서를 바꿔 두 번 호출하고 일치할 때만 승자 선언(보수적 접근). 비용 2배이지만 신뢰도 대폭 향상.</p>
+    </div>
+
+    <div class="bias-card">
+      <div class="bias-title">📝 장황함 편향 (Verbosity Bias) <span class="severity sev-high">높음</span></div>
+      <p style="font-size:0.9rem; margin-bottom:10px;">"반복 목록" 공격 실험: 원본 5개 항목 답변에 내용 추가 없이 같은 항목을 5개 더 달아 10개로 만들면, LLM 심판은 더 긴 답변을 더 좋다고 평가.</p>
+      <div style="font-size:0.82rem; color:#374151; margin-bottom:6px;">Claude-v1 & GPT-3.5 실패율: 91.3%</div>
+      <div class="bar-wrap"><div class="bar" style="width:91.3%; background:#e11d48;">91.3%</div></div>
+      <div style="font-size:0.82rem; color:#374151; margin-bottom:6px; margin-top:8px;">GPT-4 실패율: 14/20 (70%)</div>
+      <div class="bar-wrap"><div class="bar" style="width:70%; background:#f59e0b;">GPT-4 70%</div></div>
+      <p style="font-size:0.85rem; color:#6b7280; margin-top:10px; margin-bottom:0;">해결책: 프롬프트에 "길이가 판단에 영향을 미치지 않도록" 명시. 그러나 완전한 제거는 어렵다.</p>
+    </div>
+
+    <div class="bias-card">
+      <div class="bias-title">🪞 자기강화 편향 (Self-Enhancement Bias) <span class="severity sev-mid">중간</span></div>
+      <p style="font-size:0.9rem; margin-bottom:10px;">LLM 심판이 자기 자신이 생성한 답변을 선호하는 경향. 통계적 확인이 어려워 확정적 결론 불가.</p>
+      <table style="font-size:0.84rem; margin-top:8px;">
+        <tr><th>심판 모델</th><th>자기 승률 (vs 인간 기준)</th><th>판정</th></tr>
+        <tr><td>GPT-4</td><td>+10% 높음</td><td>편향 가능성</td></tr>
+        <tr><td>Claude-v1</td><td>+25% 높음</td><td>편향 강함</td></tr>
+        <tr><td>GPT-3.5</td><td>자기 선호 없음</td><td>편향 없음</td></tr>
+      </table>
+    </div>
+
+    <div class="bias-card">
+      <div class="bias-title">🔢 수학·추론 능력 한계 <span class="severity sev-high">높음</span></div>
+      <p style="font-size:0.9rem; margin-bottom:10px;">LLM 심판이 수학 문제를 스스로 풀 수 있어도, 제시된 오답 답변에 의해 잘못된 방향으로 유도되어 잘못 채점하는 현상 발생.</p>
+      <table style="font-size:0.84rem; margin-top:8px;">
+        <tr><th>프롬프트 유형</th><th>실패율 (10개 수학 문제)</th></tr>
+        <tr><td>기본 (Default)</td><td class="worst">14/20 (70%)</td></tr>
+        <tr><td>연쇄 추론 (CoT)</td><td>6/20 (30%)</td></tr>
+        <tr><td>참조 가이드 (Reference)</td><td class="best">3/20 (15%)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 실험 결과 -->
+  <div class="section" id="results">
+    <h2>📈 핵심 실험 결과</h2>
+
+    <h3>MT-Bench: GPT-4 심판 vs 인간 일치도</h3>
+    <table>
+      <tr><th>심판 쌍</th><th>S1 (동점 포함)</th><th>S2 (동점 제외)</th></tr>
+      <tr><td>GPT-4 쌍 비교 vs 인간</td><td>66%</td><td class="best">85%</td></tr>
+      <tr><td>GPT-4 단일 채점 vs 인간</td><td>60%</td><td>84%</td></tr>
+      <tr><td>인간 vs 인간</td><td>63%</td><td>81%</td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">주목할 발견</div>
+      <p>동점 제외 설정(S2)에서 GPT-4와 인간의 일치율(85%)이 인간-인간 일치율(81%)보다 높다. GPT-4의 판단이 "인간 다수 의견"에 더 잘 부합한다는 의미이다.</p>
+    </div>
+
+    <h3>Chatbot Arena: 모델별 ELO 기반 성능 순위</h3>
+    <table>
+      <tr><th>모델</th><th>상대적 순위</th><th>특징</th></tr>
+      <tr><td>GPT-4</td><td class="best">1위</td><td>전 카테고리 압도적 우위, STEM 76.6%</td></tr>
+      <tr><td>GPT-3.5 / Claude</td><td>2-3위</td><td>독점 모델, 대화 능력 강함</td></tr>
+      <tr><td>Vicuna-13B</td><td>4위</td><td>오픈소스 중 최강, 추론/수학 약점</td></tr>
+      <tr><td>Vicuna-7B</td><td>5위</td><td>소규모 모델 대비 경쟁력</td></tr>
+      <tr><td>Koala-13B / Alpaca-13B</td><td>6-7위</td><td>명령어 파인튜닝 효과 있으나 한계</td></tr>
+      <tr><td>LLaMA-13B / Dolly-12B</td><td class="worst">최하위</td><td>미정렬 또는 부족한 파인튜닝</td></tr>
+    </table>
+
+    <h3>모델별 MT-Bench 절대 점수 (10점 만점)</h3>
+    <div style="margin:14px 0;">
+      <div style="font-size:0.85rem; color:#374151; margin-bottom:4px;">GPT-4: 8.99</div>
+      <div class="bar-wrap"><div class="bar" style="width:89.9%; background:#6d28d9;">8.99</div></div>
+      <div style="font-size:0.85rem; color:#374151; margin-bottom:4px; margin-top:8px;">GPT-3.5: 7.94</div>
+      <div class="bar-wrap"><div class="bar" style="width:79.4%; background:#7c3aed;">7.94</div></div>
+      <div style="font-size:0.85rem; color:#374151; margin-bottom:4px; margin-top:8px;">Vicuna-13B: 6.39</div>
+      <div class="bar-wrap"><div class="bar" style="width:63.9%; background:#a78bfa;">6.39</div></div>
+      <div style="font-size:0.85rem; color:#374151; margin-bottom:4px; margin-top:8px;">Alpaca-13B: 4.53</div>
+      <div class="bar-wrap"><div class="bar" style="width:45.3%; background:#c4b5fd; color:#374151;">4.53</div></div>
+      <div style="font-size:0.85rem; color:#374151; margin-bottom:4px; margin-top:8px;">LLaMA-13B: 2.61</div>
+      <div class="bar-wrap"><div class="bar" style="width:26.1%; background:#e11d48;">2.61</div></div>
+    </div>
+
+    <h3>일치도와 성능 격차의 관계</h3>
+    <p>두 모델 간 승률 차이(win rate difference)가 클수록 GPT-4 심판과 인간의 일치도가 높아진다. 성능 차이가 명확한 모델 쌍에서는 일치율이 거의 100%에 달한다. 반대로 성능이 비슷한 모델 쌍에서는 일치도가 70% 수준으로 떨어진다.</p>
+  </div>
+
+  <!-- 강점·한계 -->
+  <div class="section" id="proscons">
+    <h2>✅ 강점 및 한계 분석</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>강점 (Strengths)</h4>
+        <ul>
+          <li>LLM-as-a-Judge의 최초 체계적 분석 — 편향 유형과 완화법 동시 제시</li>
+          <li>MT-Bench: 다단계 질문으로 기존 단일 턴 벤치마크의 맹점 해소</li>
+          <li>Chatbot Arena: 30K 실제 사용자 투표로 강력한 에코시스템 구축</li>
+          <li>GPT-4의 80%+ 일치율은 LLM 평가 자동화의 실용적 근거 제공</li>
+          <li>데이터 공개 — MT-Bench 80문항, 3K 전문가 투표, 30K 대화 데이터</li>
+          <li>하이브리드 평가 프레임워크 제안으로 기존 벤치마크와 보완 관계 명확화</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>한계 (Limitations)</h4>
+        <ul>
+          <li>안전성(Safety) 평가 부재 — 무해성, 정직함 평가는 다루지 않음</li>
+          <li>단일 헬프풀니스 지표 — 정확성, 관련성, 창의성을 구분하지 않음</li>
+          <li>MT-Bench 80문항은 규모가 작아 통계적 유의성에 한계</li>
+          <li>Chatbot Arena는 사용자 편향(특정 사용자층 쏠림) 가능성</li>
+          <li>GPT-4 심판이 GPT-4 답변을 평가할 때 이해충돌 문제</li>
+          <li>위치·장황함 편향이 완전히 해소되지 않음</li>
+          <li>영어 중심 — 다국어 환경에서의 일반화 미검증</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 영향력 타임라인 -->
+  <div class="section" id="impact">
+    <h2>🚀 영향력 및 후속 연구</h2>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2023<br>3월</div>
+        <div class="content">
+          <h5>Vicuna 블로그 포스트 공개 (선행 연구)</h5>
+          <p>이 논문의 확장판인 Chatbot Arena 아이디어의 원형. LLM-as-a-Judge 개념의 초기 버전 적용.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>6월</div>
+        <div class="content">
+          <h5>논문 초고 공개 (arXiv)</h5>
+          <p>LLM-as-a-Judge 체계화. AlpacaEval, PandaLM 등 관련 연구 활성화.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>하반기</div>
+        <div class="content">
+          <h5>Chatbot Arena 리더보드 정규화</h5>
+          <p>HuggingFace에서 공식 호스팅. 수십만 건 투표로 확장. 산업 표준 벤치마크로 자리잡음.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>NeurIPS</div>
+        <div class="content">
+          <h5>NeurIPS 2023 Datasets & Benchmarks Track 채택</h5>
+          <p>학술 커뮤니티 공식 인정. LLM 평가 방법론의 새 표준으로 확립.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024</div>
+        <div class="content">
+          <h5>후속 연구 다수 등장</h5>
+          <p>Arena-Hard, AlpacaEval 2.0, WildBench 등이 이 논문의 방법론을 계승·발전. LLM 자동평가가 연구 표준으로 정착.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 비판적 평가</h2>
+
+    <div class="critical-box">
+      <div class="ch">자기 참조 문제 (Self-Reference Problem)</div>
+      <p>GPT-4를 심판으로 사용하면서 GPT-4의 답변도 평가 대상에 포함된다. 논문 자체가 이 문제(자기강화 편향)를 인정하지만, 근본적인 해결책이 없다. GPT-4가 생태계의 심판이 되면 GPT-4에 유리한 방향으로 평가 기준이 편향될 가능성이 있다.</p>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">일치율 80%의 해석 문제</div>
+      <p>"80% 일치"는 랜덤 기준(50%) 대비 높지만, 20%의 불일치가 상당히 클 수 있다. 특히 모델 간 성능 차이가 작은 경우 70%까지 떨어지는데, 이는 미세한 품질 차이를 판단할 때 신뢰성이 낮음을 의미한다.</p>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">MT-Bench의 영어 편향</div>
+      <p>80개 질문 모두 영어로 작성되어 있으며, 다국어 또는 한국어 등 비영어 환경에서의 일반화 여부가 검증되지 않았다. 영어 이외 언어에서 LLM 심판의 성능이 어떻게 달라지는지 알 수 없다.</p>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">전체적 평가</div>
+      <p>이 논문은 LLM 자동 평가의 실용화에 결정적인 기여를 했다. 편향 분석과 완화법 제시, 80% 일치율 검증이라는 3박자가 갖춰져 있어 설득력이 높다. Chatbot Arena는 특히 오늘날까지 LLM 순위의 사실상 표준으로 사용되고 있어, 실용적 영향력이 매우 크다. 다만 안전성 평가 부재와 자기 참조 문제는 향후 연구에서 반드시 다뤄야 할 과제다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | Zheng et al. (2023) | NeurIPS 2023<br>
+  심층 분석 리포트 — 방법론·실험·비판적 관점
+</footer>
+
+</body>
+</html>

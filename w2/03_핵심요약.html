@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Bahdanau Attention (2014)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.65; font-size: 13.5px; }
+
+  /* 히어로 */
+  .hero { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 70%, #06b6d4 100%); padding: 36px 24px; text-align: center; border-bottom: 2px solid #06b6d4; box-shadow: 0 0 30px rgba(6,182,212,0.3); }
+  .hero h1 { font-size: 2.0rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.6); }
+  .hero .eng { font-size: 0.88rem; color: #a5f3fc; margin-bottom: 14px; font-style: italic; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+
+  /* 레이아웃 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1240px; margin: 0 auto; padding: 22px 18px; }
+
+  /* 카드 */
+  .card { background: #1e293b; border-radius: 10px; padding: 16px 18px; border: 1px solid #334155; }
+  .card h2 { font-size: 1.0rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+  /* 통계 카드 */
+  .stat-card { background: #1e293b; border-radius: 10px; padding: 16px 12px; text-align: center; border: 1px solid #334155; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.sc-cyan::before { background: linear-gradient(90deg, #06b6d4, #22d3ee); box-shadow: 0 0 12px #06b6d4; }
+  .stat-card.sc-green::before { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 12px #10b981; }
+  .stat-card.sc-purple::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); box-shadow: 0 0 12px #8b5cf6; }
+  .stat-card.sc-orange::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 0 12px #f59e0b; }
+  .stat-card .big-num { font-size: 1.8rem; font-weight: 900; line-height: 1; }
+  .stat-card .lbl { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; line-height: 1.4; }
+
+  /* 한 줄 요약 (네온) */
+  .oneliner { background: linear-gradient(135deg, #082f49, #164e63); border: 2px solid #06b6d4; border-radius: 12px; padding: 18px 22px; text-align: center; margin: 18px 0; box-shadow: 0 0 24px rgba(6,182,212,0.25); }
+  .oneliner .lbl { font-size: 0.72rem; color: #67e8f9; letter-spacing: 3px; font-weight: 700; margin-bottom: 8px; }
+  .oneliner .text { font-size: 1.05rem; color: #ecfeff; font-weight: 600; }
+  .oneliner .text b { color: #22d3ee; text-shadow: 0 0 8px rgba(34,211,238,0.6); }
+
+  /* 수식 카드 (네온 박스) */
+  .formula-card { background: #0f172a; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 14px 16px; box-shadow: 0 0 14px rgba(6,182,212,0.18); transition: all 0.2s; }
+  .formula-card:hover { box-shadow: 0 0 22px rgba(6,182,212,0.4); }
+  .formula-card .fc-label { font-size: 0.7rem; color: #22d3ee; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; }
+  .formula-card .fc-title { font-size: 0.92rem; color: #e2e8f0; font-weight: 700; margin-bottom: 10px; }
+  .formula-card .fc-eq { background: #020617; border-radius: 6px; padding: 12px 8px; text-align: center; font-size: 0.95rem; color: #f8fafc; border: 1px solid #1e293b; }
+  .formula-card .fc-note { font-size: 0.74rem; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
+
+  .neon-box { background: #0f172a; border: 1.5px solid #4338ca; border-radius: 10px; padding: 16px; box-shadow: 0 0 14px rgba(67,56,202,0.25); }
+
+  /* 파이프라인 다이어그램 */
+  .pipeline { background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 18px; margin: 8px 0; overflow-x: auto; }
+  .pipe-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; min-width: max-content; }
+  .pipe-node { background: linear-gradient(135deg, #1e293b, #312e81); border: 1.5px solid #6366f1; border-radius: 8px; padding: 8px 12px; font-size: 0.78rem; font-weight: 700; color: #c7d2fe; text-align: center; min-width: 80px; box-shadow: 0 0 8px rgba(99,102,241,0.3); }
+  .pipe-node.np-cyan { border-color: #06b6d4; background: linear-gradient(135deg, #1e293b, #155e75); color: #a5f3fc; box-shadow: 0 0 10px rgba(6,182,212,0.4); }
+  .pipe-node.np-green { border-color: #10b981; background: linear-gradient(135deg, #1e293b, #065f46); color: #a7f3d0; }
+  .pipe-node.np-orange { border-color: #f59e0b; background: linear-gradient(135deg, #1e293b, #92400e); color: #fde68a; }
+  .pipe-arrow { color: #22d3ee; font-size: 1.3rem; font-weight: 700; text-shadow: 0 0 6px #06b6d4; }
+  .pipe-sub { font-size: 0.68rem; color: #64748b; margin-top: 3px; font-weight: 400; }
+
+  /* 용어표 */
+  .term-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .term-table th { background: #1e293b; color: #67e8f9; padding: 7px 10px; text-align: left; border-bottom: 1.5px solid #06b6d4; font-weight: 700; font-size: 0.72rem; letter-spacing: 1px; }
+  .term-table td { padding: 6px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; vertical-align: top; }
+  .term-table tr:last-child td { border-bottom: none; }
+  .term-table td.term { color: #a5f3fc; font-weight: 700; font-family: 'Consolas', monospace; white-space: nowrap; }
+  .term-table td.ko { color: #c7d2fe; font-weight: 600; white-space: nowrap; }
+
+  /* 성능 바 */
+  .perf { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+  .perf .pl { width: 140px; font-size: 0.76rem; color: #cbd5e1; flex-shrink: 0; font-weight: 600; }
+  .perf .pb { flex: 1; background: #0f172a; border-radius: 3px; height: 18px; border: 1px solid #1e293b; }
+  .perf .pf { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 8px; font-size: 0.7rem; color: white; font-weight: 700; }
+  .perf .pv { width: 50px; text-align: right; font-size: 0.82rem; color: #f8fafc; font-weight: 700; flex-shrink: 0; }
+
+  /* 정렬 매트릭스 */
+  .align-matrix { display: inline-block; background: #020617; border: 1px solid #06b6d4; border-radius: 8px; padding: 12px; box-shadow: 0 0 12px rgba(6,182,212,0.2); }
+  .align-grid { display: grid; grid-template-columns: 90px repeat(7, 28px); gap: 2px; font-size: 0.7rem; }
+  .align-grid .ah { color: #67e8f9; font-weight: 700; text-align: center; font-size: 0.65rem; transform: rotate(-30deg); transform-origin: center; height: 50px; line-height: 50px; }
+  .align-grid .ay { color: #c7d2fe; font-weight: 700; padding-right: 6px; text-align: right; font-size: 0.72rem; line-height: 24px; }
+  .align-grid .cell { width: 24px; height: 24px; border-radius: 2px; background: #0f172a; }
+  .align-grid .c0 { background: #0f172a; }
+  .align-grid .c1 { background: rgba(6,182,212,0.2); }
+  .align-grid .c2 { background: rgba(6,182,212,0.45); }
+  .align-grid .c3 { background: rgba(6,182,212,0.7); }
+  .align-grid .c4 { background: rgba(34,211,238,0.95); box-shadow: 0 0 6px #22d3ee; }
+
+  /* 5초 정리 */
+  .five-sec { background: linear-gradient(135deg, #1e1b4b, #4338ca); border: 2px solid #6366f1; border-radius: 12px; padding: 18px; box-shadow: 0 0 20px rgba(99,102,241,0.3); }
+  .five-sec h2 { font-size: 1.1rem; color: #fff; margin-bottom: 12px; text-align: center; letter-spacing: 1px; }
+  .five-sec .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .five-sec .box { background: rgba(2,6,23,0.5); border-radius: 8px; padding: 12px; border: 1px solid rgba(99,102,241,0.4); }
+  .five-sec .box .q { font-size: 0.78rem; color: #67e8f9; font-weight: 700; margin-bottom: 6px; }
+  .five-sec .box .a { font-size: 0.85rem; color: #ecfeff; line-height: 1.55; }
+
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2.5px; color: #67e8f9; font-weight: 700; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #155e75; }
+  .cheat-section { margin-bottom: 18px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; color: #94a3b8; }
+
+  footer { text-align: center; padding: 18px; color: #475569; font-size: 0.72rem; border-top: 1px solid #1e293b; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .five-sec .row { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. 헤더 -->
+<div class="hero">
+  <h1>⚡ Bahdanau Attention 핵심 치트시트</h1>
+  <div class="eng">Neural Machine Translation by Jointly Learning to Align and Translate</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Bahdanau, Cho, Bengio</span>
+    <span class="mb mb-green">Université de Montréal</span>
+    <span class="mb mb-orange">ICLR 2015 (arXiv 1409.0473)</span>
+    <span class="mb mb-purple">2014</span>
+    <span class="mb mb-cyan">⚡ 핵심 요약</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 통계 카드 4개 -->
+  <div class="cheat-section">
+    <div class="grid-4">
+      <div class="stat-card sc-cyan">
+        <div class="big-num" style="color:#22d3ee;">36K+</div>
+        <div class="lbl">피인용 수<br>(딥러닝 분야 최상위)</div>
+      </div>
+      <div class="stat-card sc-green">
+        <div class="big-num" style="color:#34d399;">26.75</div>
+        <div class="lbl">BLEU 점수<br>RNNsearch-50 (영→불)</div>
+      </div>
+      <div class="stat-card sc-purple">
+        <div class="big-num" style="color:#a78bfa;">2014</div>
+        <div class="lbl">발표 연도<br>"Attention" 용어 탄생</div>
+      </div>
+      <div class="stat-card sc-orange">
+        <div class="big-num" style="color:#fbbf24;">∞</div>
+        <div class="lbl">처리 가능 문장 길이<br>(고정벡터 제약 제거)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 한 줄 요약 -->
+  <div class="oneliner">
+    <div class="lbl">⚡ ONE-LINE SUMMARY</div>
+    <div class="text">기계번역에 <b>attention</b>을 도입해 <b>가변길이 컨텍스트</b>로 <b>긴 문장</b> 성능을 비약적으로 끌어올린 논문</div>
+  </div>
+
+  <!-- 3. 핵심 수식 카드 4개 -->
+  <div class="cheat-section">
+    <div class="section-title">📐 핵심 수식 4종 — Attention의 모든 것</div>
+    <div class="grid-2">
+      <div class="formula-card">
+        <div class="fc-label">① Context Vector</div>
+        <div class="fc-title">출력 위치 $i$에 대한 가변길이 문맥</div>
+        <div class="fc-eq">$$c_i = \sum_{j=1}^{T_x} \alpha_{ij}\, h_j$$</div>
+        <div class="fc-note">$h_j$ = 입력 $j$번째 BiRNN annotation · $\alpha_{ij}$ = attention 가중치 · 가중합으로 "어디를 볼지" 결정</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">② Attention Weight</div>
+        <div class="fc-title">정렬 에너지의 확률 정규화</div>
+        <div class="fc-eq">$$\alpha_{ij} = \frac{\exp(e_{ij})}{\sum_{k=1}^{T_x} \exp(e_{ik})} = \mathrm{softmax}(e_{ij})$$</div>
+        <div class="fc-note">$\sum_j \alpha_{ij}=1$ · 각 출력 단어가 입력 단어들에 부여하는 "주목 비율"</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">③ Alignment Energy</div>
+        <div class="fc-title">디코더 상태 ↔ 인코더 annotation 적합도</div>
+        <div class="fc-eq">$$e_{ij} = v_a^\top \tanh(W_a s_{i-1} + U_a h_j)$$</div>
+        <div class="fc-note">$v_a, W_a, U_a$ = 학습가능 파라미터 · 작은 feed-forward 정렬 모델 — <b>학습으로 정렬을 결정</b> (사전 정렬 불필요)</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">④ Output Probability</div>
+        <div class="fc-title">디코더의 다음 단어 예측</div>
+        <div class="fc-eq">$$p(y_i \mid y_1,\dots,y_{i-1}, \mathbf{x}) = g(y_{i-1}, s_i, c_i)$$</div>
+        <div class="fc-note">$s_i = f(s_{i-1}, y_{i-1}, c_i)$ — 각 시점 $i$마다 <b>다른</b> 문맥 $c_i$ 사용 (기존 seq2seq는 동일 $c$ 사용)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 모델 구조 다이어그램 -->
+  <div class="cheat-section">
+    <div class="section-title">🧬 모델 구조 — 인코더 + Attention + 디코더</div>
+    <div class="pipeline">
+      <div class="pipe-row" style="margin-bottom:14px;">
+        <div class="pipe-node">입력 $x_1$<div class="pipe-sub">word</div></div>
+        <div class="pipe-node">$x_2$</div>
+        <div class="pipe-node">$x_3$</div>
+        <div class="pipe-node">…</div>
+        <div class="pipe-node">$x_{T_x}$</div>
+        <div class="pipe-arrow">↓</div>
+        <div class="pipe-node np-cyan">BiRNN<div class="pipe-sub">forward + backward</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node np-green">annotations<div class="pipe-sub">$h_1, h_2, \dots, h_{T_x}$</div></div>
+      </div>
+
+      <div class="pipe-row" style="margin-bottom:14px;">
+        <div class="pipe-node np-green">$h_j$ 전체</div>
+        <div class="pipe-arrow">+</div>
+        <div class="pipe-node">디코더 상태 $s_{i-1}$</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node np-orange">alignment $e_{ij}$<div class="pipe-sub">$v_a^\top\tanh(W_a s + U_a h)$</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node np-orange">softmax $\alpha_{ij}$<div class="pipe-sub">attention 가중치</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node np-cyan">context $c_i$<div class="pipe-sub">$\sum_j \alpha_{ij} h_j$</div></div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="pipe-node np-cyan">$c_i$</div>
+        <div class="pipe-arrow">+</div>
+        <div class="pipe-node">$s_{i-1}, y_{i-1}$</div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node">디코더 RNN<div class="pipe-sub">$s_i = f(\cdot)$</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node np-green">출력 $y_i$<div class="pipe-sub">$g(y_{i-1}, s_i, c_i)$</div></div>
+      </div>
+    </div>
+    <div style="font-size:0.78rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      💡 <b>핵심 차이:</b> 기존 seq2seq는 입력 전체를 <b>하나의</b> 고정 벡터 $c$로 압축 → 본 논문은 시점마다 <b>다른</b> $c_i$를 동적으로 계산
+    </div>
+  </div>
+
+  <!-- 5. 핵심 용어표 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 9선 — 한 줄 정의</div>
+    <div class="neon-box">
+      <table class="term-table">
+        <tr><th style="width:18%;">원어</th><th style="width:15%;">한글</th><th>한 줄 정의</th></tr>
+        <tr><td class="term">Attention</td><td class="ko">어텐션</td><td>출력 시점마다 입력의 <b>어디에 집중할지</b> 학습으로 결정하는 메커니즘</td></tr>
+        <tr><td class="term">Alignment</td><td class="ko">정렬</td><td>출력 단어 ↔ 입력 단어의 대응 관계 (soft = 확률적 분포)</td></tr>
+        <tr><td class="term">Context Vector $c_i$</td><td class="ko">문맥 벡터</td><td>annotation들의 attention 가중합 — 시점별로 다르게 계산</td></tr>
+        <tr><td class="term">Annotation $h_j$</td><td class="ko">주석</td><td>입력 $j$번째 단어의 BiRNN 은닉상태 (양방향 문맥 포함)</td></tr>
+        <tr><td class="term">BiRNN</td><td class="ko">양방향 RNN</td><td>forward + backward 두 방향 hidden state를 연결해 좌·우 문맥 모두 인코딩</td></tr>
+        <tr><td class="term">Encoder-Decoder</td><td class="ko">인코더-디코더</td><td>가변길이 입력을 인코딩 → 디코더가 가변길이 출력 생성하는 seq2seq 구조</td></tr>
+        <tr><td class="term">Alignment Model</td><td class="ko">정렬 모델</td><td>$e_{ij}$를 계산하는 작은 feed-forward 신경망 — 본체와 함께 학습</td></tr>
+        <tr><td class="term">BLEU</td><td class="ko">BLEU 점수</td><td>n-gram 일치율 기반 기계번역 평가 지표 (높을수록 좋음, 0~100)</td></tr>
+        <tr><td class="term">RNNsearch</td><td class="ko">RNN서치</td><td>본 논문이 제안한 attention 적용 모델명 (vs. 기존 RNNencdec)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 6. 실험 핵심 수치 + 7. 정렬 매트릭스 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 실험 핵심 — BLEU & 정렬 시각화</div>
+    <div class="grid-2">
+      <div class="card" style="border-top:3px solid #10b981;">
+        <h2>📈 BLEU 점수 (영어→프랑스어, WMT'14)</h2>
+        <div class="perf">
+          <div class="pl">RNNsearch-50★</div>
+          <div class="pb"><div class="pf" style="width:89%; background:linear-gradient(90deg,#06b6d4,#22d3ee); box-shadow:0 0 10px #06b6d4;">26.75</div></div>
+          <div class="pv">26.75</div>
+        </div>
+        <div class="perf">
+          <div class="pl">RNNsearch-30</div>
+          <div class="pb"><div class="pf" style="width:87%; background:linear-gradient(90deg,#0ea5e9,#38bdf8);">26.03</div></div>
+          <div class="pv">26.03</div>
+        </div>
+        <div class="perf">
+          <div class="pl">RNNencdec-50</div>
+          <div class="pb"><div class="pf" style="width:59%; background:linear-gradient(90deg,#f59e0b,#fbbf24);">17.82</div></div>
+          <div class="pv">17.82</div>
+        </div>
+        <div class="perf">
+          <div class="pl">RNNencdec-30</div>
+          <div class="pb"><div class="pf" style="width:44%; background:linear-gradient(90deg,#ef4444,#f87171);">13.93</div></div>
+          <div class="pv">13.93</div>
+        </div>
+        <div class="perf">
+          <div class="pl">Moses (SMT)</div>
+          <div class="pb"><div class="pf" style="width:110%; max-width:100%; background:linear-gradient(90deg,#64748b,#94a3b8);">33.30</div></div>
+          <div class="pv">33.30</div>
+        </div>
+        <div class="tags">
+          <span class="tag">★ 본 논문 최고 모델</span>
+          <span class="tag">+8.93 BLEU 향상</span>
+          <span class="tag">긴 문장(50+) 견고</span>
+        </div>
+        <div style="font-size:0.78rem; color:#a7f3d0; margin-top:10px; line-height:1.6; background:#022c22; padding:8px 10px; border-radius:6px; border-left:3px solid #10b981;">
+          ✅ <b>핵심 결과:</b> RNNsearch-50은 문장 길이가 길어져도 성능이 떨어지지 않음 (기존 seq2seq는 30단어 넘어가면 급락)
+        </div>
+      </div>
+
+      <div class="card" style="border-top:3px solid #06b6d4;">
+        <h2>🎯 정렬 매트릭스 ($\alpha_{ij}$ 시각화)</h2>
+        <div style="font-size:0.76rem; color:#94a3b8; margin-bottom:8px;">영어(가로) → 프랑스어(세로). 밝을수록 큰 attention 가중치. 대각선 + 어순 차이 박스에서 비대각 정렬 학습됨.</div>
+        <div style="text-align:center;">
+          <div class="align-matrix">
+            <div class="align-grid">
+              <div></div>
+              <div class="ah">The</div><div class="ah">agreement</div><div class="ah">on</div><div class="ah">the</div><div class="ah">European</div><div class="ah">Area</div><div class="ah">&lt;/s&gt;</div>
+
+              <div class="ay">L'</div>
+              <div class="cell c4"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div>
+
+              <div class="ay">accord</div>
+              <div class="cell c0"></div><div class="cell c4"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div>
+
+              <div class="ay">sur</div>
+              <div class="cell c0"></div><div class="cell c0"></div><div class="cell c4"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div>
+
+              <div class="ay">la</div>
+              <div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c3"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c0"></div>
+
+              <div class="ay">zone</div>
+              <div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c1"></div><div class="cell c4"></div><div class="cell c0"></div>
+
+              <div class="ay">européenne</div>
+              <div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c4"></div><div class="cell c1"></div><div class="cell c0"></div>
+
+              <div class="ay">&lt;/s&gt;</div>
+              <div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c0"></div><div class="cell c4"></div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:0.78rem; color:#67e8f9; margin-top:10px; line-height:1.6; background:#082f49; padding:8px 10px; border-radius:6px; border-left:3px solid #06b6d4;">
+          🔍 <b>European Area → zone européenne</b>: 영어와 어순이 뒤바뀌는 명사구에서도 <b>비대각</b> 정렬을 정확히 학습 (감독 없이!)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 5초 정리 -->
+  <div class="cheat-section">
+    <div class="five-sec">
+      <h2>⏱️ 5초 정리 — Why · Where · Next</h2>
+      <div class="row">
+        <div class="box">
+          <div class="q">💡 왜 중요한가?</div>
+          <div class="a">기존 seq2seq의 <b>고정 벡터 병목</b>을 해결. 문장이 길수록 성능이 무너지던 문제를 attention으로 극복. <b>"Attention"이라는 개념을 처음 도입</b>한 역사적 논문.</div>
+        </div>
+        <div class="box">
+          <div class="q">🎯 어디에 쓰이는가?</div>
+          <div class="a">기계번역, 요약, QA, 이미지 캡셔닝, 음성인식 등 <b>모든 seq2seq</b>로 확산. 이후 <b>Transformer(2017)</b>의 self-attention으로 진화 → GPT/BERT/LLM의 토대.</div>
+        </div>
+        <div class="box">
+          <div class="q">🚀 다음은 무엇인가?</div>
+          <div class="a"><b>Transformer</b>(RNN 제거, attention만 사용) → BERT/GPT → 현대 LLM. 본 논문의 alignment energy 아이디어가 self-attention의 Query·Key·Value로 일반화됨.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  📋 W2 · Bahdanau Attention 핵심 요약 치트시트 · Neural Machine Translation by Jointly Learning to Align and Translate (Bahdanau et al., 2014)
+</footer>
+
+</body>
+</html>

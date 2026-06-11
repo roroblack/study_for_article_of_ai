@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Word2Vec 논문 심층 분석</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  /* 기여 카드 */
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  /* 논문 구조 다이어그램 */
+  .struct-diagram { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .struct-row { display: flex; gap: 6px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+  .struct-item .item-num { font-weight: 700; color: #7c3aed; font-size: 0.82rem; }
+  .struct-item .item-title { font-weight: 700; color: #1f2937; }
+  .struct-item .item-desc { color: #6b7280; font-size: 0.8rem; margin-top: 2px; }
+
+  /* 알고리즘 박스 */
+  .algo-box { background: #1e1b4b; color: #e2e8f0; border-radius: 10px; padding: 20px; margin: 16px 0; font-family: 'Courier New', monospace; font-size: 0.88rem; line-height: 1.7; }
+  .algo-box .algo-title { color: #a78bfa; font-weight: 700; margin-bottom: 12px; font-family: 'Malgun Gothic', sans-serif; }
+  .algo-box .comment { color: #6b7280; }
+  .algo-box .keyword { color: #818cf8; }
+  .algo-box .highlight { color: #34d399; }
+
+  /* 비교 매트릭스 */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+
+  /* 수식 */
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  /* 강점/약점 */
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  /* 영향력 타임라인 */
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.9rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  /* 성능 차트 (CSS 시각화) */
+  .perf-chart { margin: 14px 0; }
+  .perf-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .perf-label { width: 150px; font-size: 0.85rem; color: #374151; flex-shrink: 0; }
+  .perf-bar-bg { flex: 1; background: #ede9fe; border-radius: 4px; height: 22px; }
+  .perf-bar { height: 22px; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.78rem; color: white; font-weight: 700; }
+  .perf-val { width: 45px; text-align: right; font-size: 0.85rem; color: #374151; flex-shrink: 0; font-weight: 700; }
+
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Distributed Representations of Words and Phrases and their Compositionality</div>
+  <div>
+    <span class="badge">분석 리포트</span>
+    <span class="badge">Mikolov et al. (2013)</span>
+    <span class="badge">NeurIPS 2013</span>
+    <span class="badge">심층 방법론 분석</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#glossary">용어집</a>
+  <a href="#overview">개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">논문 구조</a>
+  <a href="#contribution">핵심 기여</a>
+  <a href="#methodology">방법론</a>
+  <a href="#experiments">실험 분석</a>
+  <a href="#strength">강점/한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 0. 핵심 용어 퀵 레퍼런스 -->
+  <div class="section" id="glossary" style="border-top-color:#059669;">
+    <h2>📖 핵심 용어 퀵 레퍼런스 (처음 읽는 분을 위한 안내)</h2>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:14px;">
+      <div style="background:#f5f3ff; border:1px solid #c4b5fd; border-radius:8px; padding:14px;">
+        <strong style="color:#5b21b6;">분산 표현 (Distributed Representation)</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">"왕"이라는 단어를 [0.8, 0.2, 0.9, ...]처럼 수백 개의 숫자 배열로 표현하는 방식. 유사한 의미를 가진 단어들은 숫자 배열도 비슷해집니다.</p>
+      </div>
+      <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:14px;">
+        <strong style="color:#1e40af;">Skip-gram 모델</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">중심 단어(예: "fox")로부터 주변 단어들(예: "quick", "brown", "jumps")을 예측하는 신경망. 이 과정에서 단어의 의미를 자동 학습합니다.</p>
+      </div>
+      <div style="background:#f0fdf4; border:1px solid #a7f3d0; border-radius:8px; padding:14px;">
+        <strong style="color:#065f46;">Negative Sampling (NEG)</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">10만 개 단어를 전부 계산하는 대신, "정답 1개 + 무작위 틀린 단어 k개"만 비교해 학습 속도를 수백 배 높이는 기법.</p>
+      </div>
+      <div style="background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:14px;">
+        <strong style="color:#92400e;">서브샘플링 (Subsampling)</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">"the", "a" 같은 너무 흔한 단어를 일정 확률로 건너뛰어 학습 효율을 높이는 기법. 희귀한 단어를 더 잘 학습하게 됩니다.</p>
+      </div>
+      <div style="background:#fff1f2; border:1px solid #fda4af; border-radius:8px; padding:14px;">
+        <strong style="color:#be123c;">코사인 유사도 (Cosine Similarity)</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">두 단어 벡터 사이의 "각도"로 유사성을 측정. -1(완전 반대) ~ +1(완전 동일). "개"와 "강아지"는 높은 값, "개"와 "자동차"는 낮은 값.</p>
+      </div>
+      <div style="background:#f0f9ff; border:1px solid #7dd3fc; border-radius:8px; padding:14px;">
+        <strong style="color:#0369a1;">허프만 트리 (Huffman Tree)</strong>
+        <p style="font-size:0.83rem; margin-top:6px; color:#374151;">자주 쓰이는 단어에 짧은 이진 코드를, 드문 단어에 긴 코드를 부여하는 이진 트리. 계층적 소프트맥스에서 계산량을 O(W)→O(log W)로 줄이는 데 사용.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 연구 개요 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 연구 개요 (Executive Summary)</h2>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><strong>연구 목적</strong></td><td>고품질 단어·구문 벡터 표현 학습의 효율성과 정확도 동시 향상</td></tr>
+      <tr><td><strong>핵심 방법론</strong></td><td>Skip-gram + Negative Sampling + Subsampling + Phrase Detection</td></tr>
+      <tr><td><strong>평가 방법</strong></td><td>유추 추론 작업(Analogical Reasoning Task)</td></tr>
+      <tr><td><strong>학습 규모</strong></td><td>10억~330억 단어 (Google 뉴스 데이터)</td></tr>
+      <tr><td><strong>최고 성능</strong></td><td>구문 유추 작업 72% 정확도 (1000차원, 330억 단어)</td></tr>
+      <tr><td><strong>학습 속도</strong></td><td>1대 기계, 하루에 1000억 단어 이상 처리 가능</td></tr>
+      <tr><td><strong>오픈소스</strong></td><td>코드 공개 (Word2Vec) - 이후 NLP 표준 도구로 자리잡음</td></tr>
+    </table>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔍 2. 연구 배경 및 동기</h2>
+
+    <h3>2.1 기존 연구의 한계</h3>
+    <p>2013년 이전 자연어 처리(NLP) 분야에서 단어를 표현하는 주요 방식은 <strong>원-핫 인코딩(one-hot encoding)</strong>이었습니다. 이 방식은 어휘 크기만큼의 벡터에서 해당 단어만 1이고 나머지는 0으로 표현합니다.</p>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 원-핫 인코딩의 장점</h4>
+        <ul>
+          <li>구현이 단순하고 직관적</li>
+          <li>모든 단어를 동등하게 처리</li>
+          <li>정확한 단어 식별 가능</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>❌ 원-핫 인코딩의 한계</h4>
+        <ul>
+          <li>단어 간 유사도 계산 불가</li>
+          <li>어휘 크기만큼 엄청난 메모리 필요</li>
+          <li>단어 관계(의미론적, 통사론적) 인코딩 불가</li>
+          <li>행렬 연산 비용이 매우 큼</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>2.2 분산 표현의 등장</h3>
+    <p>Rumelhart et al.(1986)의 역전파 학습 이후, Bengio et al.(2003)이 신경 확률론적 언어 모델을 제안하면서 단어를 저차원 밀집 벡터로 표현하는 분산 표현이 주목받기 시작했습니다. 그러나 학습 비용이 너무 높아 대규모 데이터에 적용하기 어려웠습니다.</p>
+
+    <h3>2.3 Word2Vec(기존 Skip-gram) 모델</h3>
+    <p>Mikolov et al.의 첫 번째 Skip-gram 논문(2013a, "Efficient Estimation of Word Representations in Vector Space")에서 기본 아이디어를 제시했지만, 여전히 <strong>소프트맥스 계산 비용</strong> 문제가 남아 있었습니다. 본 논문은 이 문제를 해결하고 구문(phrase) 표현으로 확장했습니다.</p>
+
+    <div class="insight-box">
+      <div class="ih">🎯 연구의 핵심 질문</div>
+      <p>
+        Q1. 어떻게 하면 대규모 어휘에서의 소프트맥스 계산 비용을 줄일 수 있는가?<br>
+        Q2. 빈번한 단어(the, a, in)의 노이즈를 어떻게 제거할 수 있는가?<br>
+        Q3. 단어 수준을 넘어 구문(phrase) 표현을 어떻게 학습할 수 있는가?<br>
+        Q4. 학습된 벡터들은 어떤 의미론적 구조를 갖는가?
+      </p>
+    </div>
+  </div>
+
+  <!-- 3. 논문 구조 분석 -->
+  <div class="section" id="structure">
+    <h2>🏗️ 3. 논문 구조 분석</h2>
+    <div class="struct-diagram">
+      <div class="struct-row">
+        <div class="struct-item">
+          <div class="item-num">§1</div>
+          <div class="item-title">서론 (Introduction)</div>
+          <div class="item-desc">연구 동기, Skip-gram 모델 소개, 주요 기여 개요 (1페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§2.0</div>
+          <div class="item-title">Skip-gram 모델 기본</div>
+          <div class="item-desc">목적함수(수식1), 소프트맥스(수식2) 정의 (0.5페이지)</div>
+        </div>
+      </div>
+      <div class="struct-row">
+        <div class="struct-item">
+          <div class="item-num">§2.1</div>
+          <div class="item-title">계층적 소프트맥스 (HS)</div>
+          <div class="item-desc">허프만 트리, 이진 분류로 변환 (수식3) (0.7페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§2.2</div>
+          <div class="item-title">네거티브 샘플링 (NEG)</div>
+          <div class="item-desc">NCE 단순화, 노이즈 분포 선택 (수식4) (0.5페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§2.3</div>
+          <div class="item-title">서브샘플링</div>
+          <div class="item-desc">빈번한 단어 제거, 서브샘플링 공식 (수식5) (0.5페이지)</div>
+        </div>
+      </div>
+      <div class="struct-row">
+        <div class="struct-item">
+          <div class="item-num">§3</div>
+          <div class="item-title">실험 결과</div>
+          <div class="item-desc">유추 추론 작업, 방법별 성능 비교 (표1) (0.8페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§4</div>
+          <div class="item-title">구문 학습</div>
+          <div class="item-desc">구문 탐지(수식6), 구문 Skip-gram (표2,3,4) (1.2페이지)</div>
+        </div>
+      </div>
+      <div class="struct-row">
+        <div class="struct-item">
+          <div class="item-num">§5</div>
+          <div class="item-title">덧셈 합성성</div>
+          <div class="item-desc">벡터 덧셈으로 의미 합성 (표5) (0.7페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§6</div>
+          <div class="item-title">기존 모델 비교</div>
+          <div class="item-desc">Collobert, Turian, Mnih 모델과 비교 (표6) (0.5페이지)</div>
+        </div>
+        <div class="struct-item">
+          <div class="item-num">§7</div>
+          <div class="item-title">결론</div>
+          <div class="item-desc">주요 기여 요약, 향후 방향 제시 (0.5페이지)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 핵심 기여 -->
+  <div class="section" id="contribution">
+    <h2>🎯 4. 핵심 기여 (Key Contributions)</h2>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">⚡</div>
+        <h4>네거티브 샘플링 (NEG)</h4>
+        <p>소프트맥스 대체, O(W) → O(k) 복잡도 감소. 빈번한 단어의 표현 품질 향상</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">🔽</div>
+        <h4>서브샘플링</h4>
+        <p>빈번한 단어(the, a) 필터링. 2~10배 속도 향상 + 희귀 단어 학습 개선</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">📝</div>
+        <h4>구문 벡터 표현</h4>
+        <p>단어 → 구문으로 확장. 점수 기반 구문 탐지(수식6)로 수백만 구문 학습</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">➕</div>
+        <h4>덧셈 합성성 발견</h4>
+        <p>벡터 덧셈으로 의미 합성 가능. "러시아+강≈볼가강" 등 언어적 발견</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 방법론 상세 분석 -->
+  <div class="section" id="methodology">
+    <h2>🔬 5. 방법론 상세 분석</h2>
+
+    <h3>5.1 Skip-gram 목적함수 분석</h3>
+    <p>기본 Skip-gram의 소프트맥스 목적함수는 이론적으로 완벽하지만, 계산 복잡도가 어휘 크기 $W$에 선형 비례합니다. $W$가 $10^5 \sim 10^7$에 달하는 현실적 환경에서는 실용적이지 않습니다.</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 소프트맥스 계산 복잡도 문제</div>
+      <div class="formula-content">
+        $$p(w_O | w_I) = \frac{\exp(v'^{\top}_{w_O} v_{w_I})}{\underbrace{\sum_{w=1}^{W} \exp(v'^{\top}_w v_{w_I})}_{\text{어휘 크기 W번 계산 필요}}}$$
+      </div>
+      <div class="formula-note">
+        ⚠️ 문제: W=692,000인 경우, 매 학습 단계마다 692,000번의 내적 계산 필요. GPU 없이는 극도로 비효율적.
+      </div>
+    </div>
+
+    <h3>5.2 계층적 소프트맥스 (HS) vs 네거티브 샘플링 (NEG) 비교</h3>
+    <table>
+      <tr><th>비교 항목</th><th>계층적 소프트맥스 (HS)</th><th>네거티브 샘플링 (NEG)</th></tr>
+      <tr><td>계산 복잡도</td><td>$O(\log_2 W)$ ≈ O(17) for W=100K</td><td>$O(k)$ (k=5~20)</td></tr>
+      <tr><td>이론적 근거</td><td>정확한 확률 분포 근사</td><td>이진 분류로 단순화</td></tr>
+      <tr><td>구현 난이도</td><td>허프만 트리 필요, 복잡</td><td>간단한 수식, 구현 용이</td></tr>
+      <tr><td>빈번한 단어 성능</td><td>낮음 (서브샘플링 없을 시)</td><td>높음</td></tr>
+      <tr><td>서브샘플링 결합 시</td><td>최고 성능 구문 유추</td><td>높은 단어 유추 성능</td></tr>
+      <tr><td class="best">실용적 선택</td><td>구문 벡터, 대규모 데이터</td><td class="best">단어 벡터, 일반 사용</td></tr>
+    </table>
+
+    <h3>5.3 노이즈 분포 선택의 중요성</h3>
+    <p>네거티브 샘플링에서 어떤 "나쁜 단어(noise)"를 뽑을지는 성능에 큰 영향을 미칩니다. 저자들은 여러 분포를 실험하여 단어 빈도의 3/4 제곱이 가장 좋음을 발견했습니다:</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 최적 노이즈 분포</div>
+      <div class="formula-content">
+        $$P_n(w) = \frac{U(w)^{3/4}}{Z}$$
+      </div>
+      <div class="formula-note">
+        $U(w)$: 유니그램 분포 (단어 빈도 비율) | $Z$: 정규화 상수<br>
+        💡 효과: 순수 빈도 분포($\alpha=1$)보다 희귀 단어에 더 많은 기회를 줌. 균등 분포($\alpha=0$)보다 빈도 정보 활용. $\alpha=3/4$은 경험적으로 발견된 최적값으로, 이론적 정당화는 명확하지 않음.
+      </div>
+    </div>
+
+    <h3>5.4 구문 탐지 알고리즘</h3>
+    <div class="algo-box">
+      <div class="algo-title">구문 탐지 의사 코드 (Phrase Detection Algorithm)</div>
+      <span class="keyword">입력:</span> 말뭉치 C, 임계값 threshold δ<br>
+      <span class="keyword">출력:</span> 구문 집합 Phrases<br><br>
+      <span class="comment"># 1단계: 바이그램 빈도 계산</span><br>
+      count_unigram = 각 단어의 등장 횟수 계산<br>
+      count_bigram  = 각 연속 단어 쌍의 등장 횟수 계산<br><br>
+      <span class="comment"># 2단계: 구문 점수 계산</span><br>
+      <span class="keyword">for</span> (wi, wj) in 모든 바이그램:<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;score = (count(wi,wj) - δ) / (count(wi) × count(wj))<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">if</span> score > threshold:<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Phrases.add(wi + "_" + wj) <span class="comment"># 구문으로 등록</span><br><br>
+      <span class="comment"># 3~4단계: 반복 (장구문 탐지용, 임계값 감소)</span><br>
+      <span class="keyword">for</span> pass in [2, 3, 4]:<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;threshold *= 감소계수 <span class="comment"># 더 낮은 임계값 적용</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="highlight">긴 구문도 탐지 가능 (예: "New_York_Times")</span>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">🔍 구문 탐지의 핵심 아이디어</div>
+      <p>점수 공식의 분자는 두 단어가 독립적이라는 가정보다 더 자주 함께 나타나는 정도를 측정합니다. δ는 매우 드문 단어 쌍이 높은 점수를 받는 것을 방지합니다. 2~4회 반복 적용으로 "New York" → "New York Times" 같은 더 긴 구문도 탐지할 수 있습니다.</p>
+    </div>
+  </div>
+
+  <!-- 6. 실험 분석 -->
+  <div class="section" id="experiments">
+    <h2>🧪 6. 실험 설계 및 결과 분석</h2>
+
+    <h3>6.1 평가 방법론: 유추 추론 작업</h3>
+    <p>평가는 "A:B = C:?" 형식의 유추 문제를 사용합니다. 수식으로는:</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 유추 추론 계산</div>
+      <div class="formula-content">
+        $$\hat{x} = \arg\max_{x \in V \setminus \{A,B,C\}} \cos\!\bigl(\vec{x},\; \vec{B} - \vec{A} + \vec{C}\bigr)$$
+      </div>
+      <div class="formula-note">
+        예: A=Germany, B=Berlin, C=France → vec("Berlin") - vec("Germany") + vec("France") ≈ vec("Paris")<br>
+        $\cos$: 코사인 유사도 | V: 어휘 전체 | 입력 단어들(A,B,C)은 검색에서 제외
+      </div>
+    </div>
+
+    <div class="formula-box" style="border-color:#a7f3d0; background:#f0fdf4;">
+      <div class="formula-title" style="color:#065f46;">📐 코사인 유사도 (Cosine Similarity) 정의</div>
+      <div class="formula-content">
+        $$\cos(\vec{a}, \vec{b}) = \frac{\vec{a} \cdot \vec{b}}{\|\vec{a}\| \|\vec{b}\|} = \frac{\sum_{i} a_i b_i}{\sqrt{\sum_i a_i^2}\cdot\sqrt{\sum_i b_i^2}}$$
+      </div>
+      <div class="formula-note" style="background:#d1fae5; color:#064e3b;">
+        <strong>왜 코사인 유사도를 사용하나?</strong><br>
+        • 값 범위: -1(완전 반대) ~ +1(완전 동일). 0에 가까울수록 무관함<br>
+        • 벡터의 <strong>크기(빈도)</strong>가 아닌 <strong>방향(의미)</strong>을 비교 → 빈도가 달라도 의미 유사도 측정 가능<br>
+        • 내적(dot product)만으로도 계산 가능 (정규화된 벡터의 경우)<br>
+        • 예: vec("고양이")와 vec("강아지") → 코사인 유사도 높음. vec("고양이")와 vec("자동차") → 낮음
+      </div>
+    </div>
+
+    <h3>6.2 단어 유추 성능 시각화</h3>
+    <p>300차원 모델, 10억 단어 학습, 서브샘플링(10⁻⁵) 적용 시:</p>
+    <div class="perf-chart">
+      <div class="perf-row">
+        <div class="perf-label">NEG-15 + 서브샘플</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:61%; background:linear-gradient(90deg,#7c3aed,#a78bfa);">61%</div></div>
+        <div class="perf-val">61%</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">NEG-5 + 서브샘플</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:60%; background:linear-gradient(90deg,#5b21b6,#8b5cf6);">60%</div></div>
+        <div class="perf-val">60%</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">NEG-15 (원본)</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:61%; background:linear-gradient(90deg,#3730a3,#6d28d9);">61%</div></div>
+        <div class="perf-val">61%</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">HS + 서브샘플</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:55%; background:linear-gradient(90deg,#0d9488,#14b8a6);">55%</div></div>
+        <div class="perf-val">55%</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">NCE-5 (원본)</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:53%; background:linear-gradient(90deg,#b45309,#d97706);">53%</div></div>
+        <div class="perf-val">53%</div>
+      </div>
+      <div class="perf-row">
+        <div class="perf-label">HS-Huffman (원본)</div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:47%; background:linear-gradient(90deg,#374151,#6b7280);">47%</div></div>
+        <div class="perf-val">47%</div>
+      </div>
+    </div>
+
+    <h3>6.3 구문 유추 최고 성능 조건</h3>
+    <table>
+      <tr><th>조건</th><th>값</th><th>근거</th></tr>
+      <tr><td>모델 유형</td><td>계층적 소프트맥스 + 서브샘플링</td><td>구문 데이터에서 최고 성능</td></tr>
+      <tr><td class="best">벡터 차원수</td><td class="best">1,000차원</td><td>차원↑ → 정확도↑</td></tr>
+      <tr><td class="best">학습 데이터 크기</td><td class="best">330억 단어</td><td>66%(6B) → 72%(33B) 향상</td></tr>
+      <tr><td>컨텍스트 크기</td><td>전체 문장 사용</td><td>c=5 대비 성능 향상</td></tr>
+      <tr><td class="best">최종 정확도</td><td class="best">72%</td><td>구문 유추 작업 기준</td></tr>
+    </table>
+
+    <h3>6.4 기존 모델과의 성능 비교</h3>
+    <table>
+      <tr><th>모델</th><th>학습 시간</th><th>차원</th><th>학습 데이터</th><th>평가</th></tr>
+      <tr><td>Collobert &amp; Weston (2008)</td><td>2개월</td><td>50</td><td>~10억 단어</td><td class="worst">낮음</td></tr>
+      <tr><td>Turian et al. (2010)</td><td>수 주</td><td>200</td><td>~10억 단어</td><td class="worst">낮음</td></tr>
+      <tr><td>Mnih &amp; Hinton (2009)</td><td>7일</td><td>100</td><td>~10억 단어</td><td class="worst">낮음</td></tr>
+      <tr class="best"><td><strong>Skip-gram + Phrase (본 논문)</strong></td><td><strong>1일</strong></td><td><strong>1000</strong></td><td><strong>330억 단어</strong></td><td class="best"><strong>압도적 최고</strong></td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">⚡ 성능 우위 원인 분석</div>
+      <p>단순히 알고리즘 우수성만이 아닌, <strong>학습 데이터 규모</strong>가 결정적 역할. 2~3 자릿수 더 많은 학습 데이터 + 효율적 알고리즘의 시너지 효과. 기존 모델보다 300배 많은 데이터를 1/60 시간에 처리.</p>
+    </div>
+
+    <h3>6.5 그림 2: PCA를 활용한 표현 품질 시각화</h3>
+    <div style="background:#f5f3ff; border:2px solid #c4b5fd; border-radius:10px; padding:18px; margin:14px 0;">
+      <p style="margin-bottom:10px;"><strong>원문 Figure 2:</strong> 국가-수도 관계의 2D PCA 투영</p>
+      <p>논문에서 <strong>그림 2</strong>는 1000차원 벡터 공간의 PCA 투영 결과를 보여줍니다. 이 그림의 핵심 메시지는:</p>
+      <ul style="padding-left:20px; font-size:0.88rem; color:#3730a3;">
+        <li style="margin-bottom:6px;"><strong>국가 벡터와 수도 벡터 간에 일관된 방향(화살표)이 존재</strong> - "나라 → 수도"라는 관계가 벡터 공간에서 하나의 방향 벡터로 표현됨</li>
+        <li style="margin-bottom:6px;">China → Beijing, Russia → Moscow, Germany → Berlin 등이 거의 같은 방향과 거리로 연결됨</li>
+        <li style="margin-bottom:6px;">이는 <strong>어떤 지도 감독(supervised) 없이 텍스트 예측만으로 학습</strong>된 결과</li>
+        <li>PCA 2D 투영이므로 정보 손실 있으나, 주요 구조적 패턴은 시각적으로 명확히 드러남</li>
+      </ul>
+      <div style="background:#ede9fe; border-radius:6px; padding:10px 12px; margin-top:12px; font-size:0.83rem; color:#3730a3;">
+        <strong>쉬운 비유:</strong> 지도에서 "서울"의 위치에서 "북경"의 방향과 거리를 알면, "도쿄"에서 같은 방향·거리로 이동하면 "북경의 일본 버전"인 어떤 도시를 찾을 수 있습니다. 이 벡터 공간에서는 <em>관계 자체가 벡터</em>로 표현됩니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 강점/한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점과 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 주요 강점</h4>
+        <ul>
+          <li><strong>극도의 효율성:</strong> 1대 기계로 하루에 1000억 단어 학습 가능</li>
+          <li><strong>간결함:</strong> 네거티브 샘플링은 수식이 단순하고 구현하기 쉬움</li>
+          <li><strong>확장성:</strong> 단어에서 구문까지 동일한 프레임워크 적용</li>
+          <li><strong>선형 구조:</strong> 벡터 산술로 의미 관계 표현 가능 (왕-남자+여자=여왕)</li>
+          <li><strong>오픈소스:</strong> Word2Vec 코드 공개로 NLP 연구 민주화</li>
+          <li><strong>전이 학습:</strong> 사전 학습 벡터를 다른 작업에 재활용 가능</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>❌ 한계 및 단점</h4>
+        <ul>
+          <li><strong>단어 순서 무시:</strong> "나는 너를 사랑해"와 "너는 나를 사랑해"를 같게 취급</li>
+          <li><strong>다의어 문제:</strong> "bank(은행/강둑)"가 하나의 벡터로 표현됨</li>
+          <li><strong>OOV 문제:</strong> 학습 어휘에 없는 단어(out-of-vocabulary) 처리 불가</li>
+          <li><strong>노이즈 분포:</strong> 3/4 제곱의 이론적 근거 부족, 경험적 선택</li>
+          <li><strong>해석 어려움:</strong> 각 차원의 의미가 명확하지 않음</li>
+          <li><strong>편향(bias):</strong> 학습 데이터의 사회적 편향이 그대로 반영됨</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">⚠️ 주요 비판점</div>
+      <p>
+        1. <strong>데이터 규모 vs 알고리즘 혁신:</strong> 성능 향상이 알고리즘 개선 때문인지, 단순히 더 큰 학습 데이터 때문인지 분리하기 어렵습니다.<br>
+        2. <strong>재현 어려움:</strong> Google 내부 33억 단어 데이터셋은 공개되지 않았습니다.<br>
+        3. <strong>하이퍼파라미터 민감도:</strong> 차원 수, 컨텍스트 크기, 서브샘플링 임계값 등 많은 파라미터 튜닝이 필요합니다.<br>
+        4. <strong>정적 임베딩:</strong> 문맥에 따라 의미가 변하는 단어를 처리하지 못합니다 (이후 ELMo, BERT로 해결).
+      </p>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 이 논문이 NLP에 미친 영향력</h2>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2013</div>
+        <div class="content">
+          <h5>Word2Vec 공개 - 임베딩 혁명의 시작</h5>
+          <p>코드 오픈소스화로 전 세계 NLP 연구자들이 고품질 단어 벡터를 즉시 사용 가능해짐. Google News 사전학습 벡터 배포.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2014</div>
+        <div class="content">
+          <h5>GloVe (Pennington et al.) - 전역 통계 기반 임베딩</h5>
+          <p>Word2Vec의 아이디어를 발전시켜 전역 공기 행렬을 활용하는 GloVe 등장. Word2Vec과 함께 표준 임베딩 방법으로 자리잡음.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2016</div>
+        <div class="content">
+          <h5>FastText (Bojanowski et al.) - 서브워드 임베딩</h5>
+          <p>Word2Vec의 OOV 문제를 해결, 문자 단위 n-gram으로 단어 벡터 구성. 형태론적으로 풍부한 언어에 효과적.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2018</div>
+        <div class="content">
+          <h5>ELMo (Peters et al.) &amp; BERT (Devlin et al.) - 문맥 기반 임베딩</h5>
+          <p>Word2Vec의 정적 임베딩 한계를 극복. 동일 단어라도 문맥에 따라 다른 벡터 생성. NLP 전 분야에서 혁명적 성능 향상.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023~</div>
+        <div class="content">
+          <h5>GPT-4, ChatGPT 등 LLM의 기반</h5>
+          <p>모든 대형 언어 모델의 토큰 임베딩 레이어는 Word2Vec의 직접적 후손. Negative Sampling 개념은 현대 언어 모델의 대조 학습(contrastive learning)으로 발전.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">📈 인용 영향력</div>
+      <p>2023년 기준 Google Scholar 인용 수 약 30,000회 이상. AI/ML 역사상 가장 많이 인용된 논문 중 하나. "왕 - 남자 + 여자 = 여왕" 예시는 NLP 교과서의 대표 사례로 자리잡음.</p>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔎 9. 비판적·종합 평가</h2>
+
+    <h3>9.1 방법론적 기여도 평가</h3>
+    <table>
+      <tr><th>기여 항목</th><th>혁신성</th><th>실용성</th><th>이론적 완성도</th></tr>
+      <tr><td>Negative Sampling</td><td>★★★★☆ (NCE의 단순화)</td><td>★★★★★</td><td>★★★☆☆</td></tr>
+      <tr><td>Subsampling</td><td>★★★☆☆ (휴리스틱 기반)</td><td>★★★★★</td><td>★★☆☆☆</td></tr>
+      <tr><td>Phrase Detection</td><td>★★★★☆</td><td>★★★★☆</td><td>★★★☆☆</td></tr>
+      <tr><td>Additive Compositionality</td><td>★★★★★ (새로운 발견)</td><td>★★★★☆</td><td>★★★★☆</td></tr>
+    </table>
+
+    <h3>9.2 논문 작성 스타일 분석</h3>
+    <ul style="padding-left:20px; margin-bottom:14px;">
+      <li style="margin-bottom:8px;"><strong>장점:</strong> 간결하고 명확한 설명. 수식과 실험 결과가 잘 연결됨. 실용적인 가이드라인 제시.</li>
+      <li style="margin-bottom:8px;"><strong>단점:</strong> 일부 수식(노이즈 분포 3/4 제곱)에 대한 이론적 설명 부족. 하이퍼파라미터 선택 기준이 경험적.</li>
+      <li><strong>실험 설계:</strong> 사용 데이터셋이 내부 데이터 위주로 재현성 제한.</li>
+    </ul>
+
+    <h3>9.3 종합 평가 의견</h3>
+    <p>이 논문은 NLP 역사에서 가장 영향력 있는 연구 중 하나입니다. 기술적 혁신(Negative Sampling, Subsampling)과 실용적 구현(Word2Vec 오픈소스)의 결합이 성공의 핵심이었습니다.</p>
+    <p>특히 <strong>"효율성과 정확도의 동시 달성"</strong>이라는 이 논문의 핵심 가치는 이후 수많은 연구에 영향을 주었습니다. 단순하지만 강력한 아이디어들(NEG, Subsampling)이 복잡한 이론을 능가할 수 있음을 보여준 선례이기도 합니다.</p>
+    <p>그러나 정적 임베딩의 한계는 명확합니다. 2018년 이후 등장한 문맥 기반 임베딩(ELMo, BERT, GPT)이 이 한계를 극복하였고, 현재는 순수 Word2Vec보다 이 모델들이 대부분의 NLP 작업에서 사용됩니다. 그럼에도 Word2Vec의 아이디어(분산 표현, 자기지도 학습)는 모든 현대 언어 모델의 근간이 됩니다.</p>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트: 단어와 구문의 분산 표현과 그 합성 가능성 (Mikolov et al., 2013)</p>
+  <p style="margin-top:6px;">저장 위치: c:\_proj\study_for_article_of_ai\w1\02_분석리포트.html</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>논문 분석 계획서 - TurboQuant (Vector Quantization)</title>
+<script>
+MathJax = { tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$']] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f0f4f8; color: #2d3748; line-height: 1.8; }
+.hero { background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 50%, #3182ce 100%); color: white; padding: 60px 40px; text-align: center; }
+.hero h1 { font-size: 2.4rem; font-weight: 700; margin-bottom: 12px; }
+.hero p { font-size: 1.1rem; opacity: 0.9; }
+.badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; padding: 4px 16px; font-size: 0.85rem; margin: 8px 4px; }
+.container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+.section { background: white; border-radius: 12px; padding: 32px; margin-bottom: 28px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.section h2 { font-size: 1.5rem; color: #1a365d; border-left: 5px solid #3182ce; padding-left: 16px; margin-bottom: 20px; }
+.section h3 { font-size: 1.15rem; color: #2b6cb0; margin: 18px 0 10px 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th { background: #2b6cb0; color: white; padding: 12px 16px; text-align: left; font-size: 0.9rem; }
+td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; vertical-align: top; }
+tr:nth-child(even) td { background: #f7fafc; }
+.task-list { list-style: none; }
+.task-list li { padding: 14px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; align-items: flex-start; gap: 14px; }
+.task-list li .num { background: #3182ce; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
+.task-list li.t1 { background: #ebf8ff; border-left: 4px solid #3182ce; }
+.task-list li.t2 { background: #f0fff4; border-left: 4px solid #38a169; }
+.task-list li.t3 { background: #fffaf0; border-left: 4px solid #dd6b20; }
+.task-list li.t4 { background: #faf5ff; border-left: 4px solid #805ad5; }
+.task-list li.t5 { background: #fff5f5; border-left: 4px solid #e53e3e; }
+.deliverable-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+.deliverable-card { border-radius: 10px; padding: 20px; }
+.deliverable-card h4 { font-size: 1.05rem; margin-bottom: 8px; }
+.deliverable-card p { font-size: 0.88rem; color: #4a5568; }
+.dc1 { background: #ebf8ff; border: 1px solid #bee3f8; } .dc1 h4 { color: #2b6cb0; }
+.dc2 { background: #f0fff4; border: 1px solid #c6f6d5; } .dc2 h4 { color: #276749; }
+.dc3 { background: #fffaf0; border: 1px solid #fbd38d; } .dc3 h4 { color: #c05621; }
+.dc4 { background: #faf5ff; border: 1px solid #d6bcfa; } .dc4 h4 { color: #553c9a; }
+.improvement-box { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-top: 12px; }
+.improvement-box h4 { color: #2d3748; font-size: 0.95rem; margin-bottom: 8px; }
+.improvement-box ul { padding-left: 20px; font-size: 0.88rem; color: #4a5568; }
+.improvement-box ul li { margin-bottom: 4px; }
+.evaluation-criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.ec-item { background: #edf2f7; border-radius: 8px; padding: 14px; text-align: center; }
+.ec-item .score { font-size: 1.8rem; font-weight: 700; color: #3182ce; }
+.ec-item .label { font-size: 0.82rem; color: #4a5568; margin-top: 4px; }
+.timeline { border-left: 3px solid #3182ce; padding-left: 24px; margin-top: 12px; }
+.timeline-item { position: relative; margin-bottom: 20px; }
+.timeline-item::before { content: ''; position: absolute; left: -30px; top: 6px; width: 12px; height: 12px; background: #3182ce; border-radius: 50%; }
+.timeline-item h4 { font-size: 0.95rem; color: #1a365d; font-weight: 700; }
+.timeline-item p { font-size: 0.85rem; color: #4a5568; margin-top: 4px; }
+.note-box { background: #fffbeb; border: 1px solid #f6e05e; border-radius: 8px; padding: 16px; margin-top: 16px; }
+.note-box p { font-size: 0.88rem; color: #744210; }
+.paper-card { background: #f8fafc; border: 1px solid #cbd5e0; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+.paper-card h3 { color: #1a365d; margin-bottom: 10px; }
+footer { text-align: center; padding: 24px; color: #718096; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📋 논문 분석 작업 계획서</h1>
+  <p>W21 · TurboQuant (Vector Quantization) · 2026-10-12 ~ 2026-10-18</p>
+  <p style="margin-top:6px; font-size:0.95rem;">TurboQuant</p>
+  <div style="margin-top:16px;">
+    <span class="badge">Zandieh et al. (2025)</span>
+    <span class="badge">Google Research</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="section">
+    <h2>0. 이번 주차 개요</h2>
+    <p style="font-size:0.95rem; color:#4a5568;">
+      <strong>주차:</strong> W21 &nbsp;|&nbsp;
+      <strong>공부 기간:</strong> 2026-10-12 ~ 2026-10-18 &nbsp;|&nbsp;
+      <strong>테마:</strong> TurboQuant (Vector Quantization)
+    </p>
+    
+    <div class="paper-card">
+      <h3>📘 TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate</h3>
+      <p><strong>발표:</strong> arXiv 2025 (arXiv: 2504.19874) · <strong>저자:</strong> Amir Zandieh, Majid Daliri, Majid Hadian, Vahab Mirrokni</p>
+      <p style="margin-top:8px;"><strong>핵심 주제:</strong> 온라인 상태에서 벡터 양자화를 초고속으로 수행하여 추론 지연·메모리 낭비를 줄이는 압축 기술</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>1. 대상 논문 정보</h2>
+    
+    <table>
+      <tr><th colspan="2">TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate</th></tr>
+      <tr><td><strong>저자</strong></td><td>Amir Zandieh, Majid Daliri, Majid Hadian, Vahab Mirrokni</td></tr>
+      <tr><td><strong>소속</strong></td><td>Google Research</td></tr>
+      <tr><td><strong>발표</strong></td><td>arXiv 2025 (arXiv: 2504.19874)</td></tr>
+      <tr><td><strong>분야</strong></td><td>벡터 양자화, 모델 압축, 추론 최적화</td></tr>
+      <tr><td><strong>주제(한 줄)</strong></td><td>온라인 상태에서 벡터 양자화를 초고속으로 수행하여 추론 지연·메모리 낭비를 줄이는 압축 기술</td></tr>
+      <tr><td><strong>파일</strong></td><td>turboquant_online_vector_quantization.pdf</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>2. 작업 개요 및 산출물</h2>
+    <div class="deliverable-grid">
+      <div class="deliverable-card dc1"><h4>📄 계획서 (현재 파일)</h4><p>00_계획서.html<br>전체 작업 계획 및 구조 정의</p></div>
+      <div class="deliverable-card dc2"><h4>🌐 한글 번역본</h4><p>01_한글번역.html<br>논문 전체 번역 + 전문용어/수식 해설<br>(원문 토글 기능 포함)</p></div>
+      <div class="deliverable-card dc3"><h4>📊 분석 리포트</h4><p>02_분석리포트.html<br>논문 구조·방법론·실험 심층 분석</p></div>
+      <div class="deliverable-card dc4"><h4>✨ 핵심 요약</h4><p>03_핵심요약.html<br>1페이지 치트시트 + 시각화 요약</p></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>3. 세부 작업 계획</h2>
+    <ul class="task-list">
+      <li class="t1"><div class="num">1</div><div>
+        <strong>한글 번역 (01_한글번역.html)</strong><br>
+        <span style="font-size:0.88rem;color:#4a5568;">논문 전체(초록, 서론, 본문, 실험, 결론, 참고문헌)를 자연스러운 한국어로 번역. 전문 용어는 원어와 한글을 병기하고 수식에는 직관적 해설을 추가. 비전문가도 이해할 수 있도록 각 섹션에 "쉬운 설명" 박스 제공. <strong>모든 본문 문단에 원문 토글 기능(class="tr")을 적용</strong>한다.</span>
+      </div></li>
+      <li class="t2"><div class="num">2</div><div>
+        <strong>분석 리포트 (02_분석리포트.html)</strong><br>
+        <span style="font-size:0.88rem;color:#4a5568;">연구 배경, 핵심 기여, 방법론 상세 분석, 실험 결과 해석, 한계점, 후속 연구에 미친 영향까지 전문적으로 분석. 구조 다이어그램·결과 비교표·알고리즘 의사코드 포함.</span>
+      </div></li>
+      <li class="t3"><div class="num">3</div><div>
+        <strong>핵심 요약 (03_핵심요약.html)</strong><br>
+        <span style="font-size:0.88rem;color:#4a5568;">1페이지 치트시트 형식으로 핵심 개념·주요 수식·실험 결과·의의를 한눈에 시각화. 다크 테마 인포그래픽 스타일.</span>
+      </div></li>
+      <li class="t4"><div class="num">4</div><div>
+        <strong>자체 평가 및 개선 (3회 이상)</strong><br>
+        <span style="font-size:0.88rem;color:#4a5568;">각 파일 생성 후 정확성·완성도·가독성·용어 해설 충분성 기준으로 평가, 미흡한 부분을 개선하는 사이클을 최소 3회 반복.</span>
+      </div></li>
+      <li class="t5"><div class="num">5</div><div>
+        <strong>GUIDE.md 준수 확인</strong><br>
+        <span style="font-size:0.88rem;color:#4a5568;">루트의 GUIDE.md(파일 구조, HTML 작성 규칙, 용어/수식 기준, 색상 테마, 원문 토글 규칙)에 어긋나지 않는지 최종 점검.</span>
+      </div></li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>4. 전문용어 및 수식 처리 기준</h2>
+    <h3>📌 [TurboQuant] 전문용어</h3>
+<table><tr><th>원어</th><th>한글 표기</th><th>해설 방식</th></tr>
+<tr><td>Vector Quantization (VQ)</td><td>벡터 양자화</td><td>기본 개념 그림</td></tr>
+<tr><td>Online Quantization</td><td>온라인 양자화</td><td>오프라인 vs 온라인</td></tr>
+<tr><td>Distortion Rate</td><td>왜곡율</td><td>정의 + 의미</td></tr>
+<tr><td>Random Rotation / Hadamard</td><td>랜덤 회전 / Hadamard</td><td>전처리 효과</td></tr>
+<tr><td>Codebook</td><td>코드북</td><td>양자화 사전</td></tr>
+<tr><td>KV Cache Compression</td><td>KV 캐시 압축</td><td>응용 시나리오</td></tr>
+<tr><td>Near-optimal Bound</td><td>준최적 한계</td><td>이론적 보장</td></tr>
+</table>
+
+    <h3>📐 수식 처리 원칙</h3>
+    <div class="improvement-box">
+      <h4>수식 해설 포함 기준</h4>
+      <ul>
+        <li>모든 수식 앞에 "이 수식이 말하는 것" 해설 박스 추가</li>
+        <li>각 기호(변수)의 의미를 명시</li>
+        <li>수식의 직관적 의미를 일상 언어로 재설명</li>
+        <li>복잡한 수식은 비유로 먼저 소개 (초등학생 수준)</li>
+        <li>MathJax(LaTeX) 사용 — 인라인 $...$, 디스플레이 $$...$$</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>5. 자체 평가 기준</h2>
+    <div class="evaluation-criteria">
+      <div class="ec-item"><div class="score">①</div><div class="label">번역 정확성<br><small>원문 의미 충실도</small></div></div>
+      <div class="ec-item"><div class="score">②</div><div class="label">완성도<br><small>누락 섹션 없음</small></div></div>
+      <div class="ec-item"><div class="score">③</div><div class="label">가독성<br><small>레이아웃·시각화</small></div></div>
+      <div class="ec-item"><div class="score">④</div><div class="label">용어 해설<br><small>비전문가 이해 가능</small></div></div>
+      <div class="ec-item"><div class="score">⑤</div><div class="label">수식 해설<br><small>직관적 설명 포함</small></div></div>
+      <div class="ec-item"><div class="score">⑥</div><div class="label">분석 깊이<br><small>비판적 시각 포함</small></div></div>
+    </div>
+    <div class="improvement-box" style="margin-top:20px;">
+      <h4>개선 사이클 (최소 3회)</h4>
+      <ul>
+        <li><strong>1차:</strong> 번역 오류 수정, 누락 용어 해설 추가, 수식 정확성 점검</li>
+        <li><strong>2차:</strong> 가독성·레이아웃·색상 정비, 분석 깊이 보강, 비유 추가</li>
+        <li><strong>3차:</strong> 최종 검토 — 전문가/비전문가 관점 동시 점검, 링크·MathJax 동작 확인</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>6. 작업 일정</h2>
+    <div class="timeline">
+      <div class="timeline-item"><h4>Step 1 · PDF 텍스트 추출</h4><p>pdfplumber로 extracted_text.txt 생성</p></div>
+      <div class="timeline-item"><h4>Step 2 · 계획서 (현재 파일)</h4><p>00_계획서.html — 전체 방향 정의</p></div>
+      <div class="timeline-item"><h4>Step 3 · 한글 번역본</h4><p>01_한글번역.html — 번역 + 용어/수식 해설 + 원문 토글</p></div>
+      <div class="timeline-item"><h4>Step 4 · 분석 리포트</h4><p>02_분석리포트.html — 심층 분석</p></div>
+      <div class="timeline-item"><h4>Step 5 · 핵심 요약</h4><p>03_핵심요약.html — 인포그래픽 치트시트</p></div>
+      <div class="timeline-item"><h4>Step 6 · 자체 평가 3회</h4><p>각 파일 검토·개선·확정</p></div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <p>⚠️ <strong>주의:</strong> 모든 전문 용어와 수식은 해설과 함께 제공한다. 번역은 직역보다 의역을 우선하되 기술 정확성을 유지한다. <strong>GUIDE.md §4.2의 원문 토글 규칙(모든 본문 문단 클릭 시 영어 원문 표시, data-tr 매핑의 무결성)</strong>을 반드시 준수한다. 표·그림 캡션과 수식 자체는 토글 대상에서 제외.</p>
+  </div>
+
+</div>
+
+<footer>
+  <p>계획서 작성일: 2026.05.30 | 주차: W21 (2026-10-12 ~ 2026-10-18) | 위치: c:\_proj\study_for_article_of_ai\w21\</p>
+</footer>
+
+</body>
+</html>

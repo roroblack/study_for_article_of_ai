@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - ReAct</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1a33 0%, #0f2a50 30%, #0d4d4a 60%, #0d9488 90%, #14b8a6 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #0d9488; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 14px rgba(13,148,136,0.6); }
+  .hero .eng { font-size: 0.95rem; color: #5eead4; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-teal { background: #134e4a; color: #5eead4; }
+  .mb-indigo { background: #1e1b4b; color: #a5b4fc; }
+  .mb-green { background: #064e3b; color: #6ee7b7; }
+  .mb-orange { background: #7c2d12; color: #fed7aa; }
+  .mb-purple { background: #3b0764; color: #e9d5ff; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-teal { border-top: 4px solid #0d9488; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card-red { border-top: 4px solid #ef4444; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.88rem; font-weight: 700; margin: 12px 0 6px 0; color: #5eead4; }
+  /* 통계 카드 */
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.6rem; font-weight: 800; color: #0d9488; text-shadow: 0 0 8px rgba(13,148,136,0.4); }
+  .stat-item .lbl { font-size: 0.72rem; color: #94a3b8; margin-top: 4px; }
+  /* Thought-Action-Observation 루프 시각화 */
+  .loop-container { position: relative; padding: 20px; }
+  .loop-row { display: flex; align-items: stretch; gap: 0; margin-bottom: 4px; }
+  .loop-step { flex: 1; border-radius: 8px; padding: 12px 14px; }
+  .loop-step.thought { background: linear-gradient(135deg, #1e1b4b, #312e81); border: 1.5px solid #6366f1; }
+  .loop-step.action { background: linear-gradient(135deg, #064e3b, #065f46); border: 1.5px solid #10b981; }
+  .loop-step.obs { background: linear-gradient(135deg, #451a03, #78350f); border: 1.5px solid #f59e0b; }
+  .loop-step .ls-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+  .loop-step.thought .ls-label { color: #a5b4fc; }
+  .loop-step.action .ls-label { color: #6ee7b7; }
+  .loop-step.obs .ls-label { color: #fcd34d; }
+  .loop-step .ls-text { font-size: 0.8rem; line-height: 1.5; }
+  .loop-step.thought .ls-text { color: #c7d2fe; }
+  .loop-step.action .ls-text { color: #a7f3d0; }
+  .loop-step.obs .ls-text { color: #fde68a; }
+  .loop-arrow { display: flex; align-items: center; justify-content: center; padding: 4px; color: #475569; font-size: 1.1rem; }
+  /* 네온 수식 */
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #0d9488; border-radius: 10px; padding: 14px 12px; margin: 8px 0; box-shadow: 0 0 10px rgba(13,148,136,0.15); }
+  .neon-formula .nf-title { font-size: 0.75rem; color: #0d9488; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.9rem; }
+  .neon-formula .nf-note { font-size: 0.7rem; color: #64748b; margin-top: 6px; border-top: 1px dashed #1e293b; padding-top: 5px; }
+  /* 비교 표 */
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #0d9488; padding: 8px 10px; text-align: left; border-bottom: 2px solid #0d9488; font-weight: 700; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 7px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .bad { color: #f87171; }
+  .cmp-table .mid { color: #fbbf24; }
+  .cmp-table .term { color: #5eead4; font-weight: 700; }
+  /* 성능 바 차트 */
+  .bar-chart { margin: 10px 0; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .bar-label { width: 120px; text-align: right; color: #94a3b8; font-size: 0.75rem; flex-shrink: 0; }
+  .bar-track { flex: 1; background: #0f172a; border-radius: 3px; height: 18px; }
+  .bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 0.72rem; font-weight: 700; color: #fff; }
+  .bf-react { background: linear-gradient(90deg, #0d9488, #14b8a6); }
+  .bf-cot { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+  .bf-act { background: linear-gradient(90deg, #059669, #34d399); }
+  .bf-std { background: linear-gradient(90deg, #4b5563, #9ca3af); }
+  .bf-hybrid { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+  /* 한 줄 요약 */
+  .oneliner { background: linear-gradient(90deg, rgba(13,148,136,0.15), rgba(6,182,212,0.15)); border-left: 4px solid #0d9488; border-right: 4px solid #14b8a6; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #0d9488; font-weight: 800; }
+  .tagline { background: linear-gradient(90deg, rgba(13,148,136,0.22), rgba(67,56,202,0.18)); border: 1.5px solid #0d9488; border-radius: 10px; padding: 16px 22px; margin-bottom: 16px; font-size: 1rem; color: #ccfbf1; font-weight: 600; line-height: 1.6; box-shadow: 0 0 14px rgba(13,148,136,0.18); }
+  .tagline .tl-key { color: #5eead4; font-weight: 800; }
+  .tagline .hl { color: #34d399; font-weight: 800; }
+  /* 섹션 타이틀 */
+  .cheat-section { margin-bottom: 22px; }
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #0d9488; font-weight: 700; margin-bottom: 12px; padding-bottom: 5px; border-bottom: 1px solid #1e293b; }
+  /* 개념 태그 */
+  .tag { display: inline-block; background: #134e4a; color: #5eead4; border-radius: 4px; padding: 2px 8px; font-size: 0.73rem; font-weight: 600; margin: 2px; }
+  .tag.purple { background: #2e1065; color: #c4b5fd; }
+  .tag.orange { background: #431407; color: #fed7aa; }
+  /* ASCII 박스 */
+  .ascii-box { background: #0a0f1f; border: 1px solid #1e3a5f; border-radius: 10px; padding: 16px; margin: 10px 0; overflow-x: auto; }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.75rem; color: #5eead4; line-height: 1.5; white-space: pre; }
+  /* 최종 요약 */
+  .summary-final { background: linear-gradient(135deg, #0c1a33, #0d4d4a 50%, #134e4a); border: 2px solid #0d9488; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(13,148,136,0.2); }
+  .summary-final h2 { font-size: 1.1rem; color: #5eead4; margin-bottom: 14px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #1e3a5f; }
+  .ts-item .ts-label { font-size: 0.78rem; color: #0d9488; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.82rem; color: #e0f2fe; line-height: 1.6; }
+  footer { text-align: center; padding: 20px; color: #334155; font-size: 0.73rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+    .bar-label { width: 80px; font-size: 0.68rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>ReAct 핵심 요약 치트시트</h1>
+  <div class="eng">ReAct: Synergizing Reasoning and Acting in Language Models</div>
+  <div class="meta-badges">
+    <span class="mb mb-teal">Yao et al. (2022)</span>
+    <span class="mb mb-indigo">ICLR 2023</span>
+    <span class="mb mb-green">ALFWorld +34%</span>
+    <span class="mb mb-orange">WebShop +10%</span>
+    <span class="mb mb-purple">인용 3,000+</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 한 줄 요약 tagline -->
+  <div class="tagline">
+    📌 <span class="tl-key">한 줄 요약:</span> 언어 모델의 행동 공간을 $\hat{A}=A\cup L$로 확장해 <span class="hl">생각(Thought)·행동(Action)·관찰(Observation)</span>을 한 궤적에서 교차 반복시킴으로써, <span class="hl">추론이 행동을 안내하고 행동이 추론을 교정</span>하는 시너지를 만들어 환각 0%·해석 가능성·소수 예시 일반화를 동시에 달성한다.
+  </div>
+
+  <!-- 한 줄 요약 -->
+  <div class="oneliner">
+    LLM의 행동 공간에 <span class="hl">자유 형식 언어 사고(Thought)</span>를 추가하여<br>
+    <span class="hl">Thought → Action → Observation</span> 반복 루프로 추론과 행동의 시너지를 실현
+  </div>
+
+  <!-- SECTION 1: 핵심 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">+34%</div>
+        <div class="lbl">ALFWorld 성공률 향상<br>(ReAct vs BUTLER)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">+10%</div>
+        <div class="lbl">WebShop 성공률 향상<br>(ReAct vs 최선 기준)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">71%</div>
+        <div class="lbl">ALFWorld 최선 성공률<br>(Act 45% → ReAct 71%)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">3K</div>
+        <div class="lbl">파인튜닝 예시 수<br>(파인튜닝 시 최고 성능)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: TAO 루프 시각화 + 수식 -->
+  <div class="cheat-section">
+    <div class="section-title">Thought-Action-Observation 루프</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>🔄 TAO 루프 구조 (HotpotQA 예시)</h2>
+        <div class="loop-row">
+          <div class="loop-step thought">
+            <div class="ls-label">Thought 1</div>
+            <div class="ls-text">Apple Remote를 검색하고 원래 상호작용하도록 설계된 프로그램을 찾아야 한다.</div>
+          </div>
+        </div>
+        <div class="loop-arrow">↓</div>
+        <div class="loop-row">
+          <div class="loop-step action">
+            <div class="ls-label">Action 1</div>
+            <div class="ls-text">Search[Apple Remote]</div>
+          </div>
+        </div>
+        <div class="loop-arrow">↓</div>
+        <div class="loop-row">
+          <div class="loop-step obs">
+            <div class="ls-label">Observation 1</div>
+            <div class="ls-text">Apple Remote는 2005년 도입. 원래 Front Row 미디어 센터와 상호작용하도록 설계됨...</div>
+          </div>
+        </div>
+        <div class="loop-arrow">↓</div>
+        <div class="loop-row">
+          <div class="loop-step thought">
+            <div class="ls-label">Thought 2</div>
+            <div class="ls-text">Front Row를 제어할 수 있는 다른 기기를 찾아야 한다.</div>
+          </div>
+        </div>
+        <div class="loop-arrow">↓ ··· (반복) ···</div>
+        <div class="loop-row">
+          <div class="loop-step action">
+            <div class="ls-label">Action 최종</div>
+            <div class="ls-text">Finish[iPhone, iPad, iPod Touch]</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-indigo">
+        <h2>📐 핵심 수식</h2>
+        <div class="neon-formula">
+          <div class="nf-title">행동 공간 확장</div>
+          <div class="nf-body">$$\hat{A} = A \cup L$$</div>
+          <div class="nf-note">A: 외부 행동 (search, click) | L: 언어 공간 (Thought)</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">에이전트 정책</div>
+          <div class="nf-body">$$\pi(a_t | c_t), \quad c_{t+1} = (c_t, \hat{a}_t)$$</div>
+          <div class="nf-note">생각(â_t)이 문맥 c를 업데이트 → 작업 기억 역할</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">언어 공간 행동의 특성</div>
+          <div class="nf-body">$$\hat{a}_t \in L: \text{환경 불변} \Rightarrow \text{관찰 없음}$$</div>
+          <div class="nf-note">Thought는 외부 환경에 영향 없음. 오직 내부 문맥만 업데이트</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 성능 바 차트 -->
+  <div class="cheat-section">
+    <div class="section-title">성능 비교</div>
+    <div class="grid-2">
+      <div class="card card-green">
+        <h2>📊 HotpotQA (EM)</h2>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <span class="bar-label">ReAct→CoT-SC</span>
+            <div class="bar-track"><div class="bar-fill bf-hybrid" style="width:52%;">35.1</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">CoT-SC→ReAct</span>
+            <div class="bar-track"><div class="bar-fill bf-hybrid" style="width:50.7%;">34.2</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">CoT-SC</span>
+            <div class="bar-track"><div class="bar-fill bf-cot" style="width:49.5%;">33.4</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">CoT</span>
+            <div class="bar-track"><div class="bar-fill bf-cot" style="width:43.6%;">29.4</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Standard</span>
+            <div class="bar-track"><div class="bar-fill bf-std" style="width:42.6%;">28.7</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">ReAct</span>
+            <div class="bar-track"><div class="bar-fill bf-react" style="width:40.6%;">27.4</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Act</span>
+            <div class="bar-track"><div class="bar-fill bf-act" style="width:38.1%;">25.7</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-purple">
+        <h2>📊 WebShop (Success Rate)</h2>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <span class="bar-label">Human</span>
+            <div class="bar-track"><div class="bar-fill bf-std" style="width:99%;">59.6%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">ReAct</span>
+            <div class="bar-track"><div class="bar-fill bf-react" style="width:67%;">40.0%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Act</span>
+            <div class="bar-track"><div class="bar-fill bf-act" style="width:50.5%;">30.1%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">IL</span>
+            <div class="bar-track"><div class="bar-fill bf-cot" style="width:48.8%;">29.1%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">IL+RL</span>
+            <div class="bar-track"><div class="bar-fill bf-hybrid" style="width:48.1%;">28.7%</div></div>
+          </div>
+        </div>
+        <h3 style="margin-top:16px;">ALFWorld 전체 성공률 (%)</h3>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <span class="bar-label">ReAct (최선)</span>
+            <div class="bar-track"><div class="bar-fill bf-react" style="width:71%;">71%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Act (최선)</span>
+            <div class="bar-track"><div class="bar-fill bf-act" style="width:45%;">45%</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">BUTLER (최선)</span>
+            <div class="bar-track"><div class="bar-fill bf-std" style="width:37%;">37%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: 방법 비교표 + 실패 분석 -->
+  <div class="cheat-section">
+    <div class="section-title">방법론 비교 및 실패 분석</div>
+    <div class="grid-2">
+      <div class="card card-cyan">
+        <h2>🔬 CoT vs Act vs ReAct 비교</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr><th>특성</th><th>CoT</th><th>Act</th><th>ReAct</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>추론 능력</td><td class="best">강함</td><td class="bad">없음</td><td class="best">강함</td></tr>
+            <tr><td>외부 정보</td><td class="bad">없음</td><td class="best">있음</td><td class="best">있음</td></tr>
+            <tr><td>환각</td><td class="bad">56%</td><td class="mid">중간</td><td class="best">0%</td></tr>
+            <tr><td>추론 오류</td><td class="best">16%</td><td>-</td><td class="mid">47%</td></tr>
+            <tr><td>위양성</td><td class="bad">14%</td><td class="mid">-</td><td class="best">6%</td></tr>
+            <tr><td>해석가능성</td><td class="mid">중간</td><td class="bad">낮음</td><td class="best">높음</td></tr>
+            <tr><td>파인튜닝 효과</td><td class="bad">낮음</td><td class="mid">중간</td><td class="best">매우 높음</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card card-orange">
+        <h2>⚠️ HotpotQA 실패 유형 분석</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr><th>유형</th><th>ReAct</th><th>CoT</th></tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="3" style="color:#5eead4; font-weight:700; font-size:0.72rem;">--- 성공 케이스 ---</td></tr>
+            <tr><td>True Positive</td><td class="best">94%</td><td class="mid">86%</td></tr>
+            <tr><td>False Positive (환각)</td><td class="best">6%</td><td class="bad">14%</td></tr>
+            <tr><td colspan="3" style="color:#5eead4; font-weight:700; font-size:0.72rem;">--- 실패 케이스 ---</td></tr>
+            <tr><td>추론 오류</td><td class="bad">47%</td><td class="best">16%</td></tr>
+            <tr><td>검색 결과 오류</td><td class="mid">23%</td><td>-</td></tr>
+            <tr><td>환각</td><td class="best">0%</td><td class="bad">56%</td></tr>
+            <tr><td>레이블 모호성</td><td>29%</td><td>28%</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.75rem; color:#94a3b8; margin-top:10px;">* 각 방법에서 50개 정답+오답 궤적 무작위 추출 (총 200개)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: ASCII 다이어그램 + 주요 개념 -->
+  <div class="cheat-section">
+    <div class="section-title">전체 구조 다이어그램</div>
+    <div class="ascii-box">
+<pre>
+  ┌──────────────────────────────────────────────────────────┐
+  │                    ReAct 작동 구조                        │
+  ├──────────────────────────────────────────────────────────┤
+  │                                                          │
+  │   [문제/관찰 입력]                                        │
+  │         │                                                │
+  │         ▼                                                │
+  │  ┌─────────────┐   행동 공간: Â = A ∪ L                  │
+  │  │  LLM (PaLM) │                                        │
+  │  │  540B/GPT-3 │   A = {search, lookup, finish, go, buy}│
+  │  └─────────────┘   L = {자유 형식 언어 사고 (Thought)}   │
+  │         │                                                │
+  │         ├─── 💭 Thought (언어 공간 L, 환경 불변)         │
+  │         │         └→ 문맥 c 업데이트만 수행              │
+  │         │                                                │
+  │         └─── ⚡ Action (행동 공간 A, 환경 변경)          │
+  │                   └→ 🌍 외부 환경 (Wikipedia API 등)     │
+  │                         └→ 👁️ Observation 반환          │
+  │                               └→ 다시 Thought...         │
+  │                                                          │
+  ├──────────────────────────────────────────────────────────┤
+  │  태스크별 특성:                                           │
+  │  QA/사실검증: Dense TAO (매 단계 Thought-Action-Obs)     │
+  │  의사결정:   Sparse Thought (필요한 위치에만)             │
+  └──────────────────────────────────────────────────────────┘
+</pre>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 용어 초간략 표 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 용어 초간략 표</div>
+    <div class="grid-3">
+      <div class="card card-teal">
+        <h2>🧠 주요 방법론 용어</h2>
+        <table class="cmp-table">
+          <thead><tr><th>용어</th><th>의미</th></tr></thead>
+          <tbody>
+            <tr><td class="term">ReAct</td><td>Reasoning + Acting 통합 패러다임</td></tr>
+            <tr><td class="term">Thought</td><td>외부 환경에 영향 없는 내부 추론</td></tr>
+            <tr><td class="term">Action</td><td>외부 환경에 실행하는 명령</td></tr>
+            <tr><td class="term">Observation</td><td>환경으로부터 받은 피드백</td></tr>
+            <tr><td class="term">CoT</td><td>Chain-of-Thought (추론만)</td></tr>
+            <tr><td class="term">CoT-SC</td><td>Self-Consistency 다수결 방식</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card card-green">
+        <h2>📦 벤치마크 용어</h2>
+        <table class="cmp-table">
+          <thead><tr><th>벤치마크</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td class="term">HotpotQA</td><td>멀티-홉 Wikipedia QA</td></tr>
+            <tr><td class="term">FEVER</td><td>사실 검증 (지지/반박/불충분)</td></tr>
+            <tr><td class="term">ALFWorld</td><td>텍스트 기반 가정환경 게임</td></tr>
+            <tr><td class="term">WebShop</td><td>실제 Amazon 상품 쇼핑 에이전트</td></tr>
+            <tr><td class="term">EM</td><td>Exact Match (정확 일치 정확도)</td></tr>
+            <tr><td class="term">SR</td><td>Success Rate (성공률)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card card-purple">
+        <h2>⚡ Wikipedia API 액션</h2>
+        <table class="cmp-table">
+          <thead><tr><th>액션</th><th>기능</th></tr></thead>
+          <tbody>
+            <tr><td class="term">search[X]</td><td>X 항목 첫 5문장 반환</td></tr>
+            <tr><td class="term">lookup[X]</td><td>X 포함 다음 문장 (Ctrl+F)</td></tr>
+            <tr><td class="term">finish[X]</td><td>답 X로 태스크 완료</td></tr>
+            <tr><td class="term">Hallucination</td><td>사실이 아닌 내용 생성</td></tr>
+            <tr><td class="term">Dense Thought</td><td>매 단계 생각 포함</td></tr>
+            <tr><td class="term">Sparse Thought</td><td>필요한 위치에만 생각</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 결합 전략 + 파인튜닝 -->
+  <div class="cheat-section">
+    <div class="section-title">고급 전략</div>
+    <div class="grid-2">
+      <div class="card card-pink">
+        <h2>🔀 ReAct + CoT-SC 결합 전략</h2>
+        <div style="margin-top:8px;">
+          <div style="background:#0a0f1f; border:1px solid #be185d; border-radius:8px; padding:12px; margin-bottom:10px;">
+            <p style="color:#f9a8d4; font-weight:700; font-size:0.82rem; margin-bottom:6px;">ReAct → CoT-SC</p>
+            <p style="font-size:0.8rem; color:#cbd5e1;">ReAct가 지정 단계 내 답 반환 실패 시<br>→ CoT-SC로 백업<br><span style="color:#94a3b8;">HotpotQA: 7단계, FEVER: 5단계</span></p>
+          </div>
+          <div style="background:#0a0f1f; border:1px solid #7c3aed; border-radius:8px; padding:12px;">
+            <p style="color:#c4b5fd; font-weight:700; font-size:0.82rem; margin-bottom:6px;">CoT-SC → ReAct</p>
+            <p style="font-size:0.8rem; color:#cbd5e1;">CoT-SC n개 샘플 중 다수 답 &lt; n/2 시<br>(내부 지식 불충분 의심)<br>→ ReAct로 백업</p>
+          </div>
+        </div>
+        <p style="font-size:0.78rem; color:#94a3b8; margin-top:10px;">결합 방법이 단독 방법 대비 항상 최고 성능 달성</p>
+      </div>
+      <div class="card card-red">
+        <h2>🚀 파인튜닝 효과 (HotpotQA)</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr><th>설정</th><th>Standard</th><th>CoT</th><th>Act</th><th>ReAct</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>8B 프롬프팅</td><td>~5</td><td>~6</td><td class="mid">~8</td><td class="bad">~4</td></tr>
+            <tr><td>8B 파인튜닝</td><td class="mid">~14</td><td class="mid">~15</td><td class="mid">~17</td><td class="best">~20</td></tr>
+            <tr><td>62B 프롬프팅</td><td>~14</td><td>~16</td><td>~16</td><td class="mid">~12</td></tr>
+            <tr><td>62B 파인튜닝</td><td class="mid">~20</td><td class="mid">~21</td><td class="mid">~24</td><td class="best">~28</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.78rem; color:#94a3b8; margin-top:10px;">8B 파인튜닝 ReAct ≥ 62B 프롬프팅 전 방법<br>62B 파인튜닝 ReAct ≥ 540B 프롬프팅 전 방법</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 3분 요약 -->
+  <div class="summary-final">
+    <h2>ReAct 3분 핵심 요약</h2>
+    <div class="three-split">
+      <div class="ts-item">
+        <div class="ts-label">문제</div>
+        <div class="ts-text">
+          <b>CoT:</b> 추론 잘하지만 외부 정보 없어 환각 발생 (실패의 56%)<br>
+          <b>Act:</b> 외부 정보 접근 가능하지만 추론 없어 맥락 추적 실패<br>
+          → 두 능력의 시너지적 통합 필요
+        </div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">해결책</div>
+        <div class="ts-text">
+          행동 공간에 언어 사고 추가: $\hat{A} = A \cup L$<br>
+          <b>Thought:</b> 추론, 계획, 맥락 업데이트<br>
+          <b>Action:</b> 도구 호출, 검색<br>
+          <b>Observation:</b> 외부 피드백 수신<br>
+          → 세 요소를 교차하며 반복
+        </div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">결과</div>
+        <div class="ts-text">
+          환각 0% (CoT 56%), 위양성 6% (CoT 14%)<br>
+          ALFWorld +34%, WebShop +10% 성공률<br>
+          3,000개 파인튜닝으로 10배 큰 모델 능가<br>
+          → AI 에이전트 설계의 새 표준
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  ReAct: Synergizing Reasoning and Acting in Language Models — Yao et al., ICLR 2023<br>
+  핵심 요약 치트시트 | Princeton University · Google Research Brain Team
+</footer>
+
+</body>
+</html>

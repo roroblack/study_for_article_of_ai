@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 - DPO & Generative Agents (Stanford 2023)</title>
+<script>MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','맑은 고딕',sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.7;font-size:14px}
+.hero{background:linear-gradient(135deg,#0c1233 0%,#1e1b4b 35%,#312e81 65%,#7c3aed 100%);padding:42px 24px;text-align:center;border-bottom:2px solid #7c3aed}
+.hero h1{font-size:1.85rem;font-weight:900;color:#fff;margin-bottom:5px;text-shadow:0 0 14px rgba(124,58,237,.6)}
+.hero .sub{font-size:.83rem;color:#c4b5fd;margin-bottom:14px}
+.mb{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:700;margin:3px}
+.mb-v{background:#4c1d95;color:#ddd6fe}.mb-b{background:#1e3a8a;color:#bfdbfe}
+.mb-g{background:#065f46;color:#a7f3d0}.mb-c{background:#0e7490;color:#a5f3fc}
+.mb-o{background:#92400e;color:#fde68a}.mb-p{background:#831843;color:#fbcfe8}
+.container{max-width:1200px;margin:0 auto;padding:24px 18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:#1e293b;border-radius:12px;padding:20px;border:1px solid #334155}
+.cv{border-top:4px solid #7c3aed}.cb{border-top:4px solid #3b82f6}
+.cc{border-top:4px solid #06b6d4}.cg{border-top:4px solid #10b981}
+.co{border-top:4px solid #f59e0b}.ci{border-top:4px solid #6366f1}
+.card h2{font-size:.97rem;font-weight:700;margin-bottom:12px;color:#e0f2fe}
+.card h3{font-size:.85rem;font-weight:700;margin:10px 0 5px;color:#a5f3fc}
+.sec{margin-bottom:24px}
+.stitle{font-size:.68rem;text-transform:uppercase;letter-spacing:2px;color:#7c3aed;font-weight:700;margin-bottom:12px;padding-bottom:5px;border-bottom:1px solid #1e293b}
+.ptag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.7rem;font-weight:700;margin-bottom:9px}
+.td{background:#4c1d95;color:#ddd6fe}.ta{background:#065f46;color:#a7f3d0}
+.si{background:#0f172a;border-radius:8px;padding:13px;text-align:center;border:1px solid #1e293b}
+.si .v{font-size:1.55rem;font-weight:800;color:#7c3aed;text-shadow:0 0 8px rgba(124,58,237,.4)}
+.si .v.c{color:#06b6d4}.si .v.g{color:#10b981}
+.si .l{font-size:.7rem;color:#94a3b8;margin-top:3px}
+.nf{background:#0a0f1f;border:1.5px solid #7c3aed;border-radius:10px;padding:16px 12px;margin:9px 0;box-shadow:0 0 12px rgba(124,58,237,.18)}
+.nf .nt{font-size:.72rem;color:#a78bfa;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.nf .nb{text-align:center;color:#e0f2fe;font-size:.9rem;overflow-x:auto}
+.nf .nn{font-size:.68rem;color:#64748b;margin-top:9px;border-top:1px dashed #1e293b;padding-top:7px;line-height:1.55}
+.nf .nn span{color:#a78bfa;font-weight:700}
+.ct{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:7px}
+.ct th{background:#0f172a;color:#7c3aed;padding:7px 9px;text-align:left;border-bottom:2px solid #4c1d95;font-weight:700;font-size:.7rem;text-transform:uppercase}
+.ct td{padding:7px 9px;border-bottom:1px solid #1e293b;color:#cbd5e1}
+.ct tr:last-child td{border-bottom:none}
+.best{color:#34d399;font-weight:700}.term{color:#a5f3fc;font-weight:700}.warn{color:#f87171}
+.br{margin-top:9px}.brow{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.bl{width:120px;font-size:.73rem;color:#94a3b8;flex-shrink:0;text-align:right}
+.bt{flex:1;background:#0f172a;border-radius:4px;height:19px;overflow:hidden}
+.bf{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:7px;font-size:.7rem;font-weight:700;color:#fff}
+.bfv{background:linear-gradient(90deg,#7c3aed,#4c1d95)}.bfb{background:linear-gradient(90deg,#3b82f6,#1e3a8a)}
+.bfo{background:linear-gradient(90deg,#f59e0b,#92400e)}
+.mc{background:#0f172a;border-radius:10px;padding:16px;border:1px solid #1e293b;border-left:4px solid #10b981}
+.mc.r{border-left-color:#06b6d4}.mc.p{border-left-color:#f59e0b}
+.mt{font-size:.93rem;font-weight:800;margin-bottom:7px}
+.mt.m{color:#10b981}.mt.r{color:#06b6d4}.mt.p{color:#f59e0b}
+.md{font-size:.8rem;color:#94a3b8;line-height:1.58}
+.mbg{display:inline-block;background:#1e293b;border-radius:5px;padding:2px 7px;font-size:.68rem;margin:5px 3px 0 0;color:#a5f3fc}
+.ol{background:linear-gradient(90deg,rgba(124,58,237,.15),rgba(6,182,212,.1));border-left:4px solid #7c3aed;border-right:4px solid #06b6d4;border-radius:8px;padding:16px 20px;margin-bottom:20px;font-size:.97rem;color:#e0f2fe;font-weight:600;line-height:1.6;text-align:center}
+.ol .h{color:#a78bfa;font-weight:800}.ol .h2{color:#34d399;font-weight:800}
+.sf{background:linear-gradient(135deg,#1e1b4b,#312e81 50%,#0f172a);border:2px solid #7c3aed;border-radius:12px;padding:22px;box-shadow:0 0 20px rgba(124,58,237,.2)}
+.sf h2{font-size:1.05rem;color:#c4b5fd;margin-bottom:14px;text-align:center}
+.ts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tsi{background:rgba(10,15,31,.7);border-radius:8px;padding:14px;border:1px solid #4c1d95}
+.tsl{font-size:.75rem;color:#7c3aed;font-weight:800;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.tst{font-size:.81rem;color:#e0f2fe;line-height:1.62}
+.sm{font-size:.8rem;color:#94a3b8;line-height:1.62}
+.cd{background:#0f172a;border-radius:7px;padding:11px;font-size:.76rem;color:#a5f3fc;font-family:'Consolas',monospace;line-height:1.75}
+footer{text-align:center;padding:18px;color:#475569;font-size:.7rem;border-top:1px solid #1e293b;margin-top:18px}
+@media(max-width:768px){.g2,.g3,.g4,.ts{grid-template-columns:1fr}.hero h1{font-size:1.3rem}.bl{width:80px}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Stanford 2023 논문 2편 핵심 요약</h1>
+  <div class="sub">DPO (Direct Preference Optimization) &nbsp;|&nbsp; Generative Agents: Interactive Simulacra of Human Behavior</div>
+  <div>
+    <span class="mb mb-v">Stanford University</span>
+    <span class="mb mb-b">NeurIPS 2023 · DPO</span>
+    <span class="mb mb-g">UIST 2023 · Generative Agents</span>
+    <span class="mb mb-c">Rafailov et al.</span>
+    <span class="mb mb-o">Park et al.</span>
+    <span class="mb mb-p">LLM Alignment · AI Agents</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="ol">
+    <span style="display:inline-block;background:#7c3aed;color:#fff;font-weight:800;border-radius:14px;padding:2px 12px;font-size:.74rem;margin-bottom:8px">한 줄 요약</span><br>
+    <span class="h">DPO</span>는 보상모델·강화학습 없이 선호 데이터만으로 언어모델을 정렬하는 분류 손실 한 줄짜리 기법이고,
+    <span class="h2">Generative Agents</span>는 기억·반성·계획으로 인간처럼 행동하는 25명의 가상 마을 주민을 구현한다
+  </div>
+
+  <!-- 핵심 지표 -->
+  <div class="sec">
+    <div class="stitle">한눈에 보는 핵심 지표</div>
+    <div class="g4">
+      <div class="si"><div class="v">DPO</div><div class="l">RL-Free 선호 최적화</div></div>
+      <div class="si"><div class="v c">25</div><div class="l">Generative Agents 캐릭터 수</div></div>
+      <div class="si"><div class="v g">~61%</div><div class="l">DPO Win Rate vs PPO</div></div>
+      <div class="si"><div class="v">2일</div><div class="l">Smallville 시뮬레이션 (게임 내)</div></div>
+    </div>
+  </div>
+
+  <!-- DPO 수식 + 아이디어 -->
+  <div class="sec">
+    <div class="stitle">DPO — Direct Preference Optimization</div>
+    <div class="g2">
+      <div class="card cv">
+        <span class="ptag td">논문 1 · DPO</span>
+        <h2>핵심 손실 함수 (MathJax 렌더링)</h2>
+        <div class="nf">
+          <div class="nt">DPO Objective</div>
+          <div class="nb">$$\mathcal{L}_{\text{DPO}}(\pi_\theta;\pi_{\text{ref}}) = -\mathbb{E}\!\left[\log\sigma\!\left(\beta\log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta\log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}\right)\right]$$</div>
+          <div class="nn">
+            <span>$\pi_\theta$</span>: 학습 정책 &nbsp;|&nbsp; <span>$\pi_{\text{ref}}$</span>: SFT 참조 모델 &nbsp;|&nbsp;
+            <span>$y_w$</span>: 선호 응답 &nbsp;|&nbsp; <span>$y_l$</span>: 비선호 응답 &nbsp;|&nbsp;
+            <span>$\beta$</span>: KL 페널티 강도 — 이 식 하나로 보상 모델 + RL 루프를 대체
+          </div>
+        </div>
+        <div class="nf" style="border-color:#06b6d4;box-shadow:0 0 12px rgba(6,182,212,.15)">
+          <div class="nt" style="color:#06b6d4">암묵적 보상 (Implicit Reward)</div>
+          <div class="nb">$$r^*(x,y) = \beta\log\frac{\pi^*(y|x)}{\pi_{\text{ref}}(y|x)} + \beta\log Z(x)$$</div>
+          <div class="nn">최적 정책 $\pi^*$이 최적 보상 $r^*$을 내재적으로 파라미터화 → 별도 보상 모델 불필요</div>
+        </div>
+      </div>
+      <div class="card ci">
+        <span class="ptag td">논문 1 · DPO</span>
+        <h2>핵심 아이디어 & 이론 배경</h2>
+        <h3>왜 DPO인가?</h3>
+        <p class="sm">기존 RLHF는 <strong style="color:#f87171">보상 모델 학습 → PPO</strong> 두 단계가 불안정하다. DPO는 선호 쌍 $(y_w, y_l)$만으로 <strong style="color:#a78bfa">단 하나의 분류 손실</strong>로 직접 파인튜닝.</p>
+        <h3>Bradley-Terry 선호 모델</h3>
+        <div class="nf" style="border-color:#6366f1">
+          <div class="nb" style="font-size:.83rem">$$p(y_w \succ y_l \mid x) = \sigma\!\left(r^*(x,y_w) - r^*(x,y_l)\right)$$</div>
+          <div class="nn">$y_w$ 선호 확률을 두 보상의 차이로 모델링</div>
+        </div>
+        <h3>DPO 파이프라인</h3>
+        <div class="cd">① SFT → pi_ref 생성<br>② 선호 데이터 (x, y_w, y_l) 수집<br>③ DPO 손실로 직접 학습<br>✓ 보상 모델 없음 &nbsp; ✓ PPO 루프 없음</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DPO vs PPO 비교 -->
+  <div class="sec">
+    <div class="stitle">DPO vs PPO — 성능 비교</div>
+    <div class="g2">
+      <div class="card cb">
+        <h2>방법론 비교표</h2>
+        <table class="ct">
+          <thead><tr><th>항목</th><th>PPO (RLHF)</th><th>DPO</th></tr></thead>
+          <tbody>
+            <tr><td class="term">보상 모델</td><td class="warn">별도 학습 필요</td><td class="best">불필요 (암묵적)</td></tr>
+            <tr><td class="term">RL 루프</td><td class="warn">복잡한 PPO</td><td class="best">없음 (분류 손실)</td></tr>
+            <tr><td class="term">학습 안정성</td><td class="warn">불안정</td><td class="best">안정적</td></tr>
+            <tr><td class="term">메모리 사용</td><td class="warn">4개 모델 동시</td><td class="best">2개 모델</td></tr>
+            <tr><td class="term">요약 Win Rate</td><td>~57%</td><td class="best">~61%</td></tr>
+            <tr><td class="term">대화 Win Rate</td><td>~55%</td><td class="best">~60%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card cc">
+        <h2>Win Rate 비교 (GPT-4 Judge, %)</h2>
+        <div class="br">
+          <div class="brow"><div class="bl">DPO (요약)</div><div class="bt"><div class="bf bfv" style="width:61%">61%</div></div></div>
+          <div class="brow"><div class="bl">PPO (요약)</div><div class="bt"><div class="bf bfb" style="width:57%">57%</div></div></div>
+          <div class="brow"><div class="bl">DPO (대화)</div><div class="bt"><div class="bf bfv" style="width:60%">60%</div></div></div>
+          <div class="brow"><div class="bl">PPO (대화)</div><div class="bt"><div class="bf bfb" style="width:55%">55%</div></div></div>
+          <div class="brow"><div class="bl">SFT Baseline</div><div class="bt"><div class="bf bfo" style="width:42%">42%</div></div></div>
+        </div>
+        <p style="font-size:.7rem;color:#64748b;margin-top:10px">* GPT-4 Judge A/B 테스트 근사치. $\beta$ 클수록 pi_ref에 보수적으로 유지 (일반적으로 0.1~0.5 사용)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generative Agents 3 메커니즘 -->
+  <div class="sec">
+    <div class="stitle">Generative Agents — 3대 핵심 메커니즘</div>
+    <div class="g3">
+      <div class="mc">
+        <div class="mt m">Memory Stream (기억 스트림)</div>
+        <div class="md">모든 경험을 <strong style="color:#10b981">자연어 레코드</strong>로 저장. 검색 점수 = 최신성 + 중요도 + 관련성 가중합 → 관련 기억만 컨텍스트로 주입.</div>
+        <div><span class="mbg">자연어 저장</span><span class="mbg">타임스탬프</span><span class="mbg">3요소 검색</span></div>
+      </div>
+      <div class="mc r">
+        <div class="mt r">Reflection (반성)</div>
+        <div class="md">중요도 합 임계값 초과 시 <strong style="color:#06b6d4">고차 추상화</strong> 자동 생성. "Isabel은 창의적이다"류의 추론 → 다시 Memory Stream에 저장.</div>
+        <div><span class="mbg">임계값 트리거</span><span class="mbg">고차 추론</span><span class="mbg">재귀적 반성</span></div>
+      </div>
+      <div class="mc p">
+        <div class="mt p">Planning (계획)</div>
+        <div class="md">하루 일정을 <strong style="color:#f59e0b">계층적 분해</strong>: 상위 계획 → 시간별 세부 → 분 단위 행동. 만남·이벤트·관찰에 따라 <strong style="color:#fde68a">동적 재계획</strong>.</div>
+        <div><span class="mbg">계층적 분해</span><span class="mbg">동적 재계획</span><span class="mbg">사회적 상호작용</span></div>
+      </div>
+    </div>
+
+    <!-- Smallville -->
+    <div style="margin-top:14px" class="card cg">
+      <h2>Smallville — 25 에이전트 샌드박스 & 평가</h2>
+      <div class="g2">
+        <div>
+          <h3>창발적 사회 행동 (설계 없이 자연 발생)</h3>
+          <ul style="font-size:.8rem;color:#94a3b8;padding-left:17px;line-height:1.75">
+            <li>정보의 에이전트 간 자연 전파 (소문 확산)</li>
+            <li>발렌타인 파티 자율 조직 및 상호 초대</li>
+            <li>약속 기억 & 장소 이동 조율</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ablation 평가</h3>
+          <table class="ct">
+            <thead><tr><th>항목</th><th>결과</th></tr></thead>
+            <tbody>
+              <tr><td class="term">자기일관성</td><td class="best">Full 아키텍처 최고</td></tr>
+              <tr><td class="term">기억 검색</td><td class="best">반성 포함 시 향상</td></tr>
+              <tr><td class="term">인간 유사도</td><td class="best">판별 어려움</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 용어 표 -->
+  <div class="sec">
+    <div class="stitle">용어 초간략 표</div>
+    <div class="g2">
+      <div class="card cv">
+        <span class="ptag td">DPO 용어</span>
+        <table class="ct" style="margin-top:7px">
+          <thead><tr><th>용어</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td class="term">RLHF</td><td>인간 피드백 강화학습 — DPO가 대체</td></tr>
+            <tr><td class="term">SFT</td><td>지도 파인튜닝 — pi_ref 생성</td></tr>
+            <tr><td class="term">PPO</td><td>RLHF 핵심 RL 알고리즘</td></tr>
+            <tr><td class="term">Bradley-Terry</td><td>쌍 비교로 선호를 확률로 모델링</td></tr>
+            <tr><td class="term">Reward Hacking</td><td>보상 모델 허점 이용한 의도치 않은 최적화</td></tr>
+            <tr><td class="term">beta</td><td>KL 페널티 강도 (0.1~0.5 일반적)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card cg">
+        <span class="ptag ta">Generative Agents 용어</span>
+        <table class="ct" style="margin-top:7px">
+          <thead><tr><th>용어</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td class="term">Memory Stream</td><td>경험을 자연어로 저장하는 DB</td></tr>
+            <tr><td class="term">Reflection</td><td>기억에서 고차 추론 생성 메커니즘</td></tr>
+            <tr><td class="term">Planning</td><td>하루 일정 계층적 분해·실행</td></tr>
+            <tr><td class="term">Smallville</td><td>25 에이전트 Sims 스타일 가상 마을</td></tr>
+            <tr><td class="term">Emergent Behavior</td><td>설계 없이 자연 발생하는 사회 행동</td></tr>
+            <tr><td class="term">Importance Score</td><td>LLM이 1~10점으로 기억 중요도 평가</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 요약 -->
+  <div class="sf">
+    <h2>두 논문을 한 문장으로</h2>
+    <div class="ts">
+      <div class="tsi">
+        <div class="tsl">DPO가 해결한 것</div>
+        <div class="tst">RLHF의 복잡성(보상 모델 + PPO)을 단일 분류 손실 하나로 대체 — <strong style="color:#a78bfa">수학적으로 동치임을 증명</strong>하면서 실용성까지 갖춤</div>
+      </div>
+      <div class="tsi">
+        <div class="tsl">Generative Agents가 보여준 것</div>
+        <div class="tst">LLM + 기억·반성·계획 → 단순 지시 없이도 <strong style="color:#34d399">인간처럼 행동하는 AI</strong> 사회가 가능함을 최초 실증</div>
+      </div>
+      <div class="tsi">
+        <div class="tsl">기여 & 한계 (DPO)</div>
+        <div class="tst">오픈소스 정렬의 표준 기법으로 확산. 단, 오프라인 데이터 전용 — OOD 취약. → IPO·SimPO·ORPO 촉발</div>
+      </div>
+      <div class="tsi">
+        <div class="tsl">기여 & 한계 (Agents)</div>
+        <div class="tst">멀티에이전트 프레임워크의 교과서 기준. 단, GPT-4 비용·컨텍스트 한계. → AutoGPT·MetaGPT로 발전</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  DPO: Rafailov et al., "Direct Preference Optimization: Your Language Model is Secretly a Reward Model", NeurIPS 2023 &nbsp;|&nbsp;
+  Generative Agents: Park et al., "Generative Agents: Interactive Simulacra of Human Behavior", UIST 2023 &nbsp;|&nbsp; Stanford University
+</footer>
+</body>
+</html>

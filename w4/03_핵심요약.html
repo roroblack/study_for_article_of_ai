@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - BERT</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+
+  /* 히어로 */
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.5); }
+  .hero .eng { font-size: 0.92rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+
+  /* 레이아웃 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+
+  /* 카드 */
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #a5f3fc; }
+
+  /* 통계 카드 */
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+
+  /* 네온 수식 박스 */
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); position: relative; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+
+  /* ASCII 다이어그램 */
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #a5f3fc; line-height: 1.4; white-space: pre; }
+
+  /* 표 */
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+
+  /* 섹션 타이틀 */
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #06b6d4; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+
+  /* 마스킹 시각화 */
+  .mask-vis { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 10px 0; }
+  .mask-sentence { font-size: 0.95rem; line-height: 2.2; text-align: center; color: #cbd5e1; }
+  .tok { display: inline-block; padding: 3px 9px; border-radius: 4px; margin: 0 2px; font-weight: 600; }
+  .tok-cls { background: #4338ca; color: #fff; }
+  .tok-sep { background: #5b21b6; color: #fff; }
+  .tok-mask { background: #ec4899; color: #fff; box-shadow: 0 0 8px rgba(236,72,153,0.5); }
+  .tok-rand { background: #f59e0b; color: #0a0f1f; box-shadow: 0 0 8px rgba(245,158,11,0.5); }
+  .tok-keep { background: #10b981; color: #0a0f1f; box-shadow: 0 0 8px rgba(16,185,129,0.5); }
+  .tok-plain { color: #94a3b8; }
+
+  /* 5초 정리 */
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #155e75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #06b6d4; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+
+  /* 한 줄 요약 */
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ BERT 핵심 요약 치트시트</h1>
+  <div class="eng">Pre-training of Deep Bidirectional Transformers for Language Understanding</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Devlin et al. 2018</span>
+    <span class="mb mb-green">Google AI Language</span>
+    <span class="mb mb-orange">NAACL 2019</span>
+    <span class="mb mb-cyan">핵심 요약</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 헤더 + 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">4명</div>
+        <div class="lbl">저자 (Devlin et al.)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">NAACL</div>
+        <div class="lbl">2019 (arXiv 1810.04805)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">80.5</div>
+        <div class="lbl">GLUE 평균 (Large, SOTA)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">100K+</div>
+        <div class="lbl">피인용수 (NLP 최상위)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">💡 이 논문 한 줄로</div>
+    <div class="oneliner">
+      <span class="hl">Transformer Encoder + MLM/NSP 사전학습</span> →
+      <span class="hl">미세조정만으로</span> 11개 NLP 태스크 모두 <span class="hl">SOTA</span>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 수식 6개 -->
+  <div class="cheat-section">
+    <div class="section-title">🧮 핵심 수식 6선 (반드시 외울 것)</div>
+    <div class="grid-2">
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">① MLM 손실 (Masked LM)</div>
+        <div class="nf-body">$L_{\text{MLM}} = -\displaystyle\sum_{i \in M} \log P(x_i \mid \tilde{x})$</div>
+        <div class="nf-note">마스킹된 위치 $M$의 원본 토큰 $x_i$를, 손상된 입력 $\tilde{x}$로부터 양방향 문맥으로 복원</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">② NSP 손실 (Next Sentence Prediction)</div>
+        <div class="nf-body">$L_{\text{NSP}} = -\log P(\text{IsNext} \mid [CLS])$</div>
+        <div class="nf-note">[CLS]의 최종 hidden $C$로 두 문장이 연속인지 이진분류 (50% positive)</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">③ 입력 임베딩 (3개 합산)</div>
+        <div class="nf-body">$E = E_{\text{tok}} + E_{\text{seg}} + E_{\text{pos}}$</div>
+        <div class="nf-note">WordPiece 토큰 + 세그먼트(A/B) + 학습된 위치 임베딩 (sin/cos 아님)</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">④ 마스킹 비율 15% (80/10/10)</div>
+        <div class="nf-body">15% 선택 → <b style="color:#ec4899;">80% [MASK]</b> · <b style="color:#f59e0b;">10% random</b> · <b style="color:#10b981;">10% unchanged</b></div>
+        <div class="nf-note">사전학습/미세조정 mismatch 완화: 항상 [MASK]면 fine-tune에서 본 적 없는 토큰</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">⑤ 미세조정 출력 (분류 헤드)</div>
+        <div class="nf-body">$P = \text{softmax}(C\, W^\top)$</div>
+        <div class="nf-note">$C \in \mathbb{R}^H$ = [CLS] 최종 hidden, $W \in \mathbb{R}^{K \times H}$ = 추가된 유일한 파라미터</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">⑥ 사전학습 총 손실</div>
+        <div class="nf-body">$L = L_{\text{MLM}} + L_{\text{NSP}}$</div>
+        <div class="nf-note">두 목적을 단일 멀티태스크로 동시 학습 (ablation에서 NSP가 QNLI/MNLI에 기여)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 4: BERT ASCII 구조도 -->
+  <div class="cheat-section">
+    <div class="section-title">🏗️ BERT 입력 → Encoder 스택 → 출력 헤드</div>
+    <div class="ascii-box"><pre>
+   입력 시퀀스 (두 문장 패킹)
+   ┌──────────────────────────────────────────────────────────────────────────┐
+   │  [CLS]   my   dog   is   cute   [SEP]   he   likes   play  ##ing  [SEP]  │
+   │   ↑      ↑    ↑     ↑    ↑      ↑      ↑    ↑       ↑     ↑      ↑      │
+   │  E_tok + E_seg(A/A/A/A/A/A | B/B/B/B/B) + E_pos(0..10)   (학습된 위치)  │
+   └──────────────────────────────────┬───────────────────────────────────────┘
+                                      ▼
+                  ┌───────────────────────────────────────┐
+                  │  Transformer Encoder Layer #1         │
+                  │  (Multi-Head Self-Attn + FFN + LN)    │  ← 양방향: 모든 토큰이 좌·우 모두 본다
+                  └───────────────────┬───────────────────┘
+                                      ▼
+                              (× L=12 또는 L=24)
+                                      ▼
+                  ┌───────────────────────────────────────┐
+                  │  Encoder Layer #L                     │
+                  └───────────────────┬───────────────────┘
+                                      ▼
+   ┌──────────────────────────────────────────────────────────────────────────┐
+   │  T_[CLS]   T_my   T_dog   T_is   T_cute   T_[SEP]   T_he ... T_[SEP]     │   ← 토큰별 hidden H차원
+   └────┬───────────────────────────────────────────────┬─────────────────────┘
+        │ C = T_[CLS]                                   │ 토큰별 출력
+        ▼                                               ▼
+   ┌─────────────┐                              ┌──────────────────┐
+   │ Classifier  │ → 문장(쌍) 분류              │ Token Classifier │ → NER · QA span
+   │ softmax(CW⊤)│   (GLUE, MNLI, NSP)         │  (SQuAD start/end)│
+   └─────────────┘                              └──────────────────┘
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ <b style="color:#06b6d4;">디코더 없음</b> — Encoder-only 구조. GPT(디코더-only, 단방향)와 정반대 설계 철학.
+    </div>
+  </div>
+
+  <!-- SECTION 5: 마스킹 시각화 -->
+  <div class="cheat-section">
+    <div class="section-title">🎭 MLM 마스킹 전략 직관 (15% 중 80/10/10)</div>
+    <div class="mask-vis">
+      <div class="mask-sentence">
+        <span class="tok tok-cls">[CLS]</span>
+        <span class="tok-plain">my</span>
+        <span class="tok tok-mask">[MASK]</span>
+        <span class="tok-plain">is</span>
+        <span class="tok tok-rand">apple</span>
+        <span class="tok-plain">,</span>
+        <span class="tok-plain">he</span>
+        <span class="tok tok-keep">likes</span>
+        <span class="tok-plain">it</span>
+        <span class="tok tok-sep">[SEP]</span>
+      </div>
+      <div style="text-align:center; font-size:0.82rem; color:#94a3b8; margin-top:14px;">
+        원문: "my <b>dog</b> is <b>cute</b>, he <b>likes</b> it"<br><br>
+        <span class="tok tok-mask">[MASK]</span> ← 80%: dog → [MASK] (대부분 케이스) &nbsp;&nbsp;
+        <span class="tok tok-rand">random</span> ← 10%: cute → apple (랜덤 치환) &nbsp;&nbsp;
+        <span class="tok tok-keep">unchanged</span> ← 10%: likes → likes (그대로)
+      </div>
+      <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #334155; font-size:0.8rem; color:#94a3b8; text-align:center;">
+        ✔ 항상 [MASK]만 쓰면 fine-tuning 시 모델이 [MASK]를 본 적 없어 분포 불일치 발생 → 혼합으로 완화
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 핵심 용어표 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 10선</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr><th style="width:18%;">용어</th><th>한 줄 정의</th><th style="width:22%;">왜 중요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">MLM</td><td>입력의 15%를 가려 양방향 문맥으로 복원하는 사전학습 과제</td><td>진정한 양방향 학습 가능</td></tr>
+          <tr><td class="term">NSP</td><td>두 문장이 연속인지 [CLS]로 이진분류</td><td>문장 간 관계 학습 (QA·NLI)</td></tr>
+          <tr><td class="term">[CLS]</td><td>모든 입력 맨 앞 특수 토큰, 분류용 집계 표현</td><td>문장(쌍) 분류 헤드의 입력</td></tr>
+          <tr><td class="term">[SEP]</td><td>두 세그먼트 경계 표시 특수 토큰</td><td>문장 쌍 패킹의 구분자</td></tr>
+          <tr><td class="term">WordPiece</td><td>30K 어휘 서브워드 토크나이저 (##접두사)</td><td>OOV 해결, 어휘 압축</td></tr>
+          <tr><td class="term">Segment Emb</td><td>토큰이 문장 A인지 B인지 알리는 학습 임베딩</td><td>문장 쌍 구별</td></tr>
+          <tr><td class="term">Pre-training</td><td>BookCorpus+Wiki 3.3B 단어로 unlabeled 학습</td><td>범용 표현 한 번만 학습</td></tr>
+          <tr><td class="term">Fine-tuning</td><td>전 파라미터를 task별로 짧게 추가 학습</td><td>태스크별 최소 변경, 빠름</td></tr>
+          <tr><td class="term">Bidirectional</td><td>self-attention에 좌·우 마스킹 없음 (vs GPT 단방향)</td><td>NLU 성능 도약의 핵심</td></tr>
+          <tr><td class="term">GLUE</td><td>9개 NLU 태스크 통합 벤치마크</td><td>NLU 표준 평가 잣대</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 모델 사양표 -->
+  <div class="cheat-section">
+    <div class="section-title">⚙️ 모델 사양 (Base vs Large)</div>
+    <div class="card card-indigo">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>모델</th>
+            <th>$L$ (layers)</th>
+            <th>$H$ (hidden)</th>
+            <th>$A$ (heads)</th>
+            <th>FFN inner</th>
+            <th>Params</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="term">BERT-Base</td>
+            <td>12</td>
+            <td>768</td>
+            <td>12</td>
+            <td>3072</td>
+            <td>110M</td>
+            <td>GPT-1과 동일 규모 (직접 비교용)</td>
+          </tr>
+          <tr>
+            <td class="term">BERT-Large</td>
+            <td>24</td>
+            <td>1024</td>
+            <td>16</td>
+            <td>4096</td>
+            <td>340M</td>
+            <td class="best">GLUE/SQuAD 모든 SOTA</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-top:10px;">
+        💡 공통: Adam (lr 1e-4, $\beta_1=0.9, \beta_2=0.999$), warmup 10K, dropout 0.1, GELU, max_len 512, batch 256 × 1M steps (≈40 epoch / 3.3B 단어)
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: 실험 핵심 수치 -->
+  <div class="cheat-section">
+    <div class="section-title">🏆 실험 결과 핵심 수치</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>📊 GLUE (평균)</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">80.5</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">Large · 이전 SOTA +7.7</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          OpenAI GPT 72.8 · BiLSTM+ELMo 71.0 · Base 78.3
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>❓ SQuAD v1.1</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">93.2</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">F1 (Large+TriviaQA, ensemble)</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          단일 Large 91.8 F1 · 인간 91.2 F1 초과
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>❓ SQuAD v2.0</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">83.1</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">F1 (Large, 답 없음 포함)</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          이전 SOTA +5.1 · null 임계값 도입
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: 사전학습→미세조정 파이프라인 -->
+  <div class="cheat-section">
+    <div class="section-title">🔁 사전학습 → 미세조정 파이프라인</div>
+    <div class="ascii-box"><pre>
+   ┌─────────────────────────── ① PRE-TRAINING (한 번만, 비싸다) ───────────────────────────┐
+   │                                                                                       │
+   │   BookCorpus (800M) + English Wiki (2,500M)  =  3.3B 단어 (unlabeled)                 │
+   │              │                                                                        │
+   │              ▼                                                                        │
+   │   [CLS] sent_A [SEP] sent_B [SEP]  ── 15% 마스킹 (80/10/10) ──┐                       │
+   │              │                                                 │                      │
+   │              ▼                                                 ▼                      │
+   │     BERT Encoder (L/H/A) ────────────────► MLM head: L_MLM = -Σ log P(x_i | x̃)       │
+   │              │                                                 +                      │
+   │              └────► [CLS] hidden C ──────► NSP head: L_NSP = -log P(IsNext | C)       │
+   │                                                                                       │
+   │   총 손실  L = L_MLM + L_NSP    (Base: 4×TPU 4일 / Large: 16×TPU 4일)                 │
+   └─────────────────────────────────────────┬─────────────────────────────────────────────┘
+                                             │  사전학습 가중치 (한 벌)
+                                             ▼
+   ┌─────────────────────────── ② FINE-TUNING (저렴, 태스크별) ────────────────────────────┐
+   │                                                                                       │
+   │   GLUE / SQuAD / SWAG / NER / ...                                                     │
+   │              │                                                                        │
+   │              ▼                                                                        │
+   │     BERT 전 파라미터 + 작은 출력 헤드 W  ── 2~4 epoch, lr 2e-5~5e-5 ──► task SOTA      │
+   │                                                                                       │
+   │     단일 문장:  [CLS] x [SEP]                  → softmax(C W^T)                        │
+   │     문장 쌍:    [CLS] x1 [SEP] x2 [SEP]        → softmax(C W^T)                       │
+   │     QA(SQuAD): [CLS] question [SEP] passage    → start/end span logits                │
+   │     NER:       토큰별 T_i                      → softmax(T_i W^T)                     │
+   └───────────────────────────────────────────────────────────────────────────────────────┘
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ 핵심 통찰: <b style="color:#06b6d4;">"한 번 비싸게 사전학습, 무한히 싸게 재사용"</b> 패러다임을 NLP에 정착시킴.
+    </div>
+  </div>
+
+  <!-- SECTION 10: 5초 정리 -->
+  <div class="cheat-section">
+    <div class="section-title">⏱️ 5초 정리</div>
+    <div class="summary-final">
+      <h2>이 한 장으로 끝내는 BERT</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">🤔 Why</div>
+          <div class="ts-text">
+            기존 사전학습은 <b style="color:#fbbf24;">단방향</b>(GPT 좌→우, ELMo는 두 단방향 concat).
+            진정한 양방향이 필요하지만 그냥 self-attn은 자기 자신을 보는 누설 발생.
+            → <b style="color:#06b6d4;">MLM(빈칸 채우기)</b>으로 누설 없이 양방향 학습.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🎯 Where</div>
+          <div class="ts-text">
+            GLUE 11개 태스크 전부 <b style="color:#34d399;">SOTA</b> (+7.7),
+            SQuAD v1.1 인간 초과, v2.0 +5.1.
+            <b style="color:#06b6d4;">pre-train → fine-tune</b> 패러다임이 NLP 표준이 됨.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🚀 Next</div>
+          <div class="ts-text">
+            RoBERTa(NSP 제거·더 큰 배치), ALBERT(파라미터 공유), ELECTRA(치환 검출), DeBERTa(분리 attn).
+            W5 <b style="color:#ec4899;">GPT</b>(디코더-only 생성)와 양대 축 형성 → LLM 시대 본격 개막.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  BERT 핵심 요약 치트시트 · W4 · Devlin et al. (NAACL 2019, arXiv:1810.04805) · 1-page edition
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - FLAN: Finetuned Language Models Are Zero-Shot Learners</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  .paradigm-diagram { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+  .paradigm-row { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 10px; padding: 14px 16px; }
+  .paradigm-row .pname { font-weight: 700; color: #5b21b6; font-size: 0.95rem; margin-bottom: 6px; }
+  .paradigm-row .pflow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; }
+  .paradigm-row .pbox { background: white; border: 1px solid #d8b4fe; border-radius: 6px; padding: 6px 10px; color: #4c1d95; }
+  .paradigm-row .parr { color: #7c3aed; font-weight: 700; }
+
+  .cluster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
+  .cluster-card { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 12px; }
+  .cluster-card .ctitle { font-weight: 700; color: #5b21b6; font-size: 0.88rem; margin-bottom: 4px; }
+  .cluster-card .csize { font-size: 0.75rem; color: #6d28d9; margin-bottom: 6px; }
+  .cluster-card .cdsets { font-size: 0.78rem; color: #4a5568; line-height: 1.4; }
+  .cluster-card.nlu { background: #ede9fe; }
+  .cluster-card.nlg { background: #dbeafe; border-color: #93c5fd; } .cluster-card.nlg .ctitle { color: #1e40af; } .cluster-card.nlg .csize { color: #2563eb; }
+
+  .template-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  .template-box .tname { font-weight: 700; color: #92400e; font-size: 0.85rem; margin-bottom: 6px; }
+  .template-box .tcode { background: white; border: 1px dashed #fcd34d; border-radius: 6px; padding: 10px 12px; font-family: 'Consolas', monospace; font-size: 0.82rem; color: #78350f; white-space: pre-wrap; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  .scale-chart { display: flex; align-items: flex-end; gap: 14px; height: 200px; margin: 18px 0; padding: 12px; background: #f5f3ff; border-radius: 10px; border: 1px solid #c4b5fd; }
+  .scale-bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .scale-bars { display: flex; align-items: flex-end; gap: 4px; height: 160px; width: 100%; justify-content: center; }
+  .scale-bar { width: 22px; border-radius: 4px 4px 0 0; position: relative; }
+  .scale-bar.tuned { background: linear-gradient(180deg, #7c3aed, #5b21b6); }
+  .scale-bar.untuned { background: linear-gradient(180deg, #c4b5fd, #a78bfa); }
+  .scale-bar .val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 700; color: #4c1d95; white-space: nowrap; }
+  .scale-label { font-size: 0.78rem; color: #5b21b6; font-weight: 700; text-align: center; }
+  .scale-legend { display: flex; justify-content: center; gap: 16px; margin-top: 6px; font-size: 0.8rem; }
+  .scale-legend .lg { display: flex; align-items: center; gap: 4px; }
+  .scale-legend .swatch { width: 14px; height: 14px; border-radius: 3px; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Finetuned Language Models Are Zero-Shot Learners (FLAN)</div>
+  <div>
+    <span class="badge">Wei et al. (2021)</span>
+    <span class="badge">ICLR 2022</span>
+    <span class="badge">Google Research</span>
+    <span class="badge">인용 3,000+</span>
+    <span class="badge">137B 파라미터</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요·메타</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">모델·방법 구조</a>
+  <a href="#methodology">방법론 상세</a>
+  <a href="#experiments">실험 설정</a>
+  <a href="#results">결과</a>
+  <a href="#strength">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. 개요·메타 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>"Finetuned Language Models Are Zero-Shot Learners"</strong>는
+      2021년 9월 arXiv에 공개되어 2022년 ICLR에서 발표된 Google Research의 논문으로,
+      <strong>지시문 미세조정(Instruction Tuning)</strong>이라는 단순하지만 강력한 학습 패러다임을 처음 체계적으로 제안했습니다.
+      저자들은 <strong>137B 파라미터 LaMDA-PT</strong>를 베이스 모델로 삼아
+      <strong>60개 이상의 NLP 데이터셋을 자연어 지시문 형식</strong>으로 재구성하고 멀티태스크 미세조정한 결과 모델
+      <strong>FLAN (Finetuned Language Net)</strong>을 만들었습니다.
+      이 단순한 절차만으로 FLAN은 <strong>처음 보는 태스크(unseen task)에서 zero-shot 성능이 극적으로 향상</strong>되었으며,
+      평가한 25개 데이터셋 중 20개에서 약 1.3배 규모인 GPT-3 175B의 zero-shot 성능을 능가했습니다.
+      이 논문은 <strong>이후 InstructGPT · ChatGPT · Alpaca · Vicuna</strong>로 이어지는
+      "지시문 학습이 LLM의 사용성을 결정한다"는 흐름의 출발점입니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>Finetuned Language Models Are Zero-Shot Learners</td></tr>
+      <tr><td>저자 (9명)</td><td>Jason Wei*, Maarten Bosma*, Vincent Y. Zhao*, Kelvin Guu*, Adams Wei Yu, Brian Lester, Nan Du, Andrew M. Dai, Quoc V. Le (*공동 제1저자)</td></tr>
+      <tr><td>소속</td><td>Google Research</td></tr>
+      <tr><td>발표</td><td>ICLR 2022 (arXiv:2109.01652, 2021-09-03 공개, 최종 v5 2022-02)</td></tr>
+      <tr><td>분야</td><td>지시문 미세조정, Zero-shot 일반화, 멀티태스크 학습, LLM</td></tr>
+      <tr><td>베이스 모델</td><td>LaMDA-PT 137B (decoder-only Transformer, 2.49T BPE 토큰 사전학습)</td></tr>
+      <tr><td>인용 수</td><td>약 3,000+ (2026년 기준)</td></tr>
+      <tr><td>코드/데이터</td><td><a href="https://github.com/google-research/flan">github.com/google-research/flan</a> (지시문 템플릿 공개)</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"다양한 NLP 과제를 자연어 지시문으로 변환해 멀티태스크 미세조정하면, 처음 보는 과제에서도 zero-shot이 폭발적으로 향상된다"</strong></td></tr>
+    </table>
+
+    <h3>🎯 네 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">📝</div>
+        <h4>Instruction Tuning 패러다임</h4>
+        <p>사전학습-미세조정과 프롬프팅의 장점을 결합한 새 패러다임</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">🚀</div>
+        <h4>Zero-shot SOTA</h4>
+        <p>25개 중 20개 데이터셋에서 GPT-3 175B zero-shot 능가</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">📊</div>
+        <h4>핵심 성공 요인 규명</h4>
+        <p>태스크 클러스터 수·모델 크기·자연어 지시문의 필요성 입증</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">⚖️</div>
+        <h4>Scale 의존성 발견</h4>
+        <p>~100B급에서만 효과 발현, 작은 모델엔 오히려 역효과</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔬 2. 연구 배경</h2>
+
+    <h3>2.1 GPT-3의 강점과 약점</h3>
+    <p>
+      2020년 Brown et al.의 <strong>GPT-3</strong>는 175B 파라미터 자기회귀 LM이 few-shot 프롬프팅만으로
+      다양한 NLP 태스크를 풀 수 있음을 보여주며 LLM 시대의 문을 열었습니다. 그러나 GPT-3는
+      <strong>zero-shot 성능이 few-shot보다 현저히 약하다</strong>는 한계가 명백했습니다.
+      특히 reading comprehension, QA, NLI 같은 태스크에서 zero-shot 점수는 사실상 무작위 수준에 가까웠습니다.
+    </p>
+    <div class="insight-box">
+      <div class="ih">💡 핵심 가설</div>
+      <p>
+        Zero-shot 성능이 낮은 이유는 모델 능력 부족이 아니라,
+        <strong>사전학습 분포(웹 문서·대화·코드)에는 "Premise: ... Hypothesis: ... Answer:" 같은 NLI 형식이 거의 없기 때문</strong>이다.
+        만약 모델에게 "지시문을 따르는 법" 자체를 가르치면, few-shot 예시 없이도 새 태스크를 풀 수 있을 것이다.
+      </p>
+    </div>
+
+    <h3>2.2 세 가지 패러다임 비교</h3>
+    <p>FLAN은 기존 두 패러다임(사전학습-미세조정, 프롬프팅)의 단점을 동시에 해결하는 제3의 패러다임으로 제시됩니다.</p>
+    <div class="paradigm-diagram">
+      <div class="paradigm-row">
+        <div class="pname">(A) Pretrain–Finetune (BERT, T5)</div>
+        <div class="pflow">
+          <span class="pbox">사전학습 LM</span><span class="parr">→</span>
+          <span class="pbox">태스크 A에 미세조정</span><span class="parr">→</span>
+          <span class="pbox">태스크 A 추론</span>
+          <span style="color:#9f1239;font-size:0.8rem;margin-left:8px;">단점: 태스크마다 별도 모델·라벨 데이터 필요</span>
+        </div>
+      </div>
+      <div class="paradigm-row">
+        <div class="pname">(B) Prompting (GPT-3)</div>
+        <div class="pflow">
+          <span class="pbox">사전학습 LM</span><span class="parr">→</span>
+          <span class="pbox">few-shot 프롬프트 또는 prompt engineering</span><span class="parr">→</span>
+          <span class="pbox">태스크 A 추론</span>
+          <span style="color:#9f1239;font-size:0.8rem;margin-left:8px;">단점: zero-shot은 약함</span>
+        </div>
+      </div>
+      <div class="paradigm-row" style="background:#ede9fe;border:2px solid #7c3aed;">
+        <div class="pname">(C) Instruction Tuning (FLAN) ⭐</div>
+        <div class="pflow">
+          <span class="pbox">사전학습 LM</span><span class="parr">→</span>
+          <span class="pbox">A·B·C·…·N 태스크를 <strong>자연어 지시문</strong>으로 멀티태스크 미세조정</span><span class="parr">→</span>
+          <span class="pbox">처음 보는 태스크 zero-shot 추론</span>
+          <span style="color:#065f46;font-size:0.8rem;margin-left:8px;">장점: 두 패러다임의 장점 결합</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>2.3 선행 연구와의 차별점</h3>
+    <ul style="padding-left:24px; font-size:0.92rem;">
+      <li><strong>T5(Raffel et al., 2020)</strong>: 모든 NLP를 text-to-text로 통일했지만 <em>학습한 태스크에 한정</em>됨 — unseen task로의 일반화는 본격 평가하지 않음.</li>
+      <li><strong>Multi-task learning(Caruana 1997 ~ MQAN)</strong>: 여러 태스크를 함께 학습했지만 <em>자연어 지시문이 아닌 태스크 ID 토큰</em>을 사용 → 새 태스크 일반화 불가.</li>
+      <li><strong>Natural Instructions(Mishra et al., 2021)</strong>: 동시대 유사 시도이나 베이스 모델 규모(140M~)가 작아 zero-shot 효과가 미미.</li>
+      <li><strong>T0(Sanh et al., 2021)</strong>: 거의 동시에 비슷한 접근(BIG-bench 영감)을 시도했으며, FLAN과 함께 instruction tuning의 양대 출발점으로 평가됨.</li>
+    </ul>
+  </div>
+
+  <!-- 3. 모델·방법 구조 -->
+  <div class="section" id="structure">
+    <h2>🏗️ 3. 모델 · 방법 구조</h2>
+    <p>
+      FLAN은 새로운 모델 구조를 제안하지 않습니다. 핵심은 <strong>데이터 파이프라인(60+ 데이터셋 → 12 클러스터 → 지시문 템플릿화)</strong>과
+      <strong>학습 절차(멀티태스크 instruction tuning + leave-one-cluster-out 평가)</strong>에 있습니다.
+    </p>
+
+    <h3>3.1 베이스 모델 — LaMDA-PT 137B</h3>
+    <table>
+      <tr><th width="28%">항목</th><th>내용</th></tr>
+      <tr><td>구조</td><td>Decoder-only Transformer (left-to-right 자기회귀 LM)</td></tr>
+      <tr><td>파라미터</td><td>137B (참고: GPT-3 175B와 비교 대상)</td></tr>
+      <tr><td>사전학습 토큰</td><td>2.49TB BPE 토큰 (32k 어휘, SentencePiece)</td></tr>
+      <tr><td>사전학습 데이터</td><td>웹 문서(코드 포함), 대화 데이터, Wikipedia (영어 ~90%, 비영어 ~10%)</td></tr>
+      <tr><td>비고</td><td>LaMDA-PT는 <em>대화 미세조정 전</em>의 LM only 체크포인트 (LaMDA 본체와 다름)</td></tr>
+    </table>
+
+    <h3>3.2 12개 태스크 클러스터 · 62개 데이터셋</h3>
+    <p>Tensorflow Datasets에서 공개된 62개 데이터셋을 태스크 유형별로 12개 클러스터로 분류했습니다 (NLU 7 + NLG 5).</p>
+    <div class="cluster-grid">
+      <div class="cluster-card nlu"><div class="ctitle">자연어 추론 (NLI)</div><div class="csize">7 datasets</div><div class="cdsets">ANLI R1-R3, CB, MNLI, QNLI, SNLI, RTE, WNLI</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">상식 추론</div><div class="csize">4 datasets</div><div class="cdsets">CoPA, HellaSwag, PiQA, StoryCloze</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">감성 분석</div><div class="csize">4 datasets</div><div class="cdsets">IMDB, Sent140, SST-2, Yelp</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">패러프레이즈</div><div class="csize">4 datasets</div><div class="cdsets">MRPC, QQP, PAWS, STS-B</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">Closed-book QA</div><div class="csize">3 datasets</div><div class="cdsets">ARC easy/chal., NQ, TQA</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">읽기 이해</div><div class="csize">5 datasets</div><div class="cdsets">BoolQ, DROP, MultiRC, OBQA, SQuAD</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">상식 읽기 이해</div><div class="csize">2 datasets</div><div class="cdsets">CosmosQA, ReCoRD</div></div>
+      <div class="cluster-card nlu"><div class="ctitle">상호참조 해결</div><div class="csize">3 datasets</div><div class="cdsets">DPR, Winogrande, WSC273</div></div>
+      <div class="cluster-card nlg"><div class="ctitle">Struct-to-text</div><div class="csize">4 datasets</div><div class="cdsets">CommonGen, DART, E2ENLG, WEBNLG</div></div>
+      <div class="cluster-card nlg"><div class="ctitle">번역</div><div class="csize">8 datasets</div><div class="cdsets">ParaCrawl/WMT-16 EN↔DE/ES/FR/CS/FI/RO/RU/TR</div></div>
+      <div class="cluster-card nlg"><div class="ctitle">요약</div><div class="csize">11 datasets</div><div class="cdsets">CNN-DM, XSum, Gigaword, MultiNews, SamSum, AESLC, …</div></div>
+      <div class="cluster-card nlg"><div class="ctitle">기타 (Misc.)</div><div class="csize">7 datasets</div><div class="cdsets">CoQA, QuAC, TREC, CoLA, Math, Fix Punctuation, WIC</div></div>
+    </div>
+
+    <h3>3.3 데이터셋 → 지시문 템플릿 (각 10개씩)</h3>
+    <p>
+      각 데이터셋마다 사람이 직접 <strong>10개의 고유한 자연어 지시문 템플릿</strong>을 작성했습니다.
+      이 중 최대 3개는 다양성을 위해 <strong>"태스크를 뒤집은(turned around)" 템플릿</strong>입니다
+      (예: 감성 분류에 대해 "긍정 리뷰를 생성하라"는 템플릿). 학습 시 매 예제마다 10개 중 하나를 무작위로 선택합니다.
+    </p>
+    <div class="template-box">
+      <div class="tname">📌 NLI 데이터셋의 4가지 템플릿 예시 (논문 Figure 4)</div>
+      <div class="tcode">[Template 1]
+&lt;premise&gt;
+Based on the paragraph above, can we conclude that &lt;hypothesis&gt;?
+&lt;options: yes / no&gt;
+
+[Template 2]
+&lt;premise&gt;
+Can we infer the following?
+&lt;hypothesis&gt;
+&lt;options: yes / no&gt;
+
+[Template 3]
+Read the following and determine if the hypothesis can be inferred from the premise:
+Premise: &lt;premise&gt;
+Hypothesis: &lt;hypothesis&gt;
+&lt;options&gt;
+
+[Template 4, ...]  (총 10개)</div>
+    </div>
+  </div>
+
+  <!-- 4. 방법론 상세 -->
+  <div class="section" id="methodology">
+    <h2>🧮 4. 방법론 상세</h2>
+
+    <h3>4.1 학습 목표 — 표준 LM 손실</h3>
+    <p>
+      FLAN은 새 손실함수를 도입하지 않습니다. 자기회귀 LM의 표준 cross-entropy 손실을
+      <strong>(지시문 + 입력) → (타깃)</strong> 형태의 시퀀스에 그대로 적용합니다.
+    </p>
+    <div class="formula-box">
+      <div class="formula-title">📐 Instruction Tuning 손실</div>
+      <div class="formula-content">
+        $$\mathcal{L}_{\text{FLAN}} = -\mathbb{E}_{(x, y) \sim \mathcal{D}_{\text{instr}}} \;\sum_{t=1}^{|y|} \log P_\theta\bigl(y_t \mid \text{instruct}(x),\, y_{<t}\bigr)$$
+      </div>
+      <div class="formula-note">
+        $\mathcal{D}_{\text{instr}}$: 60+ 데이터셋을 무작위로 섞은 instruction-formatted 학습 분포,
+        $\text{instruct}(x)$: 입력 $x$를 무작위 선택된 자연어 템플릿으로 감싼 시퀀스,
+        $y$: 타깃 응답. 손실은 타깃 토큰에만 적용 (지시문·입력 부분은 마스킹).
+      </div>
+    </div>
+
+    <h3>4.2 Leave-One-Cluster-Out 평가 분할</h3>
+    <p>
+      FLAN의 평가 신뢰성을 결정하는 핵심 디자인입니다. <strong>"unseen task"의 정의를 가장 보수적으로</strong> 잡았습니다.
+    </p>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li>평가 대상 데이터셋 $D$가 속한 <strong>전체 클러스터</strong>의 모든 데이터셋을 instruction tuning에서 제외.</li>
+      <li>예: NLI 평가 시 — 7개 NLI 데이터셋 전부 학습에서 빠짐. 패러프레이즈 클러스터도 NLI와 유사하므로 함께 제외.</li>
+      <li>$c$개 평가 클러스터를 위해 <strong>$c$개의 별도 체크포인트</strong>를 학습 (각 체크포인트마다 다른 클러스터를 hold-out).</li>
+    </ul>
+    <div class="insight-box">
+      <div class="ih">💡 왜 이렇게 엄격하게?</div>
+      <p>
+        선행 연구는 종종 "같은 데이터셋만 빼면 unseen"으로 정의해 결과가 부풀려졌습니다.
+        FLAN은 "같은 <em>유형</em>의 모든 데이터셋을 빼야 unseen"으로 정의함으로써
+        <strong>실제 새 태스크 일반화 능력</strong>을 측정합니다. 이는 후속 instruction tuning 연구의 표준이 되었습니다.
+      </p>
+    </div>
+
+    <h3>4.3 Classification with Options</h3>
+    <p>
+      Decoder-only 모델이 분류 태스크에 자연스럽게 응답하도록, 분류 태스크에는 입력 끝에
+      <code>OPTIONS:</code> 토큰과 함께 가능한 출력 클래스 목록을 명시적으로 부착합니다.
+    </p>
+    <div class="template-box">
+      <div class="tname">📌 OPTIONS 부착 예시</div>
+      <div class="tcode">Premise: At my age you will probably have learnt one lesson.
+Hypothesis: It's not certain how many lessons you'll learn by your thirties.
+Does the premise entail the hypothesis?
+OPTIONS:
+- yes
+- it is not possible to tell
+- no</div>
+    </div>
+    <p style="font-size:0.88rem; color:#4a5568;">
+      이는 rank classification(GPT-3 방식)의 문제—"yes"를 표현하는 수많은 paraphrase에 확률 질량이 분산되는—를 우회하고,
+      모델이 정확히 어떤 선택지가 허용되는지 알게 합니다.
+    </p>
+
+    <h3>4.4 학습 구성 (Training Details)</h3>
+    <table>
+      <tr><th width="32%">항목</th><th>값</th></tr>
+      <tr><td>총 학습 스텝</td><td><strong>30,000 gradient steps</strong> (사전학습 대비 매우 짧음)</td></tr>
+      <tr><td>배치 크기</td><td>8,192 tokens</td></tr>
+      <tr><td>입력 / 타깃 길이</td><td>1024 / 256 tokens</td></tr>
+      <tr><td>옵티마이저</td><td>Adafactor (Shazeer &amp; Stern, 2018)</td></tr>
+      <tr><td>학습률</td><td>3e-5 (상수)</td></tr>
+      <tr><td>데이터셋 샘플링</td><td>examples-proportional mixing, 데이터셋당 최대 30k 예제, mixing rate cap 3,000 (Raffel et al., 2020)</td></tr>
+      <tr><td>Packing</td><td>여러 예제를 EOS로 구분해 단일 시퀀스로 결합 → 학습 효율 ↑</td></tr>
+      <tr><td>하드웨어 / 시간</td><td>TPU v3 128 cores · 약 <strong>60시간</strong> (사전학습 대비 ~1% 비용)</td></tr>
+    </table>
+  </div>
+
+  <!-- 5. 실험 설정 -->
+  <div class="section" id="experiments">
+    <h2>🧪 5. 실험 설정</h2>
+
+    <h3>5.1 평가 클러스터 (Held-out)</h3>
+    <p>실험 본편에서는 다음 7개 클러스터를 각각 hold-out으로 평가했습니다.</p>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>NLI</strong>: ANLI R1/R2/R3, CB, RTE (5 datasets)</li>
+      <li><strong>Reading Comprehension</strong>: BoolQ, MultiRC, OBQA (3 datasets)</li>
+      <li><strong>Closed-book QA</strong>: ARC-e, ARC-c, NQ, TQA (4 datasets)</li>
+      <li><strong>Translation</strong>: EN↔FR, EN↔DE, EN↔RO (WMT'14/'16, 6 평가)</li>
+      <li><strong>Commonsense Reasoning</strong>: CoPA, HellaSwag, PiQA, StoryCloze (4 datasets)</li>
+      <li><strong>Coreference Resolution</strong>: DPR, Winogrande, WSC273 (3 datasets)</li>
+      <li><strong>Struct-to-text</strong>: CommonGen, DART, E2ENLG, WEBNLG (4 datasets)</li>
+    </ul>
+
+    <h3>5.2 평가 절차</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li>각 데이터셋에서 <strong>10개 템플릿의 평균 성능</strong>을 보고 (typical natural instruction 기대 성능)</li>
+      <li>추가로 <strong>dev set best template</strong> 성능도 보고 (manual prompt engineering 시나리오)</li>
+      <li>모든 평가는 30k step 최종 체크포인트 사용</li>
+    </ul>
+
+    <h3>5.3 베이스라인</h3>
+    <table>
+      <tr><th>모델</th><th>크기</th><th>모드</th><th>역할</th></tr>
+      <tr><td>LaMDA-PT</td><td>137B</td><td>zero-shot · few-shot</td><td>instruction tuning <strong>직접 ablation</strong></td></tr>
+      <tr><td>GPT-3</td><td>175B</td><td>zero-shot · few-shot</td><td>외부 SOTA 비교 (Brown et al., 2020)</td></tr>
+      <tr><td>GLaM</td><td>64B/64E (MoE)</td><td>zero-shot · one-shot</td><td>외부 SOTA 비교 (Du et al., 2021)</td></tr>
+      <tr><td>Supervised</td><td>T5/BERT 등</td><td>fully supervised</td><td>상한선 참조</td></tr>
+    </table>
+
+    <h3>5.4 Ablation 실험 (3종)</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><strong>① 클러스터 개수 효과</strong>: 1 → 7개 클러스터로 점진적 증가 (해당 클러스터 11~39 데이터셋)</li>
+      <li><strong>② 모델 크기 효과 (Scaling Law)</strong>: 422M / 2B / 8B / 68B / 137B 5단계 비교</li>
+      <li><strong>③ 자연어 지시문의 필요성</strong>: (i) no template (ii) dataset name only (iii) natural instruction(FLAN) 비교</li>
+    </ul>
+  </div>
+
+  <!-- 6. 결과 -->
+  <div class="section" id="results">
+    <h2>📈 6. 실험 결과</h2>
+
+    <h3>6.1 핵심 결과 — 25개 데이터셋 zero-shot 비교</h3>
+    <table>
+      <tr><th>태스크 클러스터</th><th>대표 데이터셋</th><th>GPT-3 175B zero-shot</th><th>GPT-3 175B few-shot</th><th><strong>FLAN 137B zero-shot</strong></th><th>차이 vs GPT-3 zs</th></tr>
+      <tr><td>NLI (5)</td><td>ANLI R1-R3, CB, RTE</td><td>42.9 (평균)</td><td>49.8</td><td class="best">55.7</td><td>+12.8</td></tr>
+      <tr><td>Reading Comp. (3)</td><td>BoolQ, MultiRC, OBQA</td><td>53.2</td><td>56.2</td><td class="best">72.6</td><td>+19.4</td></tr>
+      <tr><td>Closed-book QA (4)</td><td>ARC-e/c, NQ, TQA</td><td>56.6</td><td>63.7</td><td class="best">77.4</td><td>+20.8</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">
+      <strong>FLAN zero-shot이 GPT-3 zero-shot을 25개 중 20개에서 능가, GPT-3 few-shot을 10개에서 능가</strong>.
+      특히 ANLI, RTE, BoolQ, AI2-ARC, OpenbookQA, StoryCloze에서 few-shot GPT-3까지 큰 폭으로 추월.
+    </p>
+
+    <h3>6.2 태스크 유형별 결과 패턴</h3>
+    <table>
+      <tr><th>태스크 유형</th><th>FLAN의 효과</th><th>설명</th></tr>
+      <tr><td class="best">NLI</td><td class="best">매우 큼</td><td>"Does &lt;p&gt; mean &lt;h&gt;?"처럼 자연스러운 질문화 가능 → 사전학습 분포와 가까워짐</td></tr>
+      <tr><td class="best">Reading Comp.</td><td class="best">매우 큼</td><td>MultiRC, OBQA, BoolQ 모두 GPT-3 zero-shot 대폭 추월</td></tr>
+      <tr><td class="best">Closed-book QA</td><td class="best">매우 큼</td><td>4개 데이터셋 모두 GPT-3 능가</td></tr>
+      <tr><td>Translation (X→EN)</td><td>큼</td><td>FR/DE/RO → EN: zero-shot GPT-3 능가, supervised에 근접</td></tr>
+      <tr><td>Translation (EN→X)</td><td>중간</td><td>영어 토크나이저·영어 중심 사전학습 한계로 약함</td></tr>
+      <tr><td class="worst">Commonsense (HellaSwag 등)</td><td class="worst">미미/역효과</td><td>"문장 완성"으로 정식화된 태스크는 사전학습 LM 목적과 동일 → instruction redundant</td></tr>
+      <tr><td class="worst">Coreference (Winogrande 등)</td><td class="worst">미미</td><td>마찬가지로 LM 목적과 형식이 겹침. 7개 태스크 중 3개만 LaMDA-PT 능가</td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">🎯 핵심 패턴</div>
+      <p>
+        Instruction tuning은 <strong>"명령형으로 자연스럽게 표현 가능한 태스크"</strong>(NLI, QA, 번역, struct-to-text)에서 매우 효과적이고,
+        <strong>"이미 사전학습 LM이 잘하는 문장 완성 형태"</strong>(commonsense, coreference)에서는 도움이 없거나 오히려 해롭다.
+      </p>
+    </div>
+
+    <h3>6.3 Ablation ① — Cluster 수 효과</h3>
+    <table>
+      <tr><th>클러스터 수</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+      <tr><td>데이터셋 수</td><td>(11)</td><td>(20)</td><td>(26)</td><td>(30)</td><td>(34)</td><td>(37)</td><td>(39)</td></tr>
+      <tr><td>3 held-out 평균 (%)</td><td>49.9</td><td>55.0</td><td>59.3</td><td>59.2</td><td>60.8</td><td>61.9</td><td class="best">63.5</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">
+      클러스터를 1→7개로 늘릴 때마다 unseen task 평균 성능이 단조 증가 (49.9 → 63.5).
+      <strong>아직 포화에 이르지 않음</strong> → 더 많은 클러스터로 추가 향상 여지 큼 (실제로 후속 FLAN-T5는 1,800+ 태스크로 확장).
+    </p>
+
+    <h3>6.4 Ablation ② — Scaling Law (모델 크기)</h3>
+    <div class="scale-chart">
+      <div class="scale-bar-group">
+        <div class="scale-bars">
+          <div class="scale-bar untuned" style="height:50%"><span class="val">~32</span></div>
+          <div class="scale-bar tuned" style="height:42%"><span class="val">~27</span></div>
+        </div>
+        <div class="scale-label">422M</div>
+      </div>
+      <div class="scale-bar-group">
+        <div class="scale-bars">
+          <div class="scale-bar untuned" style="height:55%"><span class="val">~35</span></div>
+          <div class="scale-bar tuned" style="height:48%"><span class="val">~31</span></div>
+        </div>
+        <div class="scale-label">2B</div>
+      </div>
+      <div class="scale-bar-group">
+        <div class="scale-bars">
+          <div class="scale-bar untuned" style="height:62%"><span class="val">~40</span></div>
+          <div class="scale-bar tuned" style="height:60%"><span class="val">~38</span></div>
+        </div>
+        <div class="scale-label">8B</div>
+      </div>
+      <div class="scale-bar-group">
+        <div class="scale-bars">
+          <div class="scale-bar untuned" style="height:72%"><span class="val">~46</span></div>
+          <div class="scale-bar tuned" style="height:88%"><span class="val">~56</span></div>
+        </div>
+        <div class="scale-label">68B</div>
+      </div>
+      <div class="scale-bar-group">
+        <div class="scale-bars">
+          <div class="scale-bar untuned" style="height:78%"><span class="val">~50</span></div>
+          <div class="scale-bar tuned" style="height:98%"><span class="val">~62</span></div>
+        </div>
+        <div class="scale-label">137B</div>
+      </div>
+    </div>
+    <div class="scale-legend">
+      <div class="lg"><div class="swatch" style="background:#a78bfa;"></div>Untuned (LaMDA-PT)</div>
+      <div class="lg"><div class="swatch" style="background:#5b21b6;"></div>Instruction-tuned (FLAN)</div>
+    </div>
+    <div class="critical-box">
+      <div class="ch">⚠️ 놀라운 발견 — 작은 모델에서는 역효과</div>
+      <p>
+        ≤8B 모델에서는 instruction tuning이 오히려 unseen task 성능을 <strong>떨어뜨렸다</strong>.
+        저자 가설: 작은 모델은 ~40개 태스크를 외우는 데 전체 capacity가 소진되어 일반화 여력이 없음.
+        ≥68B에서야 비로소 "지시문을 따르는 법" 자체를 학습할 capacity가 남아 unseen task로 일반화함.
+        이는 <strong>instruction tuning이 본질적으로 emergent ability</strong>임을 시사.
+      </p>
+    </div>
+
+    <h3>6.5 Ablation ③ — 자연어 지시문의 필요성</h3>
+    <table>
+      <tr><th>학습 setup</th><th>학습 시 형식</th><th>평가 시 형식</th><th>4-cluster 평균 zero-shot (%)</th></tr>
+      <tr><td>No template</td><td>입력→출력만</td><td>natural instruction</td><td class="worst">37.3</td></tr>
+      <tr><td>Dataset name only</td><td>"[Translation: WMT'14 to French] ..."</td><td>natural instruction</td><td>46.6</td></tr>
+      <tr><td>Dataset name only</td><td>"[Translation: WMT'14 to French] ..."</td><td>dataset name 형식</td><td>47.0</td></tr>
+      <tr><td><strong>FLAN (natural instructions)</strong></td><td>자연어 지시문</td><td>자연어 지시문</td><td class="best">55.2</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">
+      자연어 지시문 학습이 단순 멀티태스크 학습보다 <strong>+8~18점</strong> 우위 →
+      "instruction tuning"의 효과는 <strong>multi-task가 아니라 자연어 지시문 자체에서 나옴</strong>이 입증됨.
+    </p>
+
+    <h3>6.6 Few-shot exemplars 추가 효과</h3>
+    <p>
+      Zero-shot FLAN에 few-shot 예시를 추가하면 모든 클러스터에서 성능이 추가로 향상되며,
+      특히 <strong>출력 공간이 크고 복잡한 태스크</strong>(struct-to-text, 번역, closed-book QA)에서 효과가 큼.
+      덤으로 <strong>템플릿 간 표준편차 감소</strong> → prompt sensitivity 개선.
+    </p>
+  </div>
+
+  <!-- 7. 강점·한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li><strong>Zero-shot SOTA</strong>: GPT-3 175B(1.3배 큰 모델) zero-shot을 25개 중 20개에서 능가</li>
+          <li><strong>학습 비용 저렴</strong>: 30k step · 60시간(TPUv3 128코어), 사전학습 대비 ~1% 비용</li>
+          <li><strong>방법의 단순함·범용성</strong>: 새로운 모델 구조·손실 함수 없이 데이터 형식만 바꿈</li>
+          <li><strong>Prompt robustness 향상</strong>: 10개 템플릿 평균 성능 안정, prompt engineering 의존도 ↓</li>
+          <li><strong>엄격한 평가 프로토콜</strong>: leave-one-cluster-out으로 진정한 unseen task 일반화 측정</li>
+          <li><strong>오픈소스</strong>: 지시문 템플릿·태스크 정의 공개 → 후속 연구·재현성 촉진</li>
+          <li><strong>해석 가능한 ablation</strong>: 클러스터 수·모델 크기·지시문 필요성 세 축을 깔끔히 분리 검증</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>⚠️ 한계</h4>
+        <ul>
+          <li><strong>작은 모델 역효과</strong>: ≤8B에서는 오히려 성능 저하 → emergent ability에 의존</li>
+          <li><strong>"명령 가능 태스크"에 한정된 효과</strong>: commonsense·coreference 같은 LM-style 태스크엔 도움 없음</li>
+          <li><strong>EN→X 번역 약세</strong>: 영어 중심 사전학습 + 영어 SentencePiece 토크나이저 한계</li>
+          <li><strong>데이터 큐레이션 비용</strong>: 데이터셋당 10개 템플릿을 사람이 직접 작성 — 확장에 사람 노력 필요</li>
+          <li><strong>인간 선호도 미반영</strong>: 정답 라벨만 학습 → 안전성·유용성·어조는 RLHF 등 별도 단계 필요</li>
+          <li><strong>오픈엔디드 생성 평가 부재</strong>: 대화·요약 품질의 인간 평가 거의 없음</li>
+          <li><strong>학습 데이터 누수 위험</strong>: 일부 평가 데이터셋이 LaMDA-PT 웹 사전학습에 포함됐을 가능성</li>
+          <li><strong>LaMDA-PT 비공개</strong>: 베이스 모델 자체는 비공개 → 완전한 재현 불가능</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 후속 연구가 채운 빈틈</div>
+      <p>
+        <strong>InstructGPT</strong>(2022)는 RLHF로 인간 선호도를 추가 학습해 유용성·안전성 문제를 해결,
+        <strong>T0</strong>(2021)·<strong>Super-NaturalInstructions</strong>(2022)는 오픈 베이스 모델로 instruction tuning을 확장,
+        <strong>FLAN-T5/FLAN-PaLM</strong>(2022)은 1,800+ 태스크 + CoT로 본 논문의 후속 작업,
+        <strong>Self-Instruct</strong>(2022)는 사람이 직접 템플릿을 쓰지 않고 LLM이 자가 생성하는 비용 절감 방식 제안.
+      </p>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 영향력 타임라인</h2>
+    <p>
+      FLAN 이전 instruction tuning은 모호한 개념이었지만, 이 논문 이후 사실상 모든 사용성 있는 LLM의 <strong>표준 학습 단계</strong>가 되었습니다.
+    </p>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2021.09</div>
+        <div class="content">
+          <h5>FLAN 공개 (본 논문)</h5>
+          <p>arXiv 2109.01652 첫 공개. 거의 동시기 T0(Sanh et al., BigScience)도 유사 접근 — instruction tuning 양대 출발점.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022.03</div>
+        <div class="content">
+          <h5>InstructGPT (OpenAI)</h5>
+          <p>FLAN 식 supervised instruction tuning + RLHF(인간 선호 강화학습) 결합. 1.3B InstructGPT가 175B GPT-3보다 사용자 선호도 높음을 입증 → ChatGPT의 직접 전신.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022.04</div>
+        <div class="content">
+          <h5>Super-NaturalInstructions (Wang et al.)</h5>
+          <p>1,616개 NLP 태스크 instruction 데이터셋 공개. FLAN의 12 클러스터 확장판 — instruction tuning 데이터 규모 경쟁 본격화.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022.10</div>
+        <div class="content">
+          <h5>FLAN-T5 / FLAN-PaLM (Chung et al.)</h5>
+          <p>본 논문 직접 후속. 1,836개 태스크 + Chain-of-Thought 통합 instruction tuning. FLAN-T5는 현재까지 오픈모델 instruction tuning의 표준 베이스라인.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022.11</div>
+        <div class="content">
+          <h5>ChatGPT 출시 (OpenAI)</h5>
+          <p>InstructGPT 계보의 대화 특화 모델. FLAN이 보여준 "instruction tuning이 zero-shot 사용성을 결정한다"는 원칙이 대중 LLM으로 결실.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022.12</div>
+        <div class="content">
+          <h5>Self-Instruct (Wang et al.)</h5>
+          <p>사람 대신 LLM이 직접 instruction 데이터 생성. FLAN의 "사람 작성 10 템플릿/태스크"의 비용 한계를 우회 → 이후 Alpaca의 핵심 방법론.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023.03</div>
+        <div class="content">
+          <h5>Alpaca · Vicuna · Dolly (오픈소스 폭발)</h5>
+          <p>Stanford Alpaca: LLaMA 7B + Self-Instruct로 생성한 52k instruction → $600에 ChatGPT급 모델 학습 시연. Vicuna(ShareGPT 데이터), Dolly(Databricks) 등 오픈 instruction tuning 대유행.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023~2024</div>
+        <div class="content">
+          <h5>지시문 데이터셋 인플레이션</h5>
+          <p>WizardLM(Evol-Instruct), UltraChat, OpenAssistant, FLAN-v2 collection 등 수백만 instruction 데이터셋 공개. "instruction tuning은 LLM 출시 직전 필수 단계"라는 인식 정착.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024~2026</div>
+        <div class="content">
+          <h5>SFT → DPO/IPO → 합성 데이터 시대로</h5>
+          <p>FLAN식 supervised fine-tuning은 여전히 모든 LLM(GPT-4, Claude, Gemini, LLaMA-3, Qwen, Mistral, DeepSeek 등)의 첫 사후학습 단계로 유지. 이후 DPO·KTO 같은 선호 최적화로 정제. 합성 instruction 데이터(Phi 시리즈)도 본질은 FLAN 패러다임.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 9. 비판적 평가</h2>
+
+    <h3>9.1 RLHF와의 관계 — FLAN이 못 한 것</h3>
+    <p>
+      FLAN은 <strong>supervised instruction tuning (SFT)</strong>의 출발점이지만,
+      "사용자가 원하는 답을 생성"하는 능력은 정답 라벨만으로는 학습되지 않는 부분이 있습니다.
+      InstructGPT 논문(Ouyang et al., 2022)이 명시했듯,
+      <strong>① SFT → ② Reward Model 학습 → ③ PPO로 RLHF</strong> 3단계 중 FLAN은 ①에 해당합니다.
+      ②③는 안전성·정중함·거절·도움됨 같은 <em>주관적이고 비정형적인</em> 차원을 다룹니다.
+      따라서 FLAN을 따라가도 "ChatGPT 같은 대화 어시스턴트"는 아직 만들어지지 않으며,
+      이를 위해선 인간 선호도 데이터와 강화학습 단계가 추가로 필요합니다.
+    </p>
+    <table>
+      <tr><th>단계</th><th>학습 신호</th><th>대표 논문</th><th>해결하는 문제</th></tr>
+      <tr><td>1. Instruction Tuning (FLAN)</td><td>정답 라벨</td><td>FLAN, T0, FLAN-T5</td><td>지시문을 따르는 능력, zero-shot 일반화</td></tr>
+      <tr><td>2. Reward Modeling</td><td>인간 선호 쌍</td><td>InstructGPT</td><td>주관적 "좋음" 학습</td></tr>
+      <tr><td>3. RLHF (PPO/DPO)</td><td>보상 모델 / 선호 직접</td><td>InstructGPT, DPO</td><td>안전성·유용성·어조 정제</td></tr>
+    </table>
+
+    <h3>9.2 Self-Instruct 흐름과의 비교</h3>
+    <p>
+      FLAN의 가장 큰 운영상 한계는 <strong>"사람이 데이터셋당 10개 템플릿을 직접 써야 한다"</strong>는 점이었습니다.
+      62개 데이터셋 × 10개 = 620개 템플릿이지만, 새 태스크가 추가될수록 비용이 선형 증가합니다.
+      Wang et al.의 <strong>Self-Instruct</strong>(2022)는 175개 seed instruction에서 시작해 GPT-3가 스스로 52k instruction을 생성하는 부트스트래핑 방법을 제안,
+      <strong>"사람 큐레이션 → LLM 자가 생성"</strong> 패러다임 전환을 이뤄냈습니다.
+      이는 Stanford Alpaca의 핵심이 되며 오픈소스 instruction tuning 폭발의 도화선이 됐습니다.
+      현재는 두 흐름이 결합 — <strong>FLAN-v2 collection</strong>(수동 큐레이션 1,800+ 태스크)과
+      <strong>Evol-Instruct/UltraChat</strong>(합성) 데이터를 함께 섞는 것이 표준입니다.
+    </p>
+
+    <h3>9.3 오픈소스 인스트럭션 데이터셋 보급</h3>
+    <p>
+      FLAN 논문은 코드와 지시문 템플릿을 <a href="https://github.com/google-research/flan">github.com/google-research/flan</a>에 공개해
+      <strong>"instruction data is the new oil"</strong>이라는 흐름의 첫 공개 데이터 자원이 되었습니다.
+      이후 다음과 같은 공개 instruction 컬렉션이 잇따라 등장:
+    </p>
+    <table>
+      <tr><th>데이터셋</th><th>발표</th><th>규모</th><th>특징</th></tr>
+      <tr><td>FLAN (본 논문)</td><td>2021</td><td>62 datasets · 620 templates</td><td>사람 큐레이션 출발점</td></tr>
+      <tr><td>T0/P3</td><td>2021</td><td>62 datasets · 2000+ prompts</td><td>BigScience 공개, 영문 NLP 표준</td></tr>
+      <tr><td>Super-NaturalInstructions</td><td>2022</td><td>1,616 tasks · 76 lang</td><td>다국어, 정의·예시·설명 포함</td></tr>
+      <tr><td>FLAN-v2 Collection</td><td>2022</td><td>1,836 tasks + CoT</td><td>본 논문 후속, 현재 표준</td></tr>
+      <tr><td>Self-Instruct / Alpaca</td><td>2022/2023</td><td>52k 합성</td><td>GPT-3 자가 생성</td></tr>
+      <tr><td>OpenAssistant (OASST1)</td><td>2023</td><td>161k 사람 대화</td><td>크라우드소싱, 다국어</td></tr>
+      <tr><td>UltraChat / WizardLM</td><td>2023</td><td>1M+ 합성</td><td>GPT-4 augmentation, 복잡 지시</td></tr>
+    </table>
+
+    <h3>9.4 재현성·일반화 가능성에 대한 의문</h3>
+    <p>
+      FLAN의 핵심 결과는 137B LaMDA-PT라는 <strong>비공개 베이스 모델</strong>에 의존합니다.
+      후속 연구(FLAN-T5)가 T5 오픈 모델로 효과를 재현하긴 했으나,
+      "≥68B에서야 효과가 나타난다"는 scaling 결론은 작은 오픈 모델에 instruction tuning을 적용하는 실무자에게
+      <strong>"왜 내 7B 모델은 안 될까?"</strong>라는 혼란을 줬습니다.
+      후속 연구들은 <strong>① 더 많은 태스크, ② CoT 통합, ③ 더 다양한 instruction 다양성</strong>을 통해
+      작은 모델에서도 효과를 끌어내는 방향으로 발전했습니다 (FLAN-T5-Large 780M에서도 의미 있는 효과).
+    </p>
+
+    <div class="critical-box">
+      <div class="ch">⚠️ 주요 비판점</div>
+      <p>
+        1. <strong>비공개 베이스 모델</strong>: LaMDA-PT 137B 비공개로 정확한 재현 불가.<br>
+        2. <strong>Scale 의존성</strong>: ≥~100B에서만 효과 → 실무 7B 모델 사용자에게 한계.<br>
+        3. <strong>안전성·정렬 미고려</strong>: 정답만 학습 → toxic/biased 출력 그대로 노출. RLHF 단계 필수.<br>
+        4. <strong>"명령형 NLP 태스크" 편향</strong>: 학술 벤치마크 중심 → 코딩·수학·창작 등 현실 LLM 사용 사례 미포괄.<br>
+        5. <strong>인간 큐레이션 비용</strong>: 데이터셋당 10 템플릿 수작업 → Self-Instruct로 우회됨.<br>
+        6. <strong>벤치마크 누수 위험</strong>: LaMDA-PT의 2.49TB 웹 사전학습에 평가 데이터가 포함됐을 가능성 검토 미흡.<br>
+        7. <strong>오픈엔디드 평가 부재</strong>: 모든 평가가 정답 라벨 기반 객관식·짧은 답 → MT-Bench/AlpacaEval 같은 LLM-as-judge 평가는 후속 연구의 몫.
+      </p>
+    </div>
+
+    <h3>9.5 한국어 NLP에 미친 영향</h3>
+    <p>
+      FLAN 패러다임은 한국어 LLM에도 그대로 이식됐습니다.
+      <strong>KoAlpaca</strong>(2023, Self-Instruct + KoGPT/Polyglot-ko 기반),
+      <strong>KULLM</strong>(고려대), <strong>KoVicuna</strong>, <strong>HyperCLOVA X · EXAONE · 42dot의 instruction tuning 단계</strong>,
+      <strong>Polyglot-ko-instruct</strong>, <strong>KOAT</strong>(KO-Alpaca-Tuned) 등은 모두 본 논문의 SFT 패러다임을 한국어 데이터에 적용한 사례입니다.
+      특히 <strong>KoBEST, KMMLU, Ko-LLM-Leaderboard</strong> 등 한국어 평가 체계도
+      FLAN처럼 "다양한 태스크의 zero-shot 일반화"를 기본 측정 지표로 채택했습니다.
+    </p>
+
+    <h3>9.6 후속 변형 정리</h3>
+    <table>
+      <tr><th>범주</th><th>대표 모델/데이터</th><th>핵심 아이디어</th></tr>
+      <tr><td>SFT 확장</td><td>FLAN-T5, FLAN-PaLM, T0++</td><td>태스크 수·다양성 확장 + CoT 추가</td></tr>
+      <tr><td>인간 선호 결합</td><td>InstructGPT, ChatGPT, Claude</td><td>SFT 후 Reward Model + RLHF/RLAIF</td></tr>
+      <tr><td>합성 instruction</td><td>Self-Instruct, Alpaca, Evol-Instruct, WizardLM</td><td>LLM이 instruction을 자가 생성</td></tr>
+      <tr><td>선호 직접 최적화</td><td>DPO, IPO, KTO, ORPO</td><td>Reward Model 없이 선호 쌍 직접 학습</td></tr>
+      <tr><td>도메인/태스크 특화</td><td>Code Alpaca, MetaMath, MAmmoTH, Med-PaLM</td><td>코드·수학·의료 등 특정 도메인 instruction</td></tr>
+      <tr><td>다국어/한국어</td><td>BLOOMZ, mT0, KoAlpaca, KULLM</td><td>다국어 instruction 데이터로 확장</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">🎯 종합 평가</div>
+      <p>
+        FLAN은 새로운 모델 구조도, 새로운 손실 함수도 제안하지 않았지만,
+        <strong>"데이터를 자연어 지시문으로 다시 쓴다"</strong>는 단순한 발상으로 LLM 시대의 학습 파이프라인을 재정의한 논문입니다.
+        그 핵심 통찰 — <strong>"지시문 따르기는 학습 가능하고, 이는 처음 보는 태스크로 일반화된다"</strong> —
+        은 InstructGPT → ChatGPT → 오픈소스 instruction tuning 폭발로 직접 이어졌습니다.
+        2026년 현재 상용·오픈소스 가릴 것 없이 모든 LLM의 사후학습은 FLAN이 정의한 SFT 단계로 시작하며,
+        그 위에 DPO/RLHF/합성 데이터가 얹히는 구조가 표준입니다.
+        한계(작은 모델 비효율, 큐레이션 비용, 안전성 미고려)는 모두 후속 연구로 해소되며 패러다임의 견고함을 역설적으로 증명했습니다.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W6 FLAN · 2026-06-29 ~ 2026-07-05 · c:\_proj\study_for_article_of_ai\w6\</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Transformer</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+
+  /* 히어로 */
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.5); }
+  .hero .eng { font-size: 0.92rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+
+  /* 레이아웃 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+
+  /* 카드 */
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #a5f3fc; }
+
+  /* 통계 카드 */
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+
+  /* 네온 수식 박스 */
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); position: relative; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+
+  /* ASCII 다이어그램 */
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #a5f3fc; line-height: 1.4; white-space: pre; }
+
+  /* 표 */
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+
+  /* 섹션 타이틀 */
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #06b6d4; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+
+  /* 어텐션 시각화 */
+  .attn-vis { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 10px 0; }
+  .attn-sentence { font-size: 0.95rem; line-height: 2.2; text-align: center; color: #cbd5e1; }
+  .attn-it { background: #ec4899; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 700; box-shadow: 0 0 8px rgba(236,72,153,0.5); }
+  .attn-animal { background: #06b6d4; color: #0a0f1f; padding: 2px 8px; border-radius: 4px; font-weight: 700; box-shadow: 0 0 8px rgba(6,182,212,0.5); }
+  .attn-weak { color: #475569; }
+  .attn-arrow { display: block; text-align: center; font-size: 1.4rem; color: #f59e0b; margin: 4px 0; }
+  .attn-note { font-size: 0.8rem; color: #94a3b8; text-align: center; margin-top: 8px; }
+
+  /* 5초 정리 */
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #155e75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #06b6d4; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+
+  /* 한 줄 요약 */
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ Transformer 핵심 요약 치트시트</h1>
+  <div class="eng">Attention Is All You Need</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Vaswani et al. 2017</span>
+    <span class="mb mb-green">Google Brain / Research</span>
+    <span class="mb mb-orange">NeurIPS 2017</span>
+    <span class="mb mb-cyan">핵심 요약</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 헤더 + 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">8명</div>
+        <div class="lbl">공동 저자 (Vaswani 외)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">NeurIPS</div>
+        <div class="lbl">2017 (arXiv 1706.03762)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">28.4</div>
+        <div class="lbl">BLEU EN→DE (SOTA)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">100K+</div>
+        <div class="lbl">피인용수 (역대 1위급)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">💡 이 논문 한 줄로</div>
+    <div class="oneliner">
+      <span class="hl">RNN/CNN 없이 self-attention만으로</span> 시퀀스 변환 →
+      <span class="hl">병렬화 · 장거리 의존성</span>을 동시에 해결
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 수식 6개 -->
+  <div class="cheat-section">
+    <div class="section-title">🧮 핵심 수식 6선 (반드시 외울 것)</div>
+    <div class="grid-2">
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">① Scaled Dot-Product Attention</div>
+        <div class="nf-body">$\text{Attention}(Q,K,V) = \text{softmax}\!\left(\dfrac{QK^\top}{\sqrt{d_k}}\right)V$</div>
+        <div class="nf-note">$\sqrt{d_k}$ 스케일링: 큰 내적으로 softmax 기울기 소실 방지</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">② Multi-Head Attention</div>
+        <div class="nf-body">$\text{MultiHead}(Q,K,V) = \text{Concat}(\text{head}_1,\dots,\text{head}_h)W^O$</div>
+        <div class="nf-note">$h$개의 서로 다른 표현 부분공간을 동시에 학습</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">③ 각 Head 정의</div>
+        <div class="nf-body">$\text{head}_i = \text{Attention}(QW_i^Q, KW_i^K, VW_i^V)$</div>
+        <div class="nf-note">$W_i^Q,W_i^K \in \mathbb{R}^{d_{model}\times d_k}$, $W_i^V \in \mathbb{R}^{d_{model}\times d_v}$</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">④ Positional Encoding (sin/cos)</div>
+        <div class="nf-body">
+          $PE_{(pos,2i)} = \sin(pos/10000^{2i/d_{model}})$<br>
+          $PE_{(pos,2i+1)} = \cos(pos/10000^{2i/d_{model}})$
+        </div>
+        <div class="nf-note">학습 없이도 상대 위치 $PE_{pos+k}$가 $PE_{pos}$의 선형결합</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">⑤ Position-wise FFN</div>
+        <div class="nf-body">$\text{FFN}(x) = \max(0,\, xW_1 + b_1)\, W_2 + b_2$</div>
+        <div class="nf-note">2-layer MLP, 모든 위치에 동일 적용 (kernel-size 1 conv)</div>
+      </div>
+
+      <div class="neon-formula formula-card">
+        <div class="nf-title">⑥ Residual + LayerNorm</div>
+        <div class="nf-body">$\text{LayerNorm}(x + \text{Sublayer}(x))$</div>
+        <div class="nf-note">깊은 스택에서 그래디언트 흐름 안정화 (Post-LN 방식)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 4: Transformer ASCII 구조도 -->
+  <div class="cheat-section">
+    <div class="section-title">🏗️ Transformer 전체 구조 (Encoder-Decoder)</div>
+    <div class="ascii-box"><pre>
+                  ┌───────────── ENCODER (Nx=6) ─────────────┐         ┌───────────── DECODER (Nx=6) ─────────────┐
+                  │                                          │         │                                          │
+   Input tokens   │   ┌─────────────────────────────────┐    │         │   ┌─────────────────────────────────┐    │  Output tokens
+   (src, BPE)     │   │  Multi-Head Self-Attention      │    │         │   │  Masked Multi-Head Self-Attn    │    │  (tgt, shifted right)
+        │         │   │  (Q=K=V from prev layer)        │    │         │   │  (미래 토큰 마스킹: causal)      │    │       │
+        ▼         │   └────────────┬────────────────────┘    │         │   └────────────┬────────────────────┘    │       ▼
+   ┌──────────┐   │                │ + Residual & LayerNorm  │         │                │ + Residual & LayerNorm  │   ┌──────────┐
+   │ Embedding│   │   ┌────────────▼────────────────────┐    │         │   ┌────────────▼────────────────────┐    │   │ Embedding│
+   │   × √d   │   │   │  Position-wise FFN              │    │         │   │  Cross-Attention                │◀───┼───┤   × √d   │
+   └────┬─────┘   │   │  (ReLU, 512→2048→512)           │    │         │   │  Q = decoder, K=V = encoder out │    │   └────┬─────┘
+        +         │   └────────────┬────────────────────┘    │         │   └────────────┬────────────────────┘    │        +
+   ┌──────────┐   │                │ + Residual & LayerNorm  │         │                │ + Residual & LayerNorm  │   ┌──────────┐
+   │ Pos Enc  │   │                ▼                         │   ───▶  │   ┌────────────▼────────────────────┐    │   │ Pos Enc  │
+   │ sin/cos  │   │           (× N=6 stack)                  │ encoder │   │  Position-wise FFN              │    │   │ sin/cos  │
+   └──────────┘   │                                          │ outputs │   └────────────┬────────────────────┘    │   └──────────┘
+                  └──────────────────────────────────────────┘         │                │ + Residual & LayerNorm  │
+                                                                       │                ▼                         │
+                                                                       │           (× N=6 stack)                  │
+                                                                       └────────────────┬─────────────────────────┘
+                                                                                        ▼
+                                                                                ┌────────────────┐
+                                                                                │ Linear + Softmax│  →  next-token 확률
+                                                                                └────────────────┘
+    </pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ 디코더의 <span style="color:#06b6d4; font-weight:700;">Cross-Attention</span>이 인코더 출력(K,V)과 디코더 상태(Q)를 연결하는 핵심 경로
+    </div>
+  </div>
+
+  <!-- SECTION 5: 핵심 용어표 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 10선</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr><th style="width:18%;">용어</th><th>한 줄 정의</th><th style="width:22%;">왜 중요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">Self-Attention</td><td>같은 시퀀스 내부에서 Q,K,V를 모두 추출해 토큰 간 가중합</td><td>장거리 의존성 $O(1)$ 경로</td></tr>
+          <tr><td class="term">Multi-Head</td><td>$h$개 부분공간에서 병렬 attention 후 concat</td><td>다양한 관계 동시 포착</td></tr>
+          <tr><td class="term">Positional Encoding</td><td>sin/cos 주기 함수로 위치 정보 주입</td><td>순서 없는 attention 보완</td></tr>
+          <tr><td class="term">Q / K / V</td><td>Query=질의, Key=색인, Value=내용</td><td>attention의 3요소</td></tr>
+          <tr><td class="term">Masked Attention</td><td>디코더에서 미래 토큰 가리는 −∞ 마스크</td><td>autoregressive 보존</td></tr>
+          <tr><td class="term">FFN (Position-wise)</td><td>위치별 동일 2-layer MLP (512→2048→512)</td><td>토큰별 비선형 변환</td></tr>
+          <tr><td class="term">LayerNorm</td><td>특성 차원 정규화 (batch가 아님)</td><td>시퀀스 길이 무관 안정성</td></tr>
+          <tr><td class="term">Residual</td><td>$x + \text{Sublayer}(x)$ 잔차 연결</td><td>그래디언트 직통 경로</td></tr>
+          <tr><td class="term">BPE</td><td>Byte-Pair Encoding 서브워드 토크나이저</td><td>OOV 해결, 어휘 압축</td></tr>
+          <tr><td class="term">Label Smoothing</td><td>정답 1.0→0.9, 나머지에 0.1 분배 ($\epsilon_{ls}=0.1$)</td><td>과신 방지, BLEU↑</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 하이퍼파라미터 표 -->
+  <div class="cheat-section">
+    <div class="section-title">⚙️ 하이퍼파라미터 (base vs big)</div>
+    <div class="card card-indigo">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>모델</th>
+            <th>$N$ (layers)</th>
+            <th>$d_{model}$</th>
+            <th>$d_{ff}$</th>
+            <th>$h$ (heads)</th>
+            <th>$d_k = d_v$</th>
+            <th>Dropout</th>
+            <th>Params</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="term">Transformer-base</td>
+            <td>6</td>
+            <td>512</td>
+            <td>2048</td>
+            <td>8</td>
+            <td>64</td>
+            <td>0.1</td>
+            <td>65M</td>
+          </tr>
+          <tr>
+            <td class="term">Transformer-big</td>
+            <td>6</td>
+            <td>1024</td>
+            <td>4096</td>
+            <td>16</td>
+            <td>64</td>
+            <td>0.3</td>
+            <td>213M</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-top:10px;">
+        💡 공통: Adam ($\beta_1=0.9, \beta_2=0.98, \epsilon=10^{-9}$), warmup 4000 steps, label smoothing 0.1, beam size 4, length penalty $\alpha=0.6$
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 실험 핵심 수치 -->
+  <div class="cheat-section">
+    <div class="section-title">🏆 실험 결과 핵심 수치</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>🇩🇪 WMT EN→DE</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">28.4</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">BLEU (big) · 기존 SOTA +2.0</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          ConvS2S 25.2, GNMT 24.6, ByteNet 23.8
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>🇫🇷 WMT EN→FR</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">41.8</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">BLEU (big) · 단일 모델 SOTA</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          ConvS2S 40.46, GNMT 39.92
+        </div>
+      </div>
+      <div class="card card-orange">
+        <h2>💰 학습 비용</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#fbbf24;">1/4</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">기존 SOTA 대비 FLOPs</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          base: 8×P100 12시간 / big: 3.5일
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: 어텐션 시각화 -->
+  <div class="cheat-section">
+    <div class="section-title">👁️ Attention 시각화 직관</div>
+    <div class="attn-vis">
+      <div class="attn-sentence">
+        "The <span class="attn-animal">animal</span> didn't cross the street because <span class="attn-it">it</span> was too tired"
+      </div>
+      <div class="attn-arrow">⬆ Self-Attention</div>
+      <div class="attn-note">
+        대명사 <b style="color:#ec4899;">it</b>의 query는 <b style="color:#06b6d4;">animal</b>의 key에 가장 높은 가중치를 부여한다.<br>
+        RNN이라면 5스텝을 거쳐야 도달하지만, self-attention은 <b style="color:#34d399;">단 1스텝</b>으로 해결 → 장거리 공지시(coreference) 해소.
+      </div>
+      <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #334155; font-size:0.8rem; color:#94a3b8;">
+        ✔ "tired" 대신 "wide"로 바꾸면 → it의 attention이 <b style="color:#06b6d4;">street</b>로 이동 (논문 Fig. 3-5)
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: 5초 정리 -->
+  <div class="cheat-section">
+    <div class="section-title">⏱️ 5초 정리</div>
+    <div class="summary-final">
+      <h2>이 한 장으로 끝내는 Transformer</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">🤔 Why</div>
+          <div class="ts-text">
+            RNN은 <b style="color:#fbbf24;">순차 계산</b>으로 병렬화 불가 + 장거리 의존성 약함.
+            CNN은 거리만큼 layer 필요.
+            <b style="color:#06b6d4;">Self-attention</b>은 $O(1)$ 경로로 모든 토큰을 직접 연결.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🎯 Where</div>
+          <div class="ts-text">
+            기계번역(WMT EN-DE/FR) <b style="color:#34d399;">SOTA</b>,
+            학습 비용 1/4. 이후 <b style="color:#06b6d4;">BERT · GPT · T5 · ViT</b>의 공통 backbone이 됨.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🚀 Next</div>
+          <div class="ts-text">
+            W4 <b style="color:#ec4899;">BERT</b>(인코더만), W5 <b style="color:#ec4899;">GPT</b>(디코더만)로 분기.
+            확장성 → LLM 시대 개막의 결정적 단추.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Transformer 핵심 요약 치트시트 · W3 · Vaswani et al. (NeurIPS 2017) · 1-page edition
+</footer>
+
+</body>
+</html>

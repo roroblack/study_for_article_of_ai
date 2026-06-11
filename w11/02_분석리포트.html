@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoRA 심층 분석 리포트</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+.hero { background: linear-gradient(135deg, #3b0764 0%, #7c3aed 60%, #a855f7 100%); color: white; padding: 60px 40px; text-align: center; }
+.hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+.hero .subtitle { font-size: 1.0rem; opacity: 0.85; margin-bottom: 16px; }
+.badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+nav { background: #7c3aed; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 10px; overflow-x: auto; }
+nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.8rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+.container { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+.section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+.section h2 { font-size: 1.4rem; color: #3b0764; margin-bottom: 18px; }
+.section h3 { font-size: 1.1rem; color: #7c3aed; margin: 22px 0 10px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+.section h4 { font-size: 0.98rem; color: #3b0764; margin: 14px 0 8px; font-weight: 700; }
+p { margin-bottom: 14px; }
+ul, ol { padding-left: 22px; margin-bottom: 14px; }
+li { margin-bottom: 6px; }
+.formula-box { background: #faf5ff; border: 2px solid #d8b4fe; border-radius: 10px; padding: 20px; margin: 16px 0; }
+.formula-box .formula-title { font-weight: 700; color: #6d28d9; font-size: 0.95rem; margin-bottom: 10px; }
+.formula-content { text-align: center; padding: 12px 0; }
+.formula-explain { background: #f3e8ff; border-radius: 6px; padding: 12px 14px; margin-top: 10px; font-size: 0.87rem; }
+.formula-explain .fe-title { font-weight: 700; color: #6d28d9; font-size: 0.84rem; margin-bottom: 4px; }
+.formula-explain ul { padding-left: 18px; color: #374151; }
+.formula-simple { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px 14px; margin-top: 10px; border-radius: 0 6px 6px 0; font-size: 0.88rem; color: #78350f; }
+.insight-box { background: #f3e8ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+.insight-box .ib-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 6px; }
+.insight-box .ib-body { font-size: 0.88rem; color: #1f2937; }
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+.pros { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+.cons { background: #fff1f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+.pros h4 { color: #15803d; margin-bottom: 10px; }
+.cons h4 { color: #b91c1c; margin-bottom: 10px; }
+.pros li { color: #166534; font-size: 0.88rem; }
+.cons li { color: #991b1b; font-size: 0.88rem; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.86rem; }
+th { background: #7c3aed; color: white; padding: 10px 12px; text-align: left; }
+td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; }
+tr:nth-child(even) td { background: #faf5ff; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+.stat-card { background: linear-gradient(135deg, #7c3aed, #a855f7); color: white; border-radius: 10px; padding: 18px; text-align: center; }
+.stat-card .stat-num { font-size: 1.8rem; font-weight: 800; display: block; }
+.stat-card .stat-label { font-size: 0.8rem; opacity: 0.85; margin-top: 4px; }
+.timeline { border-left: 3px solid #7c3aed; padding-left: 20px; margin: 16px 0; }
+.timeline-item { margin-bottom: 20px; position: relative; }
+.timeline-item::before { content: ''; position: absolute; left: -26px; top: 6px; width: 10px; height: 10px; background: #7c3aed; border-radius: 50%; }
+.timeline-item .t-year { font-size: 0.8rem; color: #7c3aed; font-weight: 700; }
+.timeline-item .t-title { font-weight: 700; color: #3b0764; }
+.timeline-item .t-desc { font-size: 0.87rem; color: #374151; }
+.diagram { background: #faf5ff; border: 1px solid #d8b4fe; border-radius: 10px; padding: 20px; margin: 16px 0; font-family: monospace; font-size: 0.85rem; color: #374151; }
+.diagram .d-title { font-family: 'Malgun Gothic', sans-serif; font-weight: 700; color: #6d28d9; margin-bottom: 12px; font-size: 0.9rem; }
+.bar-chart { margin: 16px 0; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bar-label { width: 160px; font-size: 0.84rem; color: #374151; text-align: right; flex-shrink: 0; }
+.bar-track { flex: 1; background: #e9d5ff; border-radius: 4px; height: 22px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #7c3aed, #a855f7); border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; color: white; font-size: 0.78rem; font-weight: 700; }
+.critical { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+.critical .c-title { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+.critical .c-body { font-size: 0.88rem; color: #451a03; }
+footer { text-align: center; padding: 30px; color: #94a3b8; font-size: 0.82rem; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+@media (max-width: 640px) { .pros-cons { grid-template-columns: 1fr; } .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>LoRA 심층 분석 리포트</h1>
+  <div class="subtitle">Low-Rank Adaptation of Large Language Models — 이론적 배경 · 실험 분석 · 비판적 평가</div>
+  <div>
+    <span class="badge">분석 리포트</span>
+    <span class="badge">Hu et al. (2022) · Microsoft · ICLR 2022</span>
+    <span class="badge">수식 해설 포함</span>
+    <span class="badge">후속 연구 영향</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#background">연구 배경</a>
+  <a href="#theory">이론적 기반</a>
+  <a href="#method-deep">방법론 심층</a>
+  <a href="#attention">어텐션 적용</a>
+  <a href="#results">실험 결과</a>
+  <a href="#ablation">Ablation</a>
+  <a href="#proscons">강점/한계</a>
+  <a href="#impact">후속 영향</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+<!-- ======================== 핵심 수치 ======================== -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-num">10,000x</span>
+    <div class="stat-label">GPT-3 대비 파라미터 절감 배율</div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">3x</span>
+    <div class="stat-label">GPU 메모리 절감 (VRAM)</div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-num">25%</span>
+    <div class="stat-label">GPT-3 훈련 처리량 향상</div>
+  </div>
+</div>
+
+<!-- ======================== 연구 배경 ======================== -->
+<div class="section" id="background">
+  <h2>&#128269; 연구 배경 및 문제 제기</h2>
+
+  <h3>기존 연구의 한계</h3>
+  <p>2022년 시점에서 GPT-3(175B), 이후 PaLM(540B) 같은 초거대 언어모델들은 파인튜닝 비용이 천문학적으로 증가했습니다. 기존의 두 가지 효율적 적응 방법은 각각 치명적 단점을 가집니다:</p>
+
+  <table>
+    <thead>
+      <tr><th>방법</th><th>원리</th><th>파라미터</th><th>핵심 단점</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>완전 미세조정 (FT)</td><td>모든 파라미터 업데이트</td><td>175B(GPT-3)</td><td>저장 비용 막대, 과제별 독립 인스턴스 필요</td></tr>
+      <tr><td>어댑터 (AdapterH)</td><td>Transformer 블록 사이 병목 레이어 삽입</td><td>7~40M</td><td>순차 처리 → 추론 지연 +20~30%</td></tr>
+      <tr><td>접두사 튜닝 (PreLayer)</td><td>모든 레이어 활성화 학습 가능하게</td><td>20M</td><td>시퀀스 길이 감소, 최적화 불안정</td></tr>
+      <tr><td><strong>LoRA</strong></td><td>고정 가중치 + 병렬 저차원 행렬 주입</td><td>4.7~37.7M</td><td>배치 내 다과제 혼합 어려움</td></tr>
+    </tbody>
+  </table>
+
+  <h3>핵심 동기: 내재 차원 가설</h3>
+  <p>LoRA의 이론적 동기는 두 편의 선행 연구에서 비롯됩니다:</p>
+  <ul>
+    <li><strong>Li et al. (2018a) — "Measuring the Intrinsic Dimension of Objective Landscapes"</strong>: 학습 목적함수를 최대화하는 파라미터가 실제로 거주하는 부분 공간의 차원이 전체 파라미터 수보다 훨씬 작음을 수치로 증명.</li>
+    <li><strong>Aghajanyan et al. (2020) — "Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning"</strong>: BERT, RoBERTa, GPT-2의 미세조정을 무작위 저차원 부분 공간에 한정해도 성능이 거의 동일함을 보임. MRPC 과제의 경우 내재 차원이 고작 200~300 수준.</li>
+  </ul>
+  <p>LoRA는 이 발견을 <em>가중치 공간</em>이 아닌 <em>가중치 변화량(DeltaW) 공간</em>에 적용합니다. 사전학습 가중치는 이미 좋은 표현을 가지고 있으므로, 적응에 필요한 변화량 DeltaW도 낮은 내재 랭크를 가질 것이라는 가설입니다.</p>
+
+  <div class="insight-box">
+    <div class="ib-title">핵심 인사이트</div>
+    <div class="ib-body">언어모델이 다운스트림 과제에 적응할 때 실제로 변해야 하는 방향의 수(= 내재 랭크)는 모델 차원(d_model)보다 훨씬 작다. GPT-3 175B에서 d_model=12,288이지만 r=1~2로도 충분하다는 것은 12,288차원 중 1~2개 방향만 수정해도 충분함을 의미한다.</div>
+  </div>
+</div>
+
+<!-- ======================== 이론적 기반 ======================== -->
+<div class="section" id="theory">
+  <h2>&#128218; 이론적 기반: 저차원 분해</h2>
+
+  <h3>행렬 분해와 랭크의 의미</h3>
+  <p>임의의 행렬 $M \in \mathbb{R}^{d \times k}$의 랭크는 선형 독립인 행(또는 열)의 최대 수입니다. 랭크-r 행렬은 두 행렬의 곱으로 정확히 분해될 수 있습니다:</p>
+
+  <div class="formula-box">
+    <div class="formula-title">&#128208; 수식 1 — 저차원 행렬 분해</div>
+    <div class="formula-content">$$M_{d \times k} = B_{d \times r} \cdot A_{r \times k}, \quad r \ll \min(d, k)$$</div>
+    <div class="formula-explain">
+      <div class="fe-title">파라미터 수 비교:</div>
+      <ul>
+        <li>원래 행렬 M: $d \times k$ 개 파라미터</li>
+        <li>분해 후 (B, A): $d \times r + r \times k = r(d+k)$ 개 파라미터</li>
+        <li>절감 비율: $\frac{r(d+k)}{dk} = r\left(\frac{1}{k} + \frac{1}{d}\right)$</li>
+        <li>예: d=k=4096, r=4 → 절감률 약 $4/2048 \approx 0.2\%$</li>
+      </ul>
+    </div>
+    <div class="formula-simple">&#128161; d=k=12,288, r=1이면: 원래 150,994,944개 파라미터 → 24,576개 파라미터 (약 6,144배 절감)</div>
+  </div>
+
+  <h3>SVD(특이값 분해)와의 관계</h3>
+  <p>임의 행렬 W는 SVD를 통해 $W = U \Sigma V^T$로 분해됩니다. 여기서 $\Sigma$의 상위 r개 특이값만 유지하면 최적 랭크-r 근사를 얻습니다(Eckart-Young 정리). LoRA는 이와 다르게, <em>변화량</em> DeltaW를 직접 랭크-r로 파라미터화합니다.</p>
+
+  <div class="formula-box">
+    <div class="formula-title">&#128208; 수식 2 — LoRA 전체 순전파</div>
+    <div class="formula-content">$$h = W_0 x + \frac{\alpha}{r} BAx$$</div>
+    <div class="formula-explain">
+      <div class="fe-title">각 기호 설명:</div>
+      <ul>
+        <li>$W_0$: 고정(frozen) 사전학습 가중치</li>
+        <li>$A \in \mathbb{R}^{r \times k}$: 가우시안 랜덤 초기화, 훈련 가능</li>
+        <li>$B \in \mathbb{R}^{d \times r}$: 0으로 초기화, 훈련 가능</li>
+        <li>$\alpha$: 스케일 상수 (일반적으로 r과 같은 값으로 설정)</li>
+        <li>$\alpha/r$: 스케일링 인수 — r을 바꿀 때 학습률 재조정 필요 없음</li>
+      </ul>
+    </div>
+    <div class="formula-simple">&#128161; 훈련 초기에 B=0이므로 DeltaW=BA=0. 원래 사전학습 모델과 동일한 출력에서 시작. 기울기는 A와 B에만 흐르고 W_0는 완전 동결.</div>
+  </div>
+
+  <h3>완전 미세조정으로의 수렴</h3>
+  <p>LoRA를 모든 가중치에 적용하고 r을 증가시키면 완전 미세조정으로 수렴합니다. 이는 LoRA가 완전 미세조정의 상위 집합(superset)임을 의미합니다. 어댑터나 접두사 튜닝은 r이 증가해도 완전 미세조정으로 수렴하지 않습니다:</p>
+  <ul>
+    <li>어댑터: r이 늘어나도 MLP 구조로 수렴 (비선형 병목)</li>
+    <li>접두사 튜닝: 특수 토큰 수가 늘어나도 시퀀스 길이 감소 문제 지속</li>
+    <li>LoRA: r = rank(W_0)로 설정하면 완전 미세조정과 동일한 표현력</li>
+  </ul>
+</div>
+
+<!-- ======================== 방법론 심층 ======================== -->
+<div class="section" id="method-deep">
+  <h2>&#128300; 방법론 심층 분석</h2>
+
+  <h3>초기화 전략의 중요성</h3>
+  <p>A는 가우시안 분포로, B는 0으로 초기화하는 이유:</p>
+  <ul>
+    <li><strong>B=0 초기화</strong>: 훈련 시작 시 DeltaW=BA=0이 되어 사전학습 모델과 동일한 출력. 훈련 안정성 확보.</li>
+    <li><strong>A를 가우시안으로 초기화</strong>: 다양한 방향을 탐색하기 위한 무작위성 부여. B=0이므로 초기 출력에 영향 없음.</li>
+    <li><strong>반대로(A=0, B 가우시안)는 안 되는가?</strong>: 기능적으로 동일하지만, 관례적으로 A를 가우시안으로 초기화.</li>
+  </ul>
+
+  <h3>스케일링 인수 alpha/r의 역할</h3>
+  <div class="formula-box">
+    <div class="formula-title">&#128208; 수식 3 — 스케일링의 효과</div>
+    <div class="formula-content">$$\text{effective learning rate} \propto \frac{\alpha}{r} \cdot \text{lr}$$</div>
+    <div class="formula-explain">
+      <div class="fe-title">직관적 설명:</div>
+      <ul>
+        <li>r을 증가시키면 각 행렬의 스케일이 달라질 수 있음</li>
+        <li>alpha/r 스케일링으로 r 변화 시에도 유효 학습률이 일정하게 유지</li>
+        <li>실제로 alpha=r로 설정하면 alpha/r=1 → 스케일링 없음과 동일 (단순화)</li>
+        <li>r을 바꿀 때 학습률 재조정 없이도 안정적 훈련 가능</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>배포 시 병합 (Merging)</h3>
+  <p>추론 시 LoRA의 가장 강력한 이점: 학습된 A, B 행렬을 사전학습 가중치에 <strong>병합</strong>하여 추가 연산 없이 사용 가능합니다.</p>
+
+  <div class="diagram">
+    <div class="d-title">LoRA 배포 흐름도</div>
+    [훈련 중]<br>
+    x ─── W_0 (frozen) ────────── (+) ─── h<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;└─ A (trainable) ─ B (trainable) ┘<br><br>
+    [배포 후 — 병합]<br>
+    W_merged = W_0 + BA<br>
+    x ─── W_merged ─── h  (추가 연산 없음, 추론 지연 = 0)<br><br>
+    [과제 전환]<br>
+    W_0 = W_merged - B_old·A_old + B_new·A_new  (초 단위 교체)
+  </div>
+
+  <p>이 병합 전략 덕분에 어댑터의 순차 처리 지연 문제가 완전히 해소됩니다. 100개 과제를 위한 GPT-3 모델 저장 비용 비교:</p>
+  <ul>
+    <li>완전 미세조정: 100 × 350GB = <strong>35TB</strong></li>
+    <li>LoRA(r=4): 350GB + 100 × 35MB = <strong>약 354GB</strong> (99% 절감)</li>
+  </ul>
+</div>
+
+<!-- ======================== 어텐션 가중치에 적용 ======================== -->
+<div class="section" id="attention">
+  <h2>&#128279; Transformer 어텐션 가중치에 적용</h2>
+
+  <h3>자기 어텐션 구조와 LoRA 적용 위치</h3>
+  <p>Transformer의 자기 어텐션은 입력 $X$를 쿼리(Q), 키(K), 값(V), 출력(O)으로 변환합니다:</p>
+
+  <div class="formula-box">
+    <div class="formula-title">&#128208; 수식 4 — 자기 어텐션 (LoRA 적용 위치 표시)</div>
+    <div class="formula-content">
+      $$Q = XW_q, \quad K = XW_k, \quad V = XW_v$$
+      $$\text{Attention}(Q,K,V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+      $$\text{Output} = \text{Attention}(Q,K,V) \cdot W_o$$
+    </div>
+    <div class="formula-explain">
+      <div class="fe-title">LoRA 적용 방식:</div>
+      <ul>
+        <li>$W_q \leftarrow W_q + B_q A_q$ : 쿼리 투영 (주요 적용 대상)</li>
+        <li>$W_k \leftarrow W_k + B_k A_k$ : 키 투영</li>
+        <li>$W_v \leftarrow W_v + B_v A_v$ : 값 투영 (주요 적용 대상)</li>
+        <li>$W_o \leftarrow W_o + B_o A_o$ : 출력 투영</li>
+        <li>MLP 가중치는 일반적으로 동결 유지</li>
+      </ul>
+    </div>
+    <div class="formula-simple">&#128161; 실험에서 Wq와 Wv에만 LoRA를 적용하는 것이 최적. Wk나 Wq 단독 적용보다 두 행렬 결합이 항상 더 나은 성능.</div>
+  </div>
+
+  <h3>어떤 가중치 행렬에 적용할 것인가? (Table 5 분석)</h3>
+  <p>GPT-3 175B에서 동일한 파라미터 예산(18M) 하에 어떤 조합이 최선인지 실험:</p>
+
+  <table>
+    <thead>
+      <tr><th>적용 대상</th><th>랭크</th><th>WikiSQL Acc(%)</th><th>MultiNLI Acc(%)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>$W_q$ 단독</td><td>r=8</td><td>70.4</td><td>91.0</td></tr>
+      <tr><td>$W_k$ 단독</td><td>r=8</td><td>70.0</td><td>90.8</td></tr>
+      <tr><td>$W_v$ 단독</td><td>r=8</td><td>73.0</td><td>91.0</td></tr>
+      <tr><td>$W_o$ 단독</td><td>r=8</td><td>73.2</td><td>91.3</td></tr>
+      <tr><td>$W_q, W_k$</td><td>r=4</td><td>71.4</td><td>91.3</td></tr>
+      <tr><td><strong>$W_q, W_v$</strong></td><td>r=4</td><td><strong>73.7</strong></td><td><strong>91.3</strong></td></tr>
+      <tr><td>$W_q, W_k, W_v, W_o$</td><td>r=2</td><td>73.7</td><td>91.7</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight-box">
+    <div class="ib-title">핵심 관찰: Wq, Wv 조합이 최적인 이유</div>
+    <div class="ib-body">
+      Wq는 "무엇을 찾을지"를, Wv는 "실제로 무엇을 전달할지"를 결정합니다. 이 두 행렬을 수정하면 어텐션 패턴(Wq)과 전달되는 정보(Wv) 모두를 과제에 맞게 조정할 수 있습니다. Wk는 Wq와 함께 어텐션 스코어를 결정하지만, Wq만 조정해도 어텐션 방향을 충분히 제어할 수 있어 Wk 단독 적용이 Wv보다 낮은 성능을 보입니다.
+    </div>
+  </div>
+</div>
+
+<!-- ======================== 실험 결과 상세 ======================== -->
+<div class="section" id="results">
+  <h2>&#128202; 실험 결과 상세 분석</h2>
+
+  <h3>GLUE 벤치마크 — RoBERTa/DeBERTa</h3>
+  <p>RoBERTa base에서 LoRA(0.3M)는 완전 미세조정(125M)보다 <strong>평균 0.8%p 높은</strong> 성능을 달성합니다. 특히 RTE 과제에서 78.7% → 86.6%로 7.9%p 개선. DeBERTa XXL에서 LoRA(4.7M)는 완전 미세조정(1,500M)을 RTE에서 94.9% vs 93.9%로 능가합니다.</p>
+
+  <div class="bar-chart">
+    <div style="font-weight:700; color:#5b21b6; margin-bottom:10px; font-size:0.9rem;">GLUE 평균 점수 비교 (RoBERTa large)</div>
+    <div class="bar-row"><div class="bar-label">FT (355M)</div><div class="bar-track"><div class="bar-fill" style="width:89%">88.9</div></div></div>
+    <div class="bar-row"><div class="bar-label">LoRA (0.8M)</div><div class="bar-track"><div class="bar-fill" style="width:89.1%">89.0</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdaptP (3M)</div><div class="bar-track"><div class="bar-fill" style="width:88.4%">88.4</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdaptP (0.8M)</div><div class="bar-track"><div class="bar-fill" style="width:87.9%">87.9</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdaptH (6M)</div><div class="bar-track"><div class="bar-fill" style="width:87.8%">87.8</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdaptH (0.8M)</div><div class="bar-track"><div class="bar-fill" style="width:86.4%">86.4</div></div></div>
+  </div>
+
+  <h3>GPT-2 — E2E NLG Challenge</h3>
+  <p>GPT-2 medium(354M)을 완전 미세조정하면 BLEU 68.2인데, LoRA(0.35M)는 70.4를 달성합니다. 파라미터 수가 1,000배 적으면서도 성능이 높습니다. 특히 모든 지표(BLEU, NIST, METEOR, ROUGE-L, CIDEr)에서 LoRA가 최상위:</p>
+
+  <div class="bar-chart">
+    <div style="font-weight:700; color:#5b21b6; margin-bottom:10px; font-size:0.9rem;">E2E NLG — BLEU 점수 비교 (GPT-2 Medium)</div>
+    <div class="bar-row"><div class="bar-label">LoRA (0.35M)</div><div class="bar-track"><div class="bar-fill" style="width:96.2%">70.4</div></div></div>
+    <div class="bar-row"><div class="bar-label">PreLayer (0.35M)</div><div class="bar-track"><div class="bar-fill" style="width:95.2%">69.7</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdapterL (11M)</div><div class="bar-track"><div class="bar-fill" style="width:94.1%">68.9</div></div></div>
+    <div class="bar-row"><div class="bar-label">FT (354.92M)</div><div class="bar-track"><div class="bar-fill" style="width:93.2%">68.2</div></div></div>
+    <div class="bar-row"><div class="bar-label">AdapterL (0.37M)</div><div class="bar-track"><div class="bar-fill" style="width:90.6%">66.3</div></div></div>
+  </div>
+
+  <h3>GPT-3 175B — WikiSQL, MNLI, SAMSum</h3>
+  <p>GPT-3에서 LoRA(4.7M)의 성능:</p>
+  <table>
+    <thead>
+      <tr><th>과제</th><th>완전 FT (175B)</th><th>AdapterH (40M)</th><th>LoRA (4.7M)</th><th>우위</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>WikiSQL Acc(%)</td><td>73.8</td><td>73.2</td><td>73.4</td><td>FT와 거의 동등</td></tr>
+      <tr><td>MNLI-m Acc(%)</td><td>89.5</td><td>91.5</td><td><strong>91.7</strong></td><td>FT 능가</td></tr>
+      <tr><td>SAMSum ROUGE-1</td><td>52.0</td><td>53.2</td><td><strong>53.8</strong></td><td>FT 능가</td></tr>
+      <tr><td>SAMSum ROUGE-2</td><td>28.0</td><td>29.0</td><td><strong>29.8</strong></td><td>FT 능가</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ======================== Ablation 분석 ======================== -->
+<div class="section" id="ablation">
+  <h2>&#128270; Ablation 분석: 랭크 r의 영향</h2>
+
+  <h3>랭크 r과 성능 (Table 6 분석)</h3>
+  <p>GPT-3에서 다양한 r 값으로 실험한 결과, 놀랍게도 r=1로도 충분한 경우가 많습니다:</p>
+
+  <table>
+    <thead>
+      <tr><th>적용 대상</th><th>r=1</th><th>r=2</th><th>r=4</th><th>r=8</th><th>r=64</th></tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="6" style="background:#f3e8ff; font-weight:700; color:#6d28d9; font-size:0.85rem;">WikiSQL 정확도 (%)</td></tr>
+      <tr><td>$W_q$ 단독</td><td>68.8</td><td>69.6</td><td>70.5</td><td>70.4</td><td>70.0</td></tr>
+      <tr><td>$W_q, W_v$</td><td><strong>73.4</strong></td><td>73.3</td><td>73.7</td><td>73.8</td><td>73.5</td></tr>
+      <tr><td colspan="6" style="background:#f3e8ff; font-weight:700; color:#6d28d9; font-size:0.85rem;">MultiNLI 정확도 (%)</td></tr>
+      <tr><td>$W_q$ 단독</td><td>90.7</td><td>90.9</td><td>91.1</td><td>90.7</td><td>90.7</td></tr>
+      <tr><td>$W_q, W_v$</td><td><strong>91.3</strong></td><td>91.4</td><td>91.3</td><td>91.6</td><td>91.4</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight-box">
+    <div class="ib-title">r=1이 충분한 이유: 부분 공간 유사도 분석</div>
+    <div class="ib-body">
+      r=8과 r=64로 학습한 적응 행렬의 <strong>상위 특이 벡터 방향</strong>이 크게 겹칩니다(정규화 유사도 &gt;0.5). 이는 두 모델이 동일한 "핵심 방향"을 학습하고, 나머지 방향들은 무작위 노이즈라는 것을 의미합니다. 따라서 r=1로 그 핵심 방향 하나만 학습해도 충분한 성능이 나옵니다.
+    </div>
+  </div>
+
+  <h3>DeltaW vs W 상관 분석 (Table 7)</h3>
+  <p>GPT-3 48번째 레이어 Wq 행렬 분석 (r=4 기준):</p>
+  <table>
+    <thead>
+      <tr><th>투영 방향</th><th>$\|U^T W_q V^T\|_F$ (r=4)</th><th>$\|W_q\|_F$</th><th>증폭 인수</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>DeltaW 방향</td><td>0.32</td><td rowspan="3">61.95</td><td><strong>21.5x</strong> (6.91/0.32)</td></tr>
+      <tr><td>W 상위 방향</td><td>21.67</td><td>—</td></tr>
+      <tr><td>랜덤 방향</td><td>0.02</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p>결론: DeltaW는 W의 <strong>상위 특이 방향을 반복하지 않고</strong>, W에서 강조되지 않은 방향을 21배 이상으로 증폭시킵니다. 이는 LoRA가 범용 사전학습 지식에 과제별 특성을 "추가로 부각"시키는 방식으로 작동함을 의미합니다.</p>
+</div>
+
+<!-- ======================== 강점/한계 ======================== -->
+<div class="section" id="proscons">
+  <h2>&#9878; 강점과 한계 분석</h2>
+
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>강점 (Pros)</h4>
+      <ul>
+        <li>추론 시 지연 없음 (가중치 병합)</li>
+        <li>훈련 파라미터 수 10,000배 절감 (GPT-3 기준)</li>
+        <li>GPU 메모리 최대 67% 절감</li>
+        <li>훈련 처리량 25% 향상</li>
+        <li>완전 미세조정과 동등/이상 성능</li>
+        <li>과제 전환 비용 극소화</li>
+        <li>기존 방법(접두사 튜닝 등)과 결합 가능</li>
+        <li>저데이터 환경에서 미세조정보다 우수</li>
+        <li>구현 단순 (선형 변환만 추가)</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>한계 (Cons)</h4>
+      <ul>
+        <li>배치 내 다과제 혼합 처리 어려움</li>
+        <li>어떤 가중치에 적용할지 휴리스틱에 의존</li>
+        <li>최적 랭크 r 선택 기준 불명확</li>
+        <li>MLP 레이어는 연구에서 제외됨</li>
+        <li>레이어별 최적 랭크가 다를 수 있음</li>
+        <li>DeltaW의 내재 랭크가 낮은 이유 이론 미비</li>
+        <li>매우 새로운 도메인 적응에는 큰 r 필요 가능</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>다른 방법과의 비교 요약</h3>
+  <table>
+    <thead>
+      <tr><th>기준</th><th>완전 FT</th><th>어댑터</th><th>접두사 튜닝</th><th>LoRA</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>파라미터 효율</td><td>낮음</td><td>높음</td><td>높음</td><td>매우 높음</td></tr>
+      <tr><td>추론 지연</td><td>없음</td><td>있음</td><td>없음</td><td>없음</td></tr>
+      <tr><td>시퀀스 길이</td><td>유지</td><td>유지</td><td>감소</td><td>유지</td></tr>
+      <tr><td>저데이터 성능</td><td>보통</td><td>보통</td><td>나쁨</td><td>좋음</td></tr>
+      <tr><td>구현 복잡도</td><td>낮음</td><td>중간</td><td>중간</td><td>낮음</td></tr>
+      <tr><td>과제 전환 비용</td><td>매우 높음</td><td>낮음</td><td>낮음</td><td>매우 낮음</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ======================== 후속 연구 영향 ======================== -->
+<div class="section" id="impact">
+  <h2>&#127775; 후속 연구 영향 (Influence Timeline)</h2>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="t-year">2022 — 원논문</div>
+      <div class="t-title">LoRA (Hu et al., Microsoft, ICLR 2022)</div>
+      <div class="t-desc">저차원 행렬 쌍으로 Transformer 가중치 변화량을 근사. PEFT의 표준 기법이 됨.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="t-year">2023 — QLoRA</div>
+      <div class="t-title">QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al.)</div>
+      <div class="t-desc">4비트 양자화(NF4)와 LoRA 결합. 65B 모델을 단일 48GB GPU로 미세조정 가능. Guanaco 모델 공개. LoRA 기반 연구의 폭발적 확산 촉진.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="t-year">2023 — AdaLoRA</div>
+      <div class="t-title">AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning</div>
+      <div class="t-desc">레이어별/가중치별로 랭크를 다르게 배분하는 적응형 LoRA. SVD 분해를 사용하여 중요한 방향에 더 많은 파라미터 할당. 고정 랭크의 한계를 극복.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="t-year">2023 — LoRA+</div>
+      <div class="t-title">LoRA+: Efficient Low Rank Adaptation of Large Models</div>
+      <div class="t-desc">A와 B 행렬에 서로 다른 학습률 적용. B에 더 높은 학습률을 설정하는 것이 최적임을 이론적으로 증명. 동일 컴퓨팅으로 더 나은 성능.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="t-year">2024 — DoRA</div>
+      <div class="t-title">DoRA: Weight-Decomposed Low-Rank Adaptation</div>
+      <div class="t-desc">가중치를 크기(magnitude)와 방향(direction)으로 분해하여 LoRA를 방향 성분에만 적용. 미세조정의 학습 패턴을 더 잘 모방하여 성능 향상.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="t-year">2024 — VeRA, LoftQ 등</div>
+      <div class="t-title">다양한 LoRA 변형들</div>
+      <div class="t-desc">VeRA: 공유 랜덤 행렬로 파라미터 수 극한 절감. LoftQ: 양자화 인식 LoRA 초기화. LoKr: Kronecker 곱 기반 LoRA. Flora: 전체 랭크 기울기 투영. Hugging Face PEFT 라이브러리에 표준 통합.</div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <div class="ib-title">LoRA의 생태계 영향</div>
+    <div class="ib-body">
+      2023년 Stable Diffusion, LLaMA, Mistral 등 오픈소스 모델들의 확산과 함께 LoRA는 개인/소규모 팀이 대형 모델을 커스터마이징하는 사실상의 표준 방법이 됨. Hugging Face PEFT 라이브러리, Axolotl, LLaMA-Factory 등 주요 미세조정 프레임워크 모두 LoRA를 기본 지원. 2024년 기준으로 Civitai, Hugging Face Hub에 수십만 개의 LoRA 체크포인트 공개.
+    </div>
+  </div>
+</div>
+
+<!-- ======================== 비판적 평가 ======================== -->
+<div class="section" id="critical">
+  <h2>&#9878; 비판적 평가</h2>
+
+  <div class="critical">
+    <div class="c-title">&#128204; 이론적 미비점</div>
+    <div class="c-body">논문은 DeltaW가 낮은 내재 랭크를 가진다는 경험적 증거는 강력하지만, <em>왜</em> 그러한지에 대한 이론적 설명은 부족합니다. 특히 과제의 난이도나 도메인 거리에 따라 최적 랭크가 달라지는 메커니즘은 추후 연구 과제로 남겨졌습니다.</div>
+  </div>
+
+  <div class="critical">
+    <div class="c-title">&#128204; 적용 범위의 한계</div>
+    <div class="c-body">논문은 MLP 레이어, LayerNorm, 편향에 LoRA를 적용하는 실험을 미래 연구로 남겨두었습니다. 이후 연구(DoRA, AdaLoRA 등)에서 MLP 레이어 포함 시 성능이 향상됨이 밝혀졌으나, 원논문의 실험 범위가 제한적이었습니다.</div>
+  </div>
+
+  <div class="critical">
+    <div class="c-title">&#128204; 배치 내 다과제 혼합 문제</div>
+    <div class="c-body">단일 배치에서 서로 다른 LoRA 가중치(A, B)를 가진 여러 과제를 동시에 처리하기 어렵습니다. 이는 추론 지연 없는 배포(가중치 병합)와 상충됩니다. 실시간 다과제 서비스에서는 어댑터가 더 유연할 수 있습니다.</div>
+  </div>
+
+  <div class="critical">
+    <div class="c-title">&#128204; 저데이터 실험의 의미</div>
+    <div class="c-body">MNLI-100(100개 예제)에서 LoRA(63.8%) &gt; FT(60.2%)인 점은 인상적이지만, 이는 GPT-3의 사전학습 지식이 워낙 강력하기 때문일 수 있습니다. 완전히 새로운 도메인(예: 의료, 법률 특수 용어)이나 다른 언어에서의 저데이터 성능은 별도로 검증이 필요합니다.</div>
+  </div>
+
+  <div class="critical">
+    <div class="c-title">&#128204; 공정한 비교 문제</div>
+    <div class="c-body">어댑터 기준선 중 일부는 원논문 설정을 그대로 복제하여 비교하지 않았습니다. 특히 AdapterH는 모델 병렬 처리를 활용한 대규모 실험에서 LoRA보다 좋은 경우도 있을 수 있습니다. 공정한 비교를 위해 동일 컴퓨팅 예산과 시간 기준의 실험이 필요합니다.</div>
+  </div>
+
+  <h3>종합 평가</h3>
+  <p>LoRA는 이론적 동기(내재 차원), 실용적 구현(선형 분해), 실증적 검증(다수 벤치마크) 모두에서 탄탄한 논문입니다. 특히 추론 지연 없음과 완전 미세조정과의 동등 성능은 실용적 관점에서 매우 중요한 기여입니다. 이후 5,000회 이상 인용되며 PEFT 연구의 이정표가 되었습니다. 단, 최적 랭크 선택의 자동화, MLP 레이어 포함 확장, 다과제 배포 지원 등은 후속 연구들이 보완해야 할 과제로 남아있습니다.</p>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  LoRA: Low-Rank Adaptation of Large Language Models | Hu et al., Microsoft | ICLR 2022<br>
+  심층 분석 리포트 | 생성일: 2026-05-31
+</footer>
+
+</body>
+</html>

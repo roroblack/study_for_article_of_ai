@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - FLAN (Instruction Tuning)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.5); }
+  .hero .eng { font-size: 0.92rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #a5f3fc; }
+
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); position: relative; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #a5f3fc; line-height: 1.4; white-space: pre; }
+
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #06b6d4; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #155e75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #06b6d4; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+
+  .cluster-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .cluster-chip { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 8px; padding: 10px 8px; text-align: center; font-size: 0.78rem; color: #cbd5e1; }
+  .cluster-chip .cc-name { color: #06b6d4; font-weight: 700; display: block; margin-bottom: 3px; }
+  .cluster-chip .cc-cnt { font-size: 0.68rem; color: #94a3b8; }
+  .cluster-chip.held { border-color: #ec4899; box-shadow: 0 0 8px rgba(236,72,153,0.3); }
+  .cluster-chip.held .cc-name { color: #ec4899; }
+
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split, .cluster-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ FLAN 핵심 요약 치트시트</h1>
+  <div class="eng">Finetuned Language Models Are Zero-Shot Learners</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Wei et al. 2022</span>
+    <span class="mb mb-green">Google Research</span>
+    <span class="mb mb-orange">ICLR 2022</span>
+    <span class="mb mb-purple">arXiv:2109.01652</span>
+    <span class="mb mb-cyan">Instruction Tuning</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">Google</div>
+        <div class="lbl">Research (Wei et al.)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">ICLR 2022</div>
+        <div class="lbl">arXiv 2109.01652</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">137B</div>
+        <div class="lbl">LaMDA-PT 베이스 모델</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">60+</div>
+        <div class="lbl">데이터셋 · 12 task cluster</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">💡 이 논문 한 줄로</div>
+    <div class="oneliner">
+      다양한 NLP 과제를 <span class="hl">자연어 instruction</span>으로 묶어 finetuning →
+      <span class="hl">미학습 과제</span>까지 <span class="hl">zero-shot 향상</span>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 수식 -->
+  <div class="cheat-section">
+    <div class="section-title">🧮 핵심 수식 5선</div>
+    <div class="grid-2">
+
+      <div class="neon-formula">
+        <div class="nf-title">① Instruction-Tuning Loss</div>
+        <div class="nf-body">$L_{\text{IT}} = -\displaystyle\sum_{(I, x, y)} \log P_\theta(y \mid I, x)$</div>
+        <div class="nf-note">$I$ = 자연어 지시문, $x$ = 입력, $y$ = 정답. 기존 supervised fine-tuning에 <b style="color:#06b6d4;">instruction $I$를 prefix로 추가</b>한 형태.</div>
+      </div>
+
+      <div class="neon-formula">
+        <div class="nf-title">② LM Objective (Base Pre-training)</div>
+        <div class="nf-body">$L_{\text{LM}} = -\displaystyle\sum_{t} \log P_\theta(w_t \mid w_{<t})$</div>
+        <div class="nf-note">LaMDA-PT (137B, decoder-only)가 사용하는 표준 autoregressive 사전학습. FLAN은 이 위에 IT를 얹는다.</div>
+      </div>
+
+      <div class="neon-formula">
+        <div class="nf-title">③ Zero-Shot 평가</div>
+        <div class="nf-body">$\hat{y} = \arg\max_{y} P_\theta(y \mid I_{\text{new}}, x)$</div>
+        <div class="nf-note">학습에서 본 적 없는 task cluster의 instruction $I_{\text{new}}$로 추론. 예시 없음(0-shot), 새 task class.</div>
+      </div>
+
+      <div class="neon-formula">
+        <div class="nf-title">④ Template Aggregation</div>
+        <div class="nf-body">$L = \dfrac{1}{|T|} \displaystyle\sum_{t \in T} L_t \quad (|T| \approx 10)$</div>
+        <div class="nf-note">데이터셋마다 사람이 작성한 <b style="color:#06b6d4;">~10개 템플릿 $T$</b>를 평균. prompt robustness ↑, 형식 과적합 ↓.</div>
+      </div>
+
+      <div class="neon-formula">
+        <div class="nf-title">⑤ Mixture Sampling (예제 균형)</div>
+        <div class="nf-body">$p_d \propto \min(N_d, K), \quad K = 30\text{k}$</div>
+        <div class="nf-note">데이터셋 $d$의 표본 수 $N_d$를 상한 $K$로 cap → 거대 데이터셋 dominance 방지, 작은 task에도 균등 노출.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 4: 12 Task Cluster -->
+  <div class="cheat-section">
+    <div class="section-title">🗂️ 12개 Task Cluster (60+ 데이터셋)</div>
+    <div class="card card-indigo">
+      <div class="cluster-grid">
+        <div class="cluster-chip held"><span class="cc-name">NLI</span><span class="cc-cnt">ANLI · RTE · CB · WNLI · SNLI · MNLI · QNLI</span></div>
+        <div class="cluster-chip"><span class="cc-name">Reading Comp.</span><span class="cc-cnt">BoolQ · MultiRC · OBQA · SQuAD · DROP</span></div>
+        <div class="cluster-chip held"><span class="cc-name">Closed-book QA</span><span class="cc-cnt">ARC · NQ · TriviaQA</span></div>
+        <div class="cluster-chip held"><span class="cc-name">Commonsense</span><span class="cc-cnt">CoPA · HellaSwag · PiQA · StoryCloze</span></div>
+        <div class="cluster-chip"><span class="cc-name">Sentiment</span><span class="cc-cnt">IMDB · Sent140 · SST-2 · Yelp</span></div>
+        <div class="cluster-chip"><span class="cc-name">Paraphrase</span><span class="cc-cnt">MRPC · QQP · PAWS · STS-B</span></div>
+        <div class="cluster-chip"><span class="cc-name">Reading w/ Commonsense</span><span class="cc-cnt">CosmosQA · ReCoRD</span></div>
+        <div class="cluster-chip held"><span class="cc-name">Coreference</span><span class="cc-cnt">DPR · Winogrande · WSC273</span></div>
+        <div class="cluster-chip"><span class="cc-name">Summarization</span><span class="cc-cnt">AESLC · CNN/DM · Gigaword · XSum · MultiNews ...</span></div>
+        <div class="cluster-chip held"><span class="cc-name">Translation</span><span class="cc-cnt">WMT'14 EnFr · WMT'16 (En↔De/Cs/Fi/Ro/Ru/Tr)</span></div>
+        <div class="cluster-chip"><span class="cc-name">Struct→Text</span><span class="cc-cnt">CommonGen · DART · E2ENLG · WebNLG</span></div>
+        <div class="cluster-chip"><span class="cc-name">Misc.</span><span class="cc-cnt">CoQA · QuAC · TREC · Math · Fix-Punct</span></div>
+      </div>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-top:12px; padding-top:10px; border-top:1px dashed #334155;">
+        🔴 분홍 테두리 = 평가 시 <b style="color:#ec4899;">held-out</b> cluster (학습에서 제외). 같은 cluster의 모든 데이터셋을 통째로 빼고 학습 → 진정한 zero-shot 새 task 평가.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 핵심 용어표 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 10선</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr><th style="width:20%;">용어</th><th>한 줄 정의</th><th style="width:22%;">왜 중요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">Instruction-tuning</td><td>여러 NLP task를 자연어 지시문 형식으로 통합해 supervised finetuning</td><td>FLAN의 핵심 레시피</td></tr>
+          <tr><td class="term">Zero-shot</td><td>예시 없이 instruction만 보고 새 task 수행</td><td>주 평가 setting</td></tr>
+          <tr><td class="term">Few-shot</td><td>instruction + 소수 예시로 in-context 학습</td><td>FLAN은 zero에서도 GPT-3 few를 능가</td></tr>
+          <tr><td class="term">Template</td><td>한 데이터셋을 instruction 문장으로 바꾸는 텍스트 패턴</td><td>데이터셋당 ~10개, robustness 확보</td></tr>
+          <tr><td class="term">Task Cluster</td><td>비슷한 능력을 묻는 데이터셋들의 묶음 (NLI, QA 등)</td><td>held-out 단위 = 일반화의 기준</td></tr>
+          <tr><td class="term">Prompt Robustness</td><td>표현이 달라져도 성능이 안정적인 정도</td><td>여러 템플릿 학습의 효과 측정</td></tr>
+          <tr><td class="term">LaMDA-PT</td><td>137B decoder-only 대화형 LM의 pre-train 체크포인트</td><td>FLAN의 베이스 (instruction 이전)</td></tr>
+          <tr><td class="term">RLHF</td><td>사람 선호 보상으로 강화학습 → 후속 InstructGPT의 핵심</td><td>FLAN과 대비되는 정렬 기법</td></tr>
+          <tr><td class="term">In-Context Learning</td><td>가중치 갱신 없이 prompt 예시만으로 적응 (GPT-3 방식)</td><td>FLAN은 가중치를 학습 → 다른 축</td></tr>
+          <tr><td class="term">Held-out Task</td><td>학습에서 통째로 제외된 cluster, 평가 전용</td><td>새 task 일반화의 잣대</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 6: FLAN vs GPT-3 -->
+  <div class="cheat-section">
+    <div class="section-title">⚖️ FLAN vs GPT-3 비교 (학습·평가 차이)</div>
+    <div class="ascii-box"><pre>
+   ┌──────────────────────────────────── GPT-3 (Brown et al., 2020) ─────────────────────────────────┐
+   │                                                                                                  │
+   │   웹 크롤 텍스트 (Common Crawl 등)                                                              │
+   │           │                                                                                      │
+   │           ▼                                                                                      │
+   │   ┌──────────────────┐                                                                          │
+   │   │  LM Pre-training │  L = -Σ log P(w_t | w_<t)        ←  단일 목적, instruction 없음           │
+   │   │   (175B params)  │                                                                          │
+   │   └────────┬─────────┘                                                                          │
+   │            │                                                                                    │
+   │            ▼                                                                                    │
+   │   추론 시:  prompt = "few-shot 예시 K개 + 새 입력"  → in-context 학습 (가중치 고정)              │
+   │   ⚠ zero-shot은 약함, few-shot에 의존                                                            │
+   └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+   ┌──────────────────────────────────── FLAN (Wei et al., 2022) ────────────────────────────────────┐
+   │                                                                                                  │
+   │   LaMDA-PT 137B  (이미 LM 사전학습 완료)                                                        │
+   │           │                                                                                      │
+   │           ▼                                                                                      │
+   │   ┌──────────────────────────────────────────────────────────┐                                  │
+   │   │  Instruction-Tuning  on  60+ datasets / 12 clusters       │                                 │
+   │   │                                                            │                                 │
+   │   │  각 데이터셋 → ~10 자연어 템플릿 → "Premise: ... Does it   │                                 │
+   │   │  imply ... ? Answer:"  형태로 통합                         │                                 │
+   │   │                                                            │                                 │
+   │   │  L_IT = -Σ log P(y | I, x)      (몇 만 step 추가 학습)     │                                 │
+   │   └────────┬───────────────────────────────────────────────────┘                                │
+   │            │                                                                                    │
+   │            ▼                                                                                    │
+   │   추론 시:  prompt = "instruction 한 줄 + 입력" → zero-shot                                     │
+   │   ✅ 학습에서 본 적 없는 cluster(held-out)에도 일반화                                            │
+   └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+   핵심 차이:  학습 데이터  웹 텍스트      vs   여러 task의 (지시문, 입력, 정답) 삼중쌍
+              일반화 수단  in-context 예시  vs   instruction 자체의 의미 이해
+              평가 setting few-shot 강세    vs   zero-shot 강세 (held-out cluster)
+    </pre></div>
+  </div>
+
+  <!-- SECTION 7: 실험 수치 카드 3개 -->
+  <div class="cheat-section">
+    <div class="section-title">🏆 Zero-Shot 향상폭 (vs GPT-3 175B zero-shot)</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>📊 ANLI R3</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">+13.9</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">FLAN 47.7 vs GPT-3 33.8</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          held-out NLI cluster · 적대적 추론에서도 큰 폭 우위
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>✅ BoolQ</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">+17.1</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">FLAN 82.9 vs GPT-3 65.8</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          Yes/No 독해 · supervised BERT-Large(81.0)도 추월
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>📑 MultiRC</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">+13.6</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">FLAN 77.5 vs GPT-3 63.9 (F1a)</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          다중 선택 독해 · 25개 평가 task 중 20개에서 GPT-3 능가
+        </div>
+      </div>
+    </div>
+    <div style="font-size:0.78rem; color:#94a3b8; margin-top:10px; text-align:center;">
+      💡 추가 발견: <b style="color:#06b6d4;">cluster 수 ↑ → held-out 성능 ↑</b> (scaling). <b style="color:#fbbf24;">모델 크기 ≥ 8B</b>일 때 IT 이득 발생, 작은 모델에선 오히려 손해(capacity 부족).
+    </div>
+  </div>
+
+  <!-- SECTION 8: 5초 정리 -->
+  <div class="cheat-section">
+    <div class="section-title">⏱️ 5초 정리</div>
+    <div class="summary-final">
+      <h2>이 한 장으로 끝내는 FLAN</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">🤔 Why</div>
+          <div class="ts-text">
+            GPT-3는 zero-shot에 약하고 few-shot 예시에 의존.
+            "<b style="color:#fbbf24;">task를 자연어 지시로 풀어쓰기</b>"가 LM의 잠재력을 끌어낼 수 있을지가 질문.
+            → 여러 task의 instruction을 동시에 학습하면 새 task instruction도 이해할 것이라는 가설.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🎯 Where</div>
+          <div class="ts-text">
+            137B LaMDA-PT에 60+ 데이터셋(12 cluster) instruction-tuning →
+            <b style="color:#34d399;">25개 평가 중 20개에서 GPT-3 175B zero-shot 능가</b>.
+            ANLI/BoolQ/MultiRC 등에서 두 자릿수 향상, supervised baseline도 일부 추월.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🚀 Next</div>
+          <div class="ts-text">
+            <b style="color:#ec4899;">T0</b>(Sanh, 2022), <b style="color:#ec4899;">FLAN-T5/PaLM</b>로 확장,
+            <b style="color:#06b6d4;">InstructGPT/RLHF</b>로 사람 선호 학습 더하기.
+            오늘날 모든 chat LLM의 후속학습(IT + RLHF) 패러다임의 출발점.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  FLAN 핵심 요약 치트시트 · W6 · Wei et al. (ICLR 2022, arXiv:2109.01652) · 1-page edition
+</footer>
+
+</body>
+</html>

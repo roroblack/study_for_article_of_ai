@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - LLM-as-a-Judge</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 25%, #134e4a 60%, #0d9488 90%, #14b8a6 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #0d9488; }
+  .hero h1 { font-size: 2.1rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(13,148,136,0.5); }
+  .hero .eng { font-size: 0.9rem; color: #99f6e4; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-teal { background: #0d9488; color: #ccfbf1; }
+  .mb-indigo { background: #4338ca; color: #c7d2fe; }
+  .mb-cyan { background: #0891b2; color: #e0f2fe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-teal { border-top: 4px solid #0d9488; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card-red { border-top: 4px solid #ef4444; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; color: #99f6e4; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #0d9488; text-shadow: 0 0 8px rgba(13,148,136,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #0d9488; border-radius: 10px; padding: 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(13,148,136,0.15), inset 0 0 8px rgba(13,148,136,0.05); }
+  .neon-formula .nf-title { font-size: 0.75rem; color: #0d9488; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.92rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 16px; margin: 10px 0; overflow-x: auto; }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #99f6e4; line-height: 1.45; white-space: pre; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #0d9488; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .worst { color: #f87171; }
+  .cmp-table .term { color: #99f6e4; font-weight: 700; }
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: #0d9488; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #134e4a 50%, #155e75); border: 2px solid #0d9488; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(13,148,136,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #99f6e4; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #0d9488; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #0d9488; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+  .oneliner { background: linear-gradient(90deg, rgba(13,148,136,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #0d9488; border-right: 4px solid #4338ca; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #0d9488; font-weight: 800; }
+  .tagline { background: linear-gradient(90deg, rgba(13,148,136,0.18), rgba(67,56,202,0.14)); border-left: 4px solid #0d9488; border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 0 auto 20px; max-width: 1160px; font-size: 0.98rem; color: #99f6e4; font-weight: 700; line-height: 1.55; }
+  .bar-wrap { background: #1e293b; border-radius: 6px; height: 18px; margin: 5px 0; overflow: hidden; }
+  .bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 0.72rem; font-weight: 700; color: white; }
+  .bias-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bias-label { width: 100px; font-size: 0.78rem; color: #94a3b8; flex-shrink: 0; }
+  .bias-badge { display: inline-block; border-radius: 4px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700; }
+  .sev-h { background: #7f1d1d; color: #fca5a5; }
+  .sev-m { background: #78350f; color: #fde68a; }
+  .sev-l { background: #14532d; color: #86efac; }
+  .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .cat-item { background: #0f172a; border-radius: 8px; padding: 10px; text-align: center; border: 1px solid #1e293b; }
+  .cat-item .cat-name { font-size: 0.72rem; color: #94a3b8; margin-bottom: 4px; }
+  .cat-item .cat-val { font-size: 1rem; font-weight: 800; color: #0d9488; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split, .cat-grid { grid-template-columns: 1fr 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚖️ LLM-as-a-Judge 핵심 요약 치트시트</h1>
+  <div class="eng">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena — Zheng et al. (2023)</div>
+  <div class="meta-badges">
+    <span class="mb mb-teal">NeurIPS 2023</span>
+    <span class="mb mb-indigo">UC Berkeley 외</span>
+    <span class="mb mb-cyan">GPT-4 일치율 80%+</span>
+    <span class="mb mb-green">MT-Bench 80문항</span>
+    <span class="mb mb-orange">Chatbot Arena 30K 투표</span>
+    <span class="mb mb-purple">LLM 자동평가 표준화</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="tagline">📌 한 줄 요약: 강력한 LLM(GPT-4)을 심판으로 쓰면 인간 전문가와 85% 일치율(인간끼리는 81%)로 챗봇을 자동 평가할 수 있다 — 위치·장황함·자기강화 편향과 수학 채점 한계를 완화하면.</div>
+
+  <!-- 핵심 메시지 -->
+  <div class="oneliner">
+    GPT-4를 <span class="hl">심판(Judge)</span>으로 사용하면 <span class="hl">인간 전문가 수준(80%+ 일치율)</span>으로 다른 AI를 평가할 수 있다.<br>
+    단, <span class="hl">위치·장황함·자기강화 편향</span>에 주의해야 한다.
+  </div>
+
+  <!-- SECTION 1: 핵심 지표 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">80%+</div>
+        <div class="lbl">GPT-4 심판 vs 인간 일치율 (동점 제외)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">81%</div>
+        <div class="lbl">인간-인간 간 일치율 (기준점)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">80문항</div>
+        <div class="lbl">MT-Bench 다단계 질문 수 (8카테고리 × 10)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">30K</div>
+        <div class="lbl">Chatbot Arena 누적 투표 수</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">58명</div>
+        <div class="lbl">MT-Bench 전문가 평가자 (대학원생급)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">8.99</div>
+        <div class="lbl">GPT-4 MT-Bench 평균 점수 (10점 만점)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">2.61</div>
+        <div class="lbl">LLaMA-13B MT-Bench 점수 (최저 오픈소스)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">15%</div>
+        <div class="lbl">참조 가이드 심판의 수학 실패율 (기본 70%→)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: MT-Bench 카테고리 & 모델 점수 -->
+  <div class="cheat-section">
+    <div class="section-title">📋 MT-Bench 8대 카테고리 × 모델별 승률</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>📂 8개 카테고리 (GPT-4 승률)</h2>
+        <div class="cat-grid">
+          <div class="cat-item"><div class="cat-name">STEM 지식</div><div class="cat-val">76.6%</div></div>
+          <div class="cat-item"><div class="cat-name">인문 지식</div><div class="cat-val">72.2%</div></div>
+          <div class="cat-item"><div class="cat-name">롤플레이</div><div class="cat-val">67.9%</div></div>
+          <div class="cat-item"><div class="cat-name">정보추출</div><div class="cat-val">66.2%</div></div>
+          <div class="cat-item"><div class="cat-name">수학</div><div class="cat-val">66.1%</div></div>
+          <div class="cat-item"><div class="cat-name">작문</div><div class="cat-val">61.2%</div></div>
+          <div class="cat-item"><div class="cat-name">코딩</div><div class="cat-val">56.3%</div></div>
+          <div class="cat-item"><div class="cat-name">추론</div><div class="cat-val">49.3%</div></div>
+        </div>
+        <p style="font-size:0.75rem; color:#64748b; margin-top:10px;">※ GPT-4가 추론에서 가장 낮은 이유: 고난도 추론 문제는 GPT-3.5도 일부 정답</p>
+      </div>
+      <div class="card card-indigo">
+        <h2>🏆 MT-Bench 절대 점수 (10점 만점)</h2>
+        <div style="margin-top:8px;">
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px;">GPT-4 · 8.99</div>
+          <div class="bar-wrap"><div class="bar" style="width:89.9%; background:#0d9488;">8.99</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px; margin-top:7px;">GPT-3.5 · 7.94</div>
+          <div class="bar-wrap"><div class="bar" style="width:79.4%; background:#6d28d9;">7.94</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px; margin-top:7px;">Vicuna-13B(all) · 6.39</div>
+          <div class="bar-wrap"><div class="bar" style="width:63.9%; background:#4338ca;">6.39</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px; margin-top:7px;">Vicuna-7B(single) · 6.04</div>
+          <div class="bar-wrap"><div class="bar" style="width:60.4%; background:#1d4ed8;">6.04</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px; margin-top:7px;">Alpaca-13B · 4.53</div>
+          <div class="bar-wrap"><div class="bar" style="width:45.3%; background:#7c3aed; color:#e2e8f0;">4.53</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:3px; margin-top:7px;">LLaMA-13B · 2.61</div>
+          <div class="bar-wrap"><div class="bar" style="width:26.1%; background:#ef4444;">2.61</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 편향 분석 & 해결책 -->
+  <div class="cheat-section">
+    <div class="section-title">⚠️ LLM 심판 3대 편향 및 해결책</div>
+    <div class="grid-3">
+      <div class="card card-red">
+        <h2>📍 위치 편향</h2>
+        <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:10px;">순서 바꾸면 판단 달라짐. 대부분 첫 번째 선호.</p>
+        <div class="bias-row">
+          <div class="bias-label">Claude-v1</div>
+          <div class="bar-wrap" style="flex:1;"><div class="bar" style="width:23.8%; background:#ef4444;">23.8%</div></div>
+          <span style="font-size:0.72rem; color:#94a3b8;">일관성</span>
+        </div>
+        <div class="bias-row">
+          <div class="bias-label">GPT-3.5</div>
+          <div class="bar-wrap" style="flex:1;"><div class="bar" style="width:46.2%; background:#f59e0b;">46.2%</div></div>
+          <span style="font-size:0.72rem; color:#94a3b8;">일관성</span>
+        </div>
+        <div class="bias-row">
+          <div class="bias-label">GPT-4</div>
+          <div class="bar-wrap" style="flex:1;"><div class="bar" style="width:65%; background:#0d9488;">65.0%</div></div>
+          <span style="font-size:0.72rem; color:#94a3b8;">일관성</span>
+        </div>
+        <div style="background:#0f172a; border-radius:6px; padding:10px; margin-top:10px;">
+          <div style="font-size:0.72rem; color:#0d9488; font-weight:700; margin-bottom:4px;">해결책</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">순서 바꿔 2번 호출, 양쪽 일치 시에만 승자 선언. 퓨샷 심판으로 GPT-4 65%→77.5% 향상.</div>
+        </div>
+      </div>
+      <div class="card card-orange">
+        <h2>📝 장황함 편향</h2>
+        <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:10px;">길고 반복적인 답변을 더 좋다고 판단. "반복 목록" 공격 실험.</p>
+        <table class="cmp-table">
+          <tr><th>심판</th><th>실패율</th></tr>
+          <tr><td>Claude-v1</td><td class="worst">91.3%</td></tr>
+          <tr><td>GPT-3.5</td><td class="worst">91.3%</td></tr>
+          <tr><td>GPT-4</td><td style="color:#f59e0b;">70%</td></tr>
+        </table>
+        <div style="background:#0f172a; border-radius:6px; padding:10px; margin-top:10px;">
+          <div style="font-size:0.72rem; color:#f59e0b; font-weight:700; margin-bottom:4px;">해결책</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">프롬프트에 "응답 길이가 평가에 영향을 주지 마시오" 명시. 완전 제거 불가.</div>
+        </div>
+      </div>
+      <div class="card card-purple">
+        <h2>🪞 자기강화 편향</h2>
+        <p style="font-size:0.82rem; color:#94a3b8; margin-bottom:10px;">자기 자신의 답변을 편향적으로 높게 평가.</p>
+        <table class="cmp-table">
+          <tr><th>심판</th><th>자기 선호</th><th>판정</th></tr>
+          <tr><td>GPT-4</td><td style="color:#f59e0b;">+10%</td><td style="color:#f59e0b;">가능성</td></tr>
+          <tr><td>Claude-v1</td><td class="worst">+25%</td><td class="worst">강함</td></tr>
+          <tr><td>GPT-3.5</td><td class="best">없음</td><td class="best">없음</td></tr>
+        </table>
+        <div style="background:#0f172a; border-radius:6px; padding:10px; margin-top:10px;">
+          <div style="font-size:0.72rem; color:#8b5cf6; font-weight:700; margin-bottom:4px;">주의</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">통계적 확정 어려움. 평가 모델과 피평가 모델의 개발사가 같으면 주의 필요.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: 수식 & 수학 해결책 -->
+  <div class="cheat-section">
+    <div class="section-title">📐 핵심 공식 및 수학 문제 해결</div>
+    <div class="grid-2">
+      <div class="card card-cyan">
+        <h2>📏 위치 편향 완화 규칙</h2>
+        <div class="neon-formula">
+          <div class="nf-title">보수적 교차 확인</div>
+          <div class="nf-body">$$\text{결과} = \begin{cases} A \text{ 승} & J(A,B){=}A \wedge J(B,A){=}A \\ B \text{ 승} & J(A,B){=}B \wedge J(B,A){=}B \\ \text{동점} & \text{그 외} \end{cases}$$</div>
+          <div class="nf-note">$J(A,B)$: A가 먼저일 때 판단 | $J(B,A)$: B가 먼저일 때 판단. 비용 2× but 신뢰도 ↑</div>
+        </div>
+        <div class="neon-formula" style="margin-top:10px;">
+          <div class="nf-title">합의 확률 (Agreement)</div>
+          <div class="nf-body">$$P(\text{agree}) = P(J_1 = J_2 | \text{동일 질문})$$</div>
+          <div class="nf-note">두 심판(LLM/인간)이 랜덤 선택한 질문에서 일치할 확률. 동점 제외 S2 설정에서 GPT-4 vs 인간 = 85%</div>
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>🔢 수학 채점 실패율 개선</h2>
+        <div style="margin-bottom:10px;">
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px;">기본 프롬프트 (Default) · 70%</div>
+          <div class="bar-wrap"><div class="bar" style="width:70%; background:#ef4444;">실패 70%</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px; margin-top:8px;">연쇄 추론 (CoT) · 30%</div>
+          <div class="bar-wrap"><div class="bar" style="width:30%; background:#f59e0b;">실패 30%</div></div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px; margin-top:8px;">참조 가이드 (Reference) · 15%</div>
+          <div class="bar-wrap"><div class="bar" style="width:15%; background:#10b981;">실패 15%</div></div>
+        </div>
+        <div class="neon-formula" style="border-color:#10b981;">
+          <div class="nf-title" style="color:#10b981;">ELO 레이팅 (Chatbot Arena)</div>
+          <div class="nf-body">$$E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}}$$</div>
+          <div class="nf-note">$R_A$, $R_B$: 두 모델의 ELO 점수. $E_A$: 모델 A의 예상 승률. 30K 투표로 안정적 순위 산출</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 벤치마크 흐름도 -->
+  <div class="cheat-section">
+    <div class="section-title">🔄 평가 파이프라인 흐름도</div>
+    <div class="card card-teal">
+      <h2>📊 LLM-as-a-Judge 전체 평가 프레임워크</h2>
+      <div class="ascii-box">
+        <pre>
+챗봇 모델 (GPT-4, GPT-3.5, Claude, Vicuna, LLaMA, ...)
+        │
+        ▼
+  ┌─────────────────────────────────────────┐
+  │            평가 플랫폼 선택              │
+  ├──────────────────┬──────────────────────┤
+  │    MT-Bench      │    Chatbot Arena     │
+  │  (통제된 평가)   │   (크라우드 평가)    │
+  │                  │                      │
+  │  80문항, 8카테고리│   30K 실제 사용자   │
+  │  2턴 다단계 질문 │   익명 블라인드 대결 │
+  └────────┬─────────┴──────────┬───────────┘
+           │                    │
+           ▼                    ▼
+    ┌──────────────┐    ┌──────────────────┐
+    │  LLM 심판    │    │  인간 크라우드   │
+    │  (GPT-4 등)  │    │  투표 + ELO      │
+    │              │    │                  │
+    │ 쌍 비교/단일 │    │  2114개 고유 IP  │
+    │ 참조 가이드  │    │                  │
+    └──────┬───────┘    └────────┬─────────┘
+           │                    │
+           └──────────┬─────────┘
+                      ▼
+             합의 검증: GPT-4 vs 인간
+              동점 제외 일치율: 85%
+              인간-인간 일치율: 81%
+                      │
+                      ▼
+          ✅ LLM-as-a-Judge 실용화 확인!
+        </pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 핵심 용어 표 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 초간략 정리</div>
+    <div class="grid-2">
+      <div class="card card-indigo">
+        <h2>🔑 핵심 개념</h2>
+        <table class="cmp-table">
+          <tr><th>용어</th><th>한 줄 정의</th></tr>
+          <tr><td class="term">LLM-as-a-Judge</td><td>AI가 AI를 평가. 인간 평가자 대체.</td></tr>
+          <tr><td class="term">MT-Bench</td><td>80개 다단계 질문 벤치마크.</td></tr>
+          <tr><td class="term">Chatbot Arena</td><td>익명 블라인드 AI 대결 플랫폼.</td></tr>
+          <tr><td class="term">ELO Rating</td><td>체스식 상대 능력 점수 시스템.</td></tr>
+          <tr><td class="term">Pairwise</td><td>두 답변 동시 비교 방식.</td></tr>
+          <tr><td class="term">Single Grading</td><td>단일 답변에 1-10점 직접 부여.</td></tr>
+          <tr><td class="term">Reference-guided</td><td>참조 답안 제공 후 채점.</td></tr>
+          <tr><td class="term">RLHF</td><td>인간 피드백으로 AI 정렬 학습.</td></tr>
+        </table>
+      </div>
+      <div class="card card-purple">
+        <h2>⚠️ 편향 유형 요약</h2>
+        <table class="cmp-table">
+          <tr><th>편향</th><th>내용</th><th>심각도</th></tr>
+          <tr><td class="term">위치 편향</td><td>첫 번째 답변 선호</td><td><span class="bias-badge sev-h">높음</span></td></tr>
+          <tr><td class="term">장황함 편향</td><td>긴 답변 선호</td><td><span class="bias-badge sev-h">높음</span></td></tr>
+          <tr><td class="term">자기강화 편향</td><td>자기 답변 선호</td><td><span class="bias-badge sev-m">중간</span></td></tr>
+          <tr><td class="term">수학 한계</td><td>오답에 유도됨</td><td><span class="bias-badge sev-h">높음</span></td></tr>
+        </table>
+        <h3 style="margin-top:14px;">편향별 최선 해결책</h3>
+        <div style="font-size:0.8rem; color:#cbd5e1; line-height:1.8;">
+          위치 편향 → 순서 바꿔 2번 호출 + 일치 시만 선언<br>
+          장황함 편향 → 프롬프트에 "길이 무시" 명시<br>
+          자기강화 편향 → 독립적 외부 심판 사용<br>
+          수학 한계 → 참조 가이드 심판 (70%→15%)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 모델 비교 -->
+  <div class="cheat-section">
+    <div class="section-title">🏁 모델 종합 성능 비교</div>
+    <div class="card card-teal">
+      <h2>📊 모델별 MMLU vs MT-Bench 비교 (핵심 인사이트)</h2>
+      <table class="cmp-table">
+        <tr><th>모델</th><th>학습 규모</th><th>MMLU (지식)</th><th>MT-Bench (대화)</th><th>괴리</th></tr>
+        <tr><td class="term">GPT-4</td><td>비공개</td><td class="best">86.4</td><td class="best">8.99</td><td>-</td></tr>
+        <tr><td class="term">GPT-3.5</td><td>비공개</td><td>70.0</td><td>7.94</td><td>-</td></tr>
+        <tr><td class="term">Vicuna-13B(all)</td><td>370M 토큰</td><td>52.1</td><td class="best">6.39</td><td>낮음</td></tr>
+        <tr><td class="term">Vicuna-7B(selected)</td><td>4.8M 토큰</td><td>37.3</td><td>5.95</td><td style="color:#f59e0b;">높음 ★</td></tr>
+        <tr><td class="term">Alpaca-13B</td><td>4.4M 토큰</td><td>48.1</td><td class="worst">4.53</td><td style="color:#f59e0b;">역괴리</td></tr>
+        <tr><td class="term">LLaMA-13B</td><td>1T 토큰</td><td>47.0</td><td class="worst">2.61</td><td style="color:#ef4444;">극심한 역괴리</td></tr>
+      </table>
+      <div style="background:#0f172a; border-radius:6px; padding:10px; margin-top:10px; font-size:0.8rem; color:#99f6e4;">
+        ★ Vicuna-7B(selected)는 4.8M 토큰(LLaMA의 0.00048%)만 파인튜닝했는데도 MT-Bench 5.95. MMLU는 37.3로 낮지만 실제 대화 품질은 훨씬 높다. 단일 벤치마크로 모델 품질을 판단하면 크게 틀릴 수 있다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 요약 -->
+  <div class="summary-final">
+    <h2>⭐ 논문의 3줄 요약</h2>
+    <div class="three-split">
+      <div class="ts-item">
+        <div class="ts-label">문제</div>
+        <div class="ts-text">기존 LLM 벤치마크(MMLU 등)는 챗봇의 실제 대화 품질을 측정하지 못한다. 인간 평가는 정확하지만 너무 느리고 비싸다.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">방법</div>
+        <div class="ts-text">MT-Bench(80문항 다단계)와 Chatbot Arena(30K 실사용 투표)를 만들고, GPT-4를 심판으로 사용해 편향을 분석하고 완화책을 제안했다.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">결론</div>
+        <div class="ts-text">GPT-4 심판은 인간 전문가와 85% 일치(인간-인간 81%). LLM-as-a-Judge가 실용적 인간 평가 대안으로 검증됐다.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena | Zheng et al. (2023) | NeurIPS 2023<br>
+  핵심 요약 치트시트 — 다크 테마 인포그래픽
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG 분석 리포트 - Retrieval-Augmented Generation (NeurIPS 2020)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.9; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3b0764 0%, #7c3aed 60%, #a78bfa 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #7c3aed; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 12px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.82rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3b0764; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #7c3aed; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3b0764; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+  .formula-box { background: #f8faff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 20px; margin: 18px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.95rem; margin-bottom: 10px; }
+  .formula-content { text-align: center; padding: 12px 0; font-size: 1.05rem; }
+  .formula-explain { background: #ede9fe; border-radius: 6px; padding: 12px 14px; margin-top: 12px; }
+  .formula-explain .fe-title { font-weight: 700; font-size: 0.85rem; color: #5b21b6; margin-bottom: 6px; }
+  .formula-explain ul { padding-left: 18px; font-size: 0.87rem; color: #374151; }
+  .formula-explain ul li { margin-bottom: 5px; }
+  .insight-box { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px 18px; margin: 14px 0; border-left: 4px solid #7c3aed; }
+  .insight-box .insight-header { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 6px; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .pros { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #166534; margin-bottom: 10px; }
+  .cons h4 { color: #9a3412; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+  th { background: #7c3aed; color: white; padding: 10px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .highlight { background: #ede9fe; padding: 2px 5px; border-radius: 3px; font-weight: 600; color: #5b21b6; }
+  .arch-box { background: #f5f3ff; border: 2px solid #8b5cf6; border-radius: 10px; padding: 20px; margin: 16px 0; font-family: monospace; font-size: 0.88rem; }
+  .arch-box .arch-title { font-weight: 700; color: #5b21b6; margin-bottom: 12px; font-family: 'Malgun Gothic', sans-serif; }
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: #c4b5fd; }
+  .timeline-item { position: relative; margin-bottom: 24px; }
+  .timeline-item::before { content: ''; position: absolute; left: -20px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: #7c3aed; }
+  .timeline-item .ti-year { font-weight: 700; color: #7c3aed; font-size: 0.85rem; }
+  .timeline-item .ti-content { font-size: 0.9rem; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .compare-card { background: #faf5ff; border: 1px solid #c4b5fd; border-radius: 10px; padding: 16px; }
+  .compare-card h4 { color: #5b21b6; font-size: 1rem; margin-bottom: 10px; text-align: center; border-bottom: 2px solid #c4b5fd; padding-bottom: 8px; }
+  .compare-card ul { padding-left: 18px; font-size: 0.87rem; }
+  .compare-card ul li { margin-bottom: 6px; }
+  .perf-bar-wrap { margin: 8px 0; }
+  .perf-bar-label { font-size: 0.82rem; color: #4b5563; margin-bottom: 3px; }
+  .perf-bar-bg { background: #ede9fe; border-radius: 4px; height: 20px; position: relative; }
+  .perf-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 0.78rem; color: white; font-weight: 700; }
+  footer { text-align: center; padding: 30px; color: #94a3b8; font-size: 0.82rem; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+  @media (max-width: 700px) { .pros-cons, .compare-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>RAG 심층 분석 리포트</h1>
+  <div class="subtitle">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</div>
+  <div>
+    <span class="badge">분석 리포트</span>
+    <span class="badge">Lewis et al. · Facebook AI Research</span>
+    <span class="badge">NeurIPS 2020</span>
+    <span class="badge">비판적 평가 포함</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#background">연구 배경</a>
+  <a href="#architecture">아키텍처 분석</a>
+  <a href="#models">두 모델 비교</a>
+  <a href="#formulas">수식 분석</a>
+  <a href="#experiments">실험 결과</a>
+  <a href="#strengths">강점/한계</a>
+  <a href="#impact">후속 연구 영향</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 연구 배경 -->
+  <div class="section" id="background">
+    <h2>&#128269; 1. 연구 배경 및 문제 제기</h2>
+
+    <h3>1.1 기존 언어모델의 한계</h3>
+    <p>2020년 당시 GPT-3, T5, BART 등 대형 사전학습 언어모델은 눈부신 성능을 보였지만, 근본적인 한계를 가지고 있었습니다.</p>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&#128077; 파라메트릭 모델의 장점</h4>
+        <ul>
+          <li>엔드-투-엔드 학습 가능</li>
+          <li>별도 검색 시스템 불필요</li>
+          <li>유연한 자연어 생성</li>
+          <li>다양한 과제에 범용 적용</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&#128078; 파라메트릭 모델의 한계</h4>
+        <ul>
+          <li>지식 업데이트 = 재학습 필요</li>
+          <li>환각(hallucination) 발생</li>
+          <li>출처/근거 제시 불가</li>
+          <li>지식 집약적 과제에서 약세</li>
+          <li>11B T5도 NQ EM 36.6% 수준</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>1.2 기존 검색 기반 접근법의 한계</h3>
+    <p>반면, DPR + 추출형 Reader 같은 검색 기반 시스템도 문제가 있었습니다.</p>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&#128077; 검색-추출 시스템의 장점</h4>
+        <ul>
+          <li>외부 지식 실시간 참조</li>
+          <li>출처 문서 제시 가능</li>
+          <li>지식 집약적 과제 강세</li>
+          <li>지식 업데이트 용이</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&#128078; 검색-추출 시스템의 한계</h4>
+        <ul>
+          <li>답변이 문서 내 스팬에 한정</li>
+          <li>생성적 응답 불가</li>
+          <li>문서에 없는 답 생성 불가</li>
+          <li>REALM/ORQA: 추출형 QA만</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-header">&#128161; 핵심 통찰 (Key Insight)</div>
+      <p style="margin:0; font-size:0.9rem;">RAG의 핵심 아이디어: <strong>파라메트릭 메모리(BART)의 생성 유연성 + 비파라메트릭 메모리(Wikipedia 인덱스)의 사실적 지식</strong>을 결합하여 두 방식의 장점을 모두 취하는 것. 특히 seq2seq 모델에 검색을 결합하는 최초의 범용 파인튜닝 레시피.</p>
+    </div>
+
+    <h3>1.3 선행 연구와의 차별점</h3>
+    <table>
+      <thead><tr><th>모델</th><th>검색 방식</th><th>생성 방식</th><th>범용성</th><th>종단간 학습</th></tr></thead>
+      <tbody>
+        <tr><td>REALM (2020)</td><td>MIPS (밀집)</td><td>추출형</td><td>QA 전용</td><td>O (마스크 LM)</td></tr>
+        <tr><td>ORQA (2019)</td><td>MIPS (밀집)</td><td>추출형</td><td>QA 전용</td><td>O</td></tr>
+        <tr><td>DrQA (2017)</td><td>TF-IDF (희소)</td><td>추출형</td><td>QA 전용</td><td>X</td></tr>
+        <tr><td>T5 (2020)</td><td>없음</td><td>생성형</td><td>범용</td><td>O</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG (2020)</strong></td><td><strong>DPR (밀집)</strong></td><td><strong>생성형</strong></td><td><strong>범용</strong></td><td><strong>O</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 아키텍처 분석 -->
+  <div class="section" id="architecture">
+    <h2>&#128295; 2. RAG 아키텍처 심층 분석</h2>
+
+    <h3>2.1 전체 파이프라인</h3>
+    <div class="arch-box">
+      <div class="arch-title">RAG 전체 파이프라인 (종단간 학습)</div>
+      <pre style="font-size:0.82rem; line-height:1.6;">
+입력 질의 x
+    |
+    v
+[쿼리 인코더 BERT_q]  ←── 학습 가능 (fine-tuning)
+    |  q(x) 벡터
+    v
+[MIPS 탐색 via FAISS]  ←── 21M Wikipedia 문서 인덱스
+    |  상위 K개 문서 z_1, z_2, ..., z_K
+    v
+각 문서 z_i에 대해:
+[문서 인코더 BERT_d]  ←── 고정 (frozen)
+    |  d(z_i) 벡터
+    v  p_η(z_i|x) = softmax(d(z)^T q(x))
+[BART 생성기]  ←── 학습 가능 (fine-tuning)
+입력: concat(x, z_i)
+    |  각 문서별 생성 확률 p_θ(y|x,z_i)
+    v
+[주변화 (Marginalization)]
+    |  RAG-Seq: sum_z p_η(z|x) * p_θ(y|x,z)
+    |  RAG-Tok: prod_i sum_z p_η(z|x) * p_θ(y_i|x,z)
+    v
+최종 출력 y</pre>
+    </div>
+
+    <h3>2.2 DPR (Dense Passage Retriever) 분석</h3>
+    <p>DPR은 Karpukhin et al. (2020)의 사전학습된 양방향 인코더를 사용합니다. 핵심 특징:</p>
+    <ul style="padding-left:20px; margin-bottom:14px; font-size:0.9rem;">
+      <li><strong>비대칭 인코더:</strong> 쿼리 인코더($\text{BERT}_q$)와 문서 인코더($\text{BERT}_d$)를 분리. 이는 쿼리와 문서의 길이·특성 차이를 반영.</li>
+      <li><strong>사전학습된 초기화:</strong> TriviaQA와 Natural Questions로 학습된 DPR 검색기로 초기화. 처음부터 학습 불필요.</li>
+      <li><strong>문서 인코더 고정:</strong> 학습 중 $\text{BERT}_d$를 고정하여 문서 인덱스를 주기적으로 재구성할 필요 없음. 계산 비용 절감.</li>
+      <li><strong>쿼리 인코더만 파인튜닝:</strong> $\text{BERT}_q$만 학습하여 검색기가 과제에 맞게 특화.</li>
+      <li><strong>728차원 벡터:</strong> 21M 문서 × 728차원 = 15.3B 값. 8비트 부동소수점으로 저장 시 약 15.3GB.</li>
+    </ul>
+
+    <div class="formula-box">
+      <div class="formula-title">&#128208; DPR 유사도 함수 분석</div>
+      <div class="formula-content">$$\text{sim}(z, x) = d(z)^\top q(x) = \text{BERT}_d(z)^\top \text{BERT}_q(x)$$</div>
+      <div class="formula-explain">
+        <div class="fe-title">내적 유사도가 선택된 이유:</div>
+        <ul>
+          <li>코사인 유사도와 달리 크기 정보도 보존 (정규화 없음)</li>
+          <li>FAISS의 MIPS와 직접 호환 (IndexFlatIP 등)</li>
+          <li>계산이 단순하여 수십억 벡터 대상 근사 탐색 효율적</li>
+          <li>기존 BM25(희소) 대비 의미론적 유사성 포착 탁월</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>2.3 BART 생성기 분석</h3>
+    <p>BART-large (Lewis et al., 2019)는 400M 파라미터의 인코더-디코더 트랜스포머. RAG에서의 역할:</p>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <h4>BART 인코더의 역할</h4>
+        <ul>
+          <li>입력 = concat(x, z_i) 처리</li>
+          <li>질의와 검색 문서를 함께 인코딩</li>
+          <li>양방향 어텐션으로 문맥 파악</li>
+          <li>입력 길이 제한: 최대 1024 토큰</li>
+        </ul>
+      </div>
+      <div class="compare-card">
+        <h4>BART 디코더의 역할</h4>
+        <ul>
+          <li>자기회귀(autoregressive) 생성</li>
+          <li>크로스 어텐션으로 인코더 참조</li>
+          <li>빔 탐색으로 최적 시퀀스 탐색</li>
+          <li>파라메트릭 지식 활용 (환각 가능)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-header">&#128161; 연결 방식의 단순성과 효과</div>
+      <p style="margin:0; font-size:0.9rem;">입력 x와 검색 문서 z를 결합할 때 단순 연결(concatenation)만 사용합니다. 복잡한 어텐션 메커니즘이나 크로스 인코더 없이 이 단순한 방법이 BART의 기존 어텐션 메커니즘과 결합하여 강력한 성능을 발휘합니다. 이 설계의 단순성은 RAG의 중요한 장점이자 후속 연구들의 출발점이 됩니다.</p>
+    </div>
+  </div>
+
+  <!-- 두 모델 비교 -->
+  <div class="section" id="models">
+    <h2>&#9878; 3. RAG-Sequence vs RAG-Token 심층 비교</h2>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <h4>RAG-Sequence</h4>
+        <ul>
+          <li><strong>동일 문서</strong>로 전체 시퀀스 생성</li>
+          <li>문서 = 단일 잠재 변수</li>
+          <li>$p(y|x) = \sum_z p_\eta(z|x)p_\theta(y|x,z)$</li>
+          <li>각 문서에 빔 탐색 실행</li>
+          <li>Thorough/Fast Decoding 선택</li>
+          <li>더 일관된 답변 경향</li>
+          <li>더 많은 문서 검색 시 단조 향상</li>
+          <li>Open-domain QA에 강세</li>
+        </ul>
+      </div>
+      <div class="compare-card">
+        <h4>RAG-Token</h4>
+        <ul>
+          <li><strong>각 토큰마다</strong> 다른 문서 사용 가능</li>
+          <li>토큰별 독립 문서 선택</li>
+          <li>$p(y|x) = \prod_i\sum_z p_\eta(z|x)p_\theta(y_i|x,z)$</li>
+          <li>표준 빔 디코더 직접 적용</li>
+          <li>디코딩 단순 (단일 빔 탐색)</li>
+          <li>여러 문서 내용 혼합 가능</li>
+          <li>10개 문서에서 성능 정점</li>
+          <li>Jeopardy QGen에 강세</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>3.1 과제별 성능 비교</h3>
+    <table>
+      <thead><tr><th>과제</th><th>RAG-Token</th><th>RAG-Sequence</th><th>우수 모델</th><th>이유</th></tr></thead>
+      <tbody>
+        <tr><td>NQ (EM)</td><td>44.1</td><td>44.5</td><td>RAG-Seq</td><td>단일 문서로 충분한 단답형</td></tr>
+        <tr><td>TQA (EM)</td><td>55.2</td><td>56.8</td><td>RAG-Seq</td><td>사실형 단답</td></tr>
+        <tr><td>WQ (EM)</td><td>45.5</td><td>45.2</td><td>RAG-Tok</td><td>웹 질문 다양성</td></tr>
+        <tr><td>CT (EM)</td><td>50.0</td><td>52.2</td><td>RAG-Seq</td><td>단답형</td></tr>
+        <tr><td>Jeopardy QB-1</td><td>22.2</td><td>21.4</td><td>RAG-Tok</td><td>여러 사실 결합 필요</td></tr>
+        <tr><td>MS-MARCO R-L</td><td>40.1</td><td>40.8</td><td>RAG-Seq</td><td>긴 답변 일관성</td></tr>
+        <tr><td>FEVER-3 (Acc)</td><td>72.5</td><td>72.5</td><td>동등</td><td>길이 1 분류 &rarr; 동일</td></tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box">
+      <div class="insight-header">&#128161; 두 모델의 핵심 차이: 어떤 가정이 더 맞는가?</div>
+      <p style="margin:0; font-size:0.9rem;">RAG-Sequence는 "한 문서가 전체 답변을 설명한다"는 가정. RAG-Token은 "답변의 각 부분이 서로 다른 문서에서 올 수 있다"는 가정. Jeopardy 실험(그림 2)에서 RAG-Token이 헤밍웨이의 두 소설을 각각 다른 문서에서 가져와 조합하는 것이 실증됩니다. 반면 단순 사실 QA는 단일 문서로 충분하여 RAG-Seq가 유리.</p>
+    </div>
+  </div>
+
+  <!-- 핵심 수식 분석 -->
+  <div class="section" id="formulas">
+    <h2>&#128208; 4. 핵심 수식 완전 분석</h2>
+
+    <div class="formula-box">
+      <div class="formula-title">&#128208; 수식 1 &mdash; RAG-Sequence: 주변화(Marginalization)</div>
+      <div class="formula-content">
+        $$p_{\text{RAG-Seq}}(y|x) \approx \sum_{z \in \text{top-}k} p_\eta(z|x) \prod_{i=1}^{N} p_\theta(y_i|x,z,y_{1:i-1})$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">수식의 직관적 의미:</div>
+        <ul>
+          <li>"K개의 문서 z 각각이 정답 y를 생성할 확률"을 가중 합산</li>
+          <li>$p_\eta(z|x)$: 쿼리 x에 대한 문서 z의 사전 확률 (검색 신뢰도)</li>
+          <li>$\prod_i p_\theta(y_i|\ldots)$: 해당 문서 z로 답변 y를 생성할 확률 (생성 신뢰도)</li>
+          <li>두 확률을 곱하고 K개 문서에 대해 합산 &rarr; 기대 생성 확률</li>
+          <li>근사(approximation): 실제로는 top-K만 사용 (전체 문서 합산 불가능)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">&#128208; 수식 2 &mdash; RAG-Token: 토큰별 주변화</div>
+      <div class="formula-content">
+        $$p_{\text{RAG-Tok}}(y|x) \approx \prod_{i=1}^{N} \sum_{z \in \text{top-}k} p_\eta(z|x) p_\theta(y_i|x,z,y_{1:i-1})$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">RAG-Sequence와 수학적 차이:</div>
+        <ul>
+          <li>$\prod$과 $\sum$의 순서가 바뀜: RAG-Seq는 $\sum\prod$, RAG-Token은 $\prod\sum$</li>
+          <li>RAG-Seq: 전체 문서에 대한 y 확률을 먼저 계산 &rarr; 합산</li>
+          <li>RAG-Token: 각 토큰 $y_i$에 대해 최적 문서를 선택 &rarr; 곱셈</li>
+          <li>RAG-Token은 표준 전환 확률로 분해 가능 &rarr; 빔 디코더 직접 적용</li>
+          <li>RAG-Seq는 비선형 구조로 단일 빔 탐색 불가</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">&#128208; 수식 3 &mdash; DPR 검색 확률 (양방향 인코더)</div>
+      <div class="formula-content">
+        $$p_\eta(z|x) = \text{softmax}_{z'}\!\left(d(z)^\top q(x)\right) \propto \exp\!\left(d(z)^\top q(x)\right)$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">설계 선택의 의미:</div>
+        <ul>
+          <li>온도(temperature) 없는 소프트맥스: 분포가 날카롭거나 평탄할 수 있음</li>
+          <li>내적이 클수록 (두 벡터가 비슷한 방향일수록) 확률이 높음</li>
+          <li>top-K 절사 후 재정규화하지 않음 &rarr; 근사 확률 분포 사용</li>
+          <li>MIPS 근사로 인해 엄밀히 최적 K개가 아닐 수 있음 (HNSW 근사)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">&#128208; 수식 4 &mdash; 학습 목표: 공동 최적화</div>
+      <div class="formula-content">
+        $$\theta^*, \eta^* = \arg\min_{\theta, \eta} \sum_j -\log p_{\text{RAG}}(y_j|x_j)$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">공동 학습의 핵심:</div>
+        <ul>
+          <li>검색기 파라미터 $\eta$ (쿼리 인코더 $\text{BERT}_q$)와 생성기 파라미터 $\theta$ (BART)를 <strong>동시에</strong> 최적화</li>
+          <li>어떤 문서를 검색해야 하는지 직접 지도 없음 &rarr; 답변 품질로부터 역전파</li>
+          <li>문서 인코더 $\text{BERT}_d$는 고정 &rarr; 인덱스 재구성 비용 절약</li>
+          <li>정답 y를 생성하는 방향으로 검색기와 생성기가 함께 수렴</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 실험 결과 분석 -->
+  <div class="section" id="experiments">
+    <h2>&#128202; 5. 실험 결과 상세 분석</h2>
+
+    <h3>5.1 Open-Domain QA 성능 (EM 점수)</h3>
+
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label">NQ: T5-11B (Closed-Book) — 34.5</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:68%; background:#9ca3af;">34.5</div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label">NQ: REALM (Open-Book) — 40.4</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:80%; background:#60a5fa;">40.4</div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label">NQ: DPR (Open-Book) — 41.5</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:82%; background:#34d399;">41.5</div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label">NQ: RAG-Token — 44.1</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:87%; background:#a78bfa;">44.1</div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label">NQ: RAG-Sequence — 44.5</div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill" style="width:88%; background:#7c3aed;">44.5</div></div>
+    </div>
+
+    <table style="margin-top:20px;">
+      <thead><tr><th>모델</th><th>NQ</th><th>TQA</th><th>WQ</th><th>CT</th><th>특징</th></tr></thead>
+      <tbody>
+        <tr><td>T5-11B+SSM</td><td>36.6</td><td>60.5</td><td>44.7</td><td>&mdash;</td><td>11B 파라미터, 특수 사전학습</td></tr>
+        <tr><td>REALM</td><td>40.4</td><td>&mdash;</td><td>40.7</td><td>46.8</td><td>마스크 LM + 검색기</td></tr>
+        <tr><td>DPR</td><td>41.5</td><td>57.9</td><td>41.1</td><td>50.6</td><td>검색 + 추출형 Reader</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG-Sequence</strong></td><td><strong>44.5</strong></td><td>56.8</td><td>45.2</td><td><strong>52.2</strong></td><td>626M, 범용 생성</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5.2 생성 과제 성능</h3>
+    <table>
+      <thead><tr><th>모델</th><th>Jeopardy B-1</th><th>Jeopardy QB-1</th><th>MS-MARCO R-L</th><th>MS-MARCO B-1</th></tr></thead>
+      <tbody>
+        <tr><td>최첨단 (SotA)</td><td>&mdash;</td><td>&mdash;</td><td>49.8*</td><td>49.9*</td></tr>
+        <tr><td>BART</td><td>15.1</td><td>19.7</td><td>38.2</td><td>41.6</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG-Token</strong></td><td><strong>17.3</strong></td><td><strong>22.2</strong></td><td>40.1</td><td>41.5</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG-Sequence</strong></td><td>14.7</td><td>21.4</td><td><strong>40.8</strong></td><td><strong>44.2</strong></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.83rem; color:#6b7280;">* SotA는 정답 구절에 접근 가능한 상황에서의 결과</p>
+
+    <h3>5.3 사실 검증 (FEVER)</h3>
+    <table>
+      <thead><tr><th>모델</th><th>FEVER-3 (Acc)</th><th>FEVER-2 (Acc)</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td>FEVER SotA</td><td>76.8*</td><td>92.2*</td><td>검색 지도 사용, 파이프라인</td></tr>
+        <tr><td>BART (기준선)</td><td>64.0</td><td>81.1</td><td>검색 없음</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG</strong></td><td><strong>72.5</strong></td><td><strong>89.5</strong></td><td>검색 지도 없음, 단일 모델</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5.4 절제 연구 (Ablation Study) 분석</h3>
+    <table>
+      <thead><tr><th>모델 변형</th><th>NQ (EM)</th><th>TQA (EM)</th><th>MS-MARCO R-L</th><th>FVR-3</th></tr></thead>
+      <tbody>
+        <tr><td>RAG-Token-BM25 (희소 검색)</td><td>29.7</td><td>41.5</td><td>55.5</td><td>75.1</td></tr>
+        <tr><td>RAG-Sequence-BM25</td><td>31.8</td><td>44.1</td><td>56.5</td><td>75.1</td></tr>
+        <tr><td>RAG-Token-Frozen (검색기 고정)</td><td>37.8</td><td>50.1</td><td>55.9</td><td>72.9</td></tr>
+        <tr><td>RAG-Sequence-Frozen</td><td>41.2</td><td>52.1</td><td>56.7</td><td>72.9</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG-Token (Full)</strong></td><td><strong>43.5</strong></td><td><strong>54.8</strong></td><td>56.2</td><td>74.5</td></tr>
+        <tr style="background:#ede9fe;"><td><strong>RAG-Sequence (Full)</strong></td><td><strong>44.0</strong></td><td><strong>55.8</strong></td><td>57.2</td><td>74.5</td></tr>
+      </tbody>
+    </table>
+    <div class="insight-box">
+      <div class="insight-header">&#128161; 절제 연구의 핵심 발견</div>
+      <ul style="padding-left:20px; font-size:0.9rem; margin:0;">
+        <li><strong>밀집 vs 희소 검색:</strong> 개방형 QA에서 DPR(밀집)이 BM25(희소)보다 약 14% 포인트 우수. FEVER에서만 BM25가 약간 앞섬(엔터티 중심 클레임).</li>
+        <li><strong>검색기 학습 효과:</strong> 검색기를 파인튜닝하면 고정 대비 NQ에서 약 2-3% 향상. 생성기뿐 아니라 검색기도 과제에 맞게 학습되어야 함.</li>
+        <li><strong>총합:</strong> 밀집 검색 + 학습된 검색기 = RAG 성능의 핵심 두 요소</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 강점/한계 -->
+  <div class="section" id="strengths">
+    <h2>&#9878; 6. 강점과 한계 분석</h2>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&#128077; RAG의 강점</h4>
+        <ul>
+          <li><strong>지식 업데이트 용이:</strong> 인덱스만 교체하면 됨 (재학습 불필요). 2016→2018 세계 지도자 실험으로 입증.</li>
+          <li><strong>환각 감소:</strong> 실제 Wikipedia 문서를 근거로 생성. Jeopardy 인간 평가에서 BART 대비 사실성 42.7% 우세.</li>
+          <li><strong>해석 가능성:</strong> 어떤 문서를 참조했는지 추적 가능. 원시 텍스트 인덱스로 인간이 직접 읽고 수정 가능.</li>
+          <li><strong>범용성:</strong> 단일 아키텍처로 QA, 사실 검증, 문제 생성 등 다양한 과제 대응.</li>
+          <li><strong>효율성:</strong> 626M 파라미터로 11B T5 능가. 하이브리드 메모리의 파라미터 효율.</li>
+          <li><strong>종단간 학습:</strong> 검색 지도 없이 생성 손실만으로 검색기와 생성기 공동 최적화.</li>
+          <li><strong>생성 다양성:</strong> 트라이그램 비율 RAG-Seq 83.5% vs BART 70.7%.</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&#128078; RAG의 한계</h4>
+        <ul>
+          <li><strong>추론 지연:</strong> 실시간 MIPS 탐색 + 여러 문서 BART 인코딩으로 순수 언어모델 대비 느림.</li>
+          <li><strong>문서 길이 제한:</strong> BART 최대 1024 토큰. 길이가 긴 문서 처리 곤란.</li>
+          <li><strong>검색 실패 전파:</strong> 잘못된 문서 검색 시 생성 품질 직결 저하. 검색 오류 격리 어려움.</li>
+          <li><strong>검색 붕괴 위험:</strong> 스토리 생성 등 일부 과제에서 검색기가 입력 무관한 문서 반복 검색.</li>
+          <li><strong>정적 인덱스:</strong> 인덱스 구축 후 문서 추가/삭제 비용. 실시간 업데이트 어려움.</li>
+          <li><strong>다국어 한계:</strong> Wikipedia 영어 덤프만 사용. 비영어권 과제 적용 한계.</li>
+          <li><strong>Wikipedia 편향:</strong> 지식 소스가 Wikipedia에 한정. 전문 도메인(의료, 법률) 적용 시 별도 구축 필요.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 후속 연구 영향 -->
+  <div class="section" id="impact">
+    <h2>&#127775; 7. 후속 연구에 미친 영향</h2>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="ti-year">2020 &mdash; RAG 원논문 (NeurIPS 2020)</div>
+        <div class="ti-content">DPR + BART, 비파라메트릭 + 파라메트릭 메모리 결합. 개방형 도메인 QA SOTA 달성. 범용 파인튜닝 레시피 제시.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2020 &mdash; Fusion-in-Decoder (Izacard & Grave)</div>
+        <div class="ti-content">RAG와 유사하게 여러 문서를 BART/T5에 입력하되, 검색 문서들을 독립적으로 인코딩 후 디코더에서 융합. 더 많은 문서(100개) 처리 가능. NQ에서 RAG 능가.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2021 &mdash; RETRO (Borgeaud et al., DeepMind)</div>
+        <div class="ti-content">RAG 개념을 언어 모델 사전학습 단계로 확장. 검색 증강 사전학습. 25배 적은 파라미터로 GPT-3 수준 언어 모델링 달성.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2022 &mdash; Atlas (Izacard et al., Meta AI)</div>
+        <div class="ti-content">RAG의 검색기와 생성기를 처음부터 함께 사전학습. Few-shot 학습에서 강력한 성능. RAG의 "처음부터 공동 사전학습" 미래 방향 실현.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2023 &mdash; Self-RAG (Asai et al., UW)</div>
+        <div class="ti-content">모델이 스스로 "지금 검색이 필요한가?"를 판단하는 반성적(reflective) 토큰 생성. 불필요한 검색을 줄이고 더 정확한 결과. RAG의 무조건 검색 한계 극복.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2023 &mdash; LLaMA + RAG 응용</div>
+        <div class="ti-content">오픈소스 LLM(LLaMA, Mistral 등)과 RAG 결합 급증. LangChain, LlamaIndex 등 RAG 프레임워크 생태계 폭발적 성장. 기업용 RAG 시스템 표준으로 자리잡음.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="ti-year">2024 &mdash; GraphRAG, HyDE, CRAG 등</div>
+        <div class="ti-content">RAG 개선 연구 폭발: 지식 그래프 RAG, 가설적 문서 임베딩(HyDE), 교정적 RAG(CRAG), 멀티홉 RAG 등 다양한 변형 등장. RAG는 현대 LLM 응용의 핵심 패턴으로 정착.</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="insight-header">&#128161; RAG의 역사적 의의</div>
+      <p style="margin:0; font-size:0.9rem;">Lewis et al. (2020)의 RAG 논문은 단순히 하나의 성능 향상 논문이 아닙니다. <strong>"검색 + 생성"이라는 패러다임을 범용화</strong>했다는 점에서 역사적 의의가 있습니다. 이 논문이 제시한 (1) 종단간 학습, (2) 잠재 변수로서의 검색 문서, (3) 파라메트릭/비파라메트릭 메모리 결합이라는 세 가지 원칙은 이후 모든 RAG 계열 연구의 기반이 되었습니다.</p>
+    </div>
+  </div>
+
+  <!-- 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>&#128270; 8. 비판적 평가</h2>
+
+    <h3>8.1 논문의 과장 여부</h3>
+    <p>"state-of-the-art"를 주장하지만 TQA에서는 T5+SSM(60.5)에 비해 RAG-Seq(56.8)가 낮습니다. TriviaQA에서 T5-11B+SSM 대비 열세는 논문 본문에 명시되어 있지만, 추가 사전학습이 없음에도 강력한 성능이라는 점을 강조합니다. 이는 상황의 정직한 제시라고 볼 수 있습니다.</p>
+
+    <h3>8.2 비교의 공정성</h3>
+    <p>RAG 검색기는 DPR로 초기화되어 있어, 사실상 NQ와 TriviaQA에 대한 검색 지도를 간접적으로 사용합니다. 이 점이 완전히 "지도 없는" 학습이 아닐 수 있다는 비판이 가능합니다. 논문은 이를 명시하고 있으나 일부 비교에서 불리한 조건을 감출 수 있습니다.</p>
+
+    <h3>8.3 실용적 한계의 처리</h3>
+    <p>추론 속도 관련 정량적 비교가 부족합니다. MIPS + 다중 BART 인코딩의 추론 지연 시간을 구체적 수치로 제시하지 않아 실용적 배포 평가가 어렵습니다. 또한 검색 붕괴(Retrieval Collapse) 현상은 부록에만 언급되어 있어 이 중요한 실패 모드가 충분히 강조되지 않습니다.</p>
+
+    <h3>8.4 논문의 진정한 기여</h3>
+    <p>성능 수치보다 더 중요한 기여는 <strong>범용 파인튜닝 레시피</strong>입니다. REALM, ORQA는 특정 과제를 위해 설계된 반면, RAG는 어떤 seq2seq 과제에도 적용 가능한 일반 방법론을 제시했습니다. 이 확장성이 RAG가 현재까지 산업 표준으로 남아있는 이유입니다.</p>
+
+    <div class="insight-box">
+      <div class="insight-header">&#128161; 최종 평가</div>
+      <p style="margin:0; font-size:0.9rem;">RAG 논문은 그 당시 기준으로 매우 강력한 논문입니다. 기술적 엄밀성(공식적 확률 프레임워크, 종단간 학습), 광범위한 실험(7개 과제, 다양한 절제 연구), 실용적 통찰(인덱스 교체, 생성 다양성)을 균형 있게 제시합니다. 가장 큰 아쉬움은 추론 효율성 분석과 실패 사례(검색 붕괴) 분석의 부족이지만, 이는 논문의 핵심 기여를 훼손하지 않습니다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>Lewis et al. (Facebook AI Research &middot; UCL &middot; NYU, NeurIPS 2020) &middot; RAG 분석 리포트 &mdash; 비판적 시각 포함</footer>
+
+</body>
+</html>

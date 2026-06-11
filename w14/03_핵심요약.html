@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - LLaMA & MobileLLM</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #134e4a 60%, #0d9488 90%, #14b8a6 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #14b8a6; }
+  .hero h1 { font-size: 2.1rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(20,184,166,0.5); }
+  .hero .eng { font-size: 0.88rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-teal { background: #0d9488; color: #ccfbf1; }
+  .mb-indigo { background: #4338ca; color: #c7d2fe; }
+  .mb-cyan { background: #0891b2; color: #e0f2fe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-teal { border-top: 4px solid #14b8a6; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card-red { border-top: 4px solid #ef4444; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.88rem; font-weight: 700; margin: 12px 0 6px 0; color: #a5f3fc; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.7rem; font-weight: 800; color: #14b8a6; text-shadow: 0 0 8px rgba(20,184,166,0.4); }
+  .stat-item .val-sm { font-size: 1.1rem; font-weight: 800; color: #14b8a6; }
+  .stat-item .lbl { font-size: 0.72rem; color: #94a3b8; margin-top: 4px; }
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #14b8a6; border-radius: 10px; padding: 14px 12px; margin: 8px 0; box-shadow: 0 0 12px rgba(20,184,166,0.12), inset 0 0 8px rgba(20,184,166,0.04); }
+  .neon-formula .nf-title { font-size: 0.75rem; color: #14b8a6; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.92rem; }
+  .neon-formula .nf-note { font-size: 0.7rem; color: #64748b; margin-top: 6px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .bar-label { width: 120px; font-size: 0.75rem; color: #94a3b8; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; background: #0f172a; border-radius: 4px; height: 18px; overflow: hidden; border: 1px solid #1e293b; }
+  .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 6px; font-size: 0.7rem; font-weight: 700; color: #0f172a; transition: width 0.6s ease; }
+  .bar-teal { background: linear-gradient(90deg, #0d9488, #14b8a6); }
+  .bar-indigo { background: linear-gradient(90deg, #4338ca, #6366f1); }
+  .bar-cyan { background: linear-gradient(90deg, #0891b2, #06b6d4); }
+  .bar-green { background: linear-gradient(90deg, #059669, #10b981); }
+  .bar-orange { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .bar-purple { background: linear-gradient(90deg, #7c3aed, #8b5cf6); }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #14b8a6; padding: 8px 10px; text-align: left; border-bottom: 2px solid #334155; font-weight: 700; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 7px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #14b8a6; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+  .pipeline-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .pipeline-box { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 12px; font-size: 0.75rem; color: #a5f3fc; text-align: center; }
+  .pipeline-arrow { color: #14b8a6; font-size: 1rem; }
+  .summary-final { background: linear-gradient(135deg, #134e4a, #0d9488 50%, #1e1b4b); border: 2px solid #14b8a6; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(20,184,166,0.2); }
+  .summary-final h2 { font-size: 1.1rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #0d9488; }
+  .ts-item .ts-label { font-size: 0.78rem; color: #14b8a6; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.83rem; color: #e0f2fe; line-height: 1.6; }
+  .oneliner { background: linear-gradient(90deg, rgba(20,184,166,0.1), rgba(67,56,202,0.1)); border-left: 4px solid #14b8a6; border-right: 4px solid #4338ca; border-radius: 8px; padding: 16px 20px; margin-bottom: 18px; font-size: 1rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .fig-cap { background: #0a0f1f; border: 1px dashed #14b8a6; border-radius: 8px; padding: 12px 14px; margin: 8px 0; }
+  .fig-cap .fc-t { font-size: 0.78rem; color: #14b8a6; font-weight: 700; margin-bottom: 5px; }
+  .fig-cap .fc-d { font-size: 0.8rem; color: #cbd5e1; line-height: 1.55; }
+  .hl-teal { color: #14b8a6; font-weight: 800; }
+  .hl-ind { color: #818cf8; font-weight: 800; }
+  .diff-badge { display: inline-block; background: #14b8a6; color: #0f172a; border-radius: 4px; padding: 1px 7px; font-size: 0.72rem; font-weight: 800; margin-left: 4px; }
+  .diff-badge-ind { background: #818cf8; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.73rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+    .bar-label { width: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>LLaMA & MobileLLM 핵심 요약 치트시트</h1>
+  <div class="eng">LLaMA: Open &amp; Efficient Foundation LMs (Meta, 2023) · MobileLLM: Optimizing Sub-Billion Parameter LMs (Meta, ICML 2024)</div>
+  <div class="meta-badges">
+    <span class="mb mb-teal">LLaMA 7B~65B</span>
+    <span class="mb mb-indigo">MobileLLM 125M~1.5B</span>
+    <span class="mb mb-cyan">공개 데이터 전용</span>
+    <span class="mb mb-green">Meta AI</span>
+    <span class="mb mb-orange">추론 효율 최적화</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 핵심 한 문장 -->
+  <div class="oneliner">
+    📌 <strong>한 줄 요약</strong>: <span class="hl-teal">LLaMA</span>는 공개 데이터만으로 더 작은 모델을 더 오래 학습해 추론 효율을 높인 개방형 파운데이션 LLM(7B~65B)이고,
+    <span class="hl-ind">MobileLLM</span>은 깊고 얇은 구조·임베딩 공유·블록 단위 레이어 공유로 sub-billion(10억 미만) 온디바이스 LLM의 품질을 끌어올린 모델이다.
+  </div>
+  <div class="oneliner" style="font-size:0.92rem;">
+    <span class="hl-teal">LLaMA</span>: "더 작고 오래 학습한 공개 모델이 더 크고 독점적인 모델을 이긴다" &nbsp;|&nbsp;
+    <span class="hl-ind">MobileLLM</span>: "소형 모델에서는 <em>아키텍처 깊이</em>가 파라미터 수보다 더 중요하다"
+  </div>
+
+  <!-- SECTION 1: 핵심 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">65B</div>
+        <div class="lbl">LLaMA 최대 파라미터</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">1.4T</div>
+        <div class="lbl">LLaMA 학습 토큰 수</div>
+      </div>
+      <div class="stat-item">
+        <div class="val-sm">LLaMA-13B > GPT-3-175B</div>
+        <div class="lbl">파라미터 10배 차이, 성능 역전</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">21일</div>
+        <div class="lbl">LLaMA-65B 학습 기간 (2048 A100)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">125M</div>
+        <div class="lbl">MobileLLM 최소 크기</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">+4.3%</div>
+        <div class="lbl">MobileLLM-350M vs 이전 SOTA</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">30층</div>
+        <div class="lbl">MobileLLM-125M 레이어 수 (기존 12층)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val-sm">48.2% 승률</div>
+        <div class="lbl">MobileLLM-LS-350M vs GPT-3 (AlpacaEval)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 수식 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 수식 6선</div>
+    <div class="grid-3">
+      <div class="neon-formula">
+        <div class="nf-title">RMSNorm (LLaMA)</div>
+        <div class="nf-body">$$\text{RMS}(x) = \sqrt{\frac{1}{n}\sum x_i^2}$$</div>
+        <div class="nf-note">출력 대신 입력을 정규화. 계산 효율 ↑, 학습 안정성 ↑</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">SwiGLU (LLaMA & MobileLLM)</div>
+        <div class="nf-body">$$\text{SwiGLU}(x) = \text{Swish}(xW) \otimes xV$$</div>
+        <div class="nf-note">게이팅 메커니즘. ReLU보다 부드럽고 표현력 높음</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">RoPE 위치 인코딩 (LLaMA)</div>
+        <div class="nf-body">$$q_m^\top k_n = f(q,m)^\top f(k,n)$$</div>
+        <div class="nf-note">회전 행렬로 상대 위치 인코딩. 긴 문맥 처리 ↑</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">탄소 배출 계산 (LLaMA)</div>
+        <div class="nf-body">$$\text{tCO}_2 = \text{MWh} \times 0.385$$</div>
+        <div class="nf-note">LLaMA-65B: 449 MWh → 173 tCO₂eq</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">파라미터 추정 (MobileLLM)</div>
+        <div class="nf-body">$$N \approx 12 L d^2$$</div>
+        <div class="nf-note">$L$ 레이어, $d$ 차원. 깊이↑ 너비↓ → $N$ 유지</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">GQA 어텐션 (MobileLLM)</div>
+        <div class="nf-body">$$\text{KV heads} = \frac{\text{Q heads}}{n}, \; n \in \mathbb{Z}^+$$</div>
+        <div class="nf-note">$n=4$: 파라미터 10% 절감, 정확도 손실 0.2점 이하</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 성능 바 차트 -->
+  <div class="cheat-section">
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>LLaMA 상식 추론 (제로샷)</h2>
+        <div class="bar-row"><div class="bar-label">GPT-3 175B</div><div class="bar-track"><div class="bar-fill bar-indigo" style="width:70%">70.2% WinoG</div></div></div>
+        <div class="bar-row"><div class="bar-label">Chinchilla 70B</div><div class="bar-track"><div class="bar-fill bar-cyan" style="width:74.9%">74.9%</div></div></div>
+        <div class="bar-row"><div class="bar-label">LLaMA-13B</div><div class="bar-track"><div class="bar-fill bar-teal" style="width:73%">73.0%</div></div></div>
+        <div class="bar-row"><div class="bar-label">LLaMA-65B</div><div class="bar-track"><div class="bar-fill bar-green" style="width:77%">77.0%</div></div></div>
+        <div class="bar-row"><div class="bar-label">PaLM 540B</div><div class="bar-track"><div class="bar-fill bar-orange" style="width:81.1%">81.1%</div></div></div>
+        <div style="font-size:0.72rem; color:#64748b; margin-top:8px;">WinoGrande 기준</div>
+      </div>
+      <div class="card card-indigo">
+        <h2>MobileLLM 평균 정확도 (8개 제로샷)</h2>
+        <div class="bar-row"><div class="bar-label">OPT-125M</div><div class="bar-track"><div class="bar-fill bar-indigo" style="width:63.6%">42.6%</div></div></div>
+        <div class="bar-row"><div class="bar-label">RWKV-169M</div><div class="bar-track"><div class="bar-fill bar-cyan" style="width:65.3%">43.6%</div></div></div>
+        <div class="bar-row"><div class="bar-label">MobileLLM-125M</div><div class="bar-track"><div class="bar-fill bar-teal" style="width:69.3%">46.3%</div></div></div>
+        <div class="bar-row"><div class="bar-label">MobileLLM-LS-125M</div><div class="bar-track"><div class="bar-fill bar-green" style="width:70.3%">47.0%</div></div></div>
+        <div class="bar-row"><div class="bar-label">OPT-350M</div><div class="bar-track"><div class="bar-fill bar-purple" style="width:65.7%">43.9%</div></div></div>
+        <div class="bar-row"><div class="bar-label">MobileLLM-350M</div><div class="bar-track"><div class="bar-fill bar-teal" style="width:76.8%">51.3%</div></div></div>
+        <div class="bar-row"><div class="bar-label">MobileLLM-LS-350M</div><div class="bar-track"><div class="bar-fill bar-green" style="width:78%">52.1%</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: LLaMA vs MobileLLM 비교 테이블 -->
+  <div class="cheat-section">
+    <div class="card card-cyan">
+      <h2>LLaMA vs MobileLLM 핵심 비교</h2>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>항목</th>
+            <th>LLaMA (2023)</th>
+            <th>MobileLLM (2024)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">목표</td><td>추론 효율 대형 모델</td><td>온디바이스 소형 모델</td></tr>
+          <tr><td class="term">파라미터 범위</td><td>7B ~ 65B</td><td>125M ~ 1.5B</td></tr>
+          <tr><td class="term">학습 데이터</td><td>1.4T 토큰 (공개)</td><td>1T 토큰 (공개)</td></tr>
+          <tr><td class="term">핵심 혁신</td><td>오래 학습 + 공개 데이터</td><td>깊고-얇은 아키텍처</td></tr>
+          <tr><td class="term">정규화</td><td class="best">RMSNorm (입력)</td><td class="best">RMSNorm (LLaMA 채택)</td></tr>
+          <tr><td class="term">활성화 함수</td><td class="best">SwiGLU</td><td class="best">SwiGLU</td></tr>
+          <tr><td class="term">위치 임베딩</td><td class="best">RoPE</td><td class="best">RoPE</td></tr>
+          <tr><td class="term">그룹 쿼리 어텐션</td><td>미사용</td><td class="best">핵심 기법</td></tr>
+          <tr><td class="term">임베딩 공유</td><td>미사용</td><td class="best">20% 파라미터 절감</td></tr>
+          <tr><td class="term">레이어 공유</td><td>없음</td><td class="best">즉각적 블록 단위</td></tr>
+          <tr><td class="term">레이어 수 (기준)</td><td>32~80층</td><td class="best">30~46층 (125M 기준)</td></tr>
+          <tr><td class="term">하드웨어 타겟</td><td>A100 클라우드</td><td>SRAM 20MB 모바일</td></tr>
+          <tr><td class="term">주요 벤치마크 성과</td><td>LLaMA-13B &gt; GPT-3-175B</td><td>MobileLLM-350M ≈ LLaMA-7B (API)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 아키텍처 파이프라인 -->
+  <div class="cheat-section">
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>LLaMA 아키텍처 흐름</h2>
+        <div class="pipeline-flow">
+          <div class="pipeline-box">입력 토큰</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">BPE 토크나이저<br>(SentencePiece)</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">임베딩</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">×32~80<br>트랜스포머 블록</div>
+        </div>
+        <div class="pipeline-flow" style="margin-top:6px;">
+          <div class="pipeline-box">RMSNorm<br>(입력 정규화)</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">Multi-Head Attn<br>+ RoPE</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">RMSNorm</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">SwiGLU FFN<br>(2/3 × 4d)</div>
+        </div>
+        <div class="pipeline-flow" style="margin-top:6px;">
+          <div class="pipeline-box">출력 정규화</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">Linear + Softmax</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">다음 토큰 예측</div>
+        </div>
+      </div>
+      <div class="card card-indigo">
+        <h2>MobileLLM 설계 로드맵</h2>
+        <div class="pipeline-flow">
+          <div class="pipeline-box">기존 소형 모델<br>(12층 768dim)</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">SwiGLU 교체<br>+1.3점</div>
+        </div>
+        <div class="pipeline-flow" style="margin-top:6px;">
+          <div class="pipeline-arrow" style="color:#818cf8;">↓</div>
+        </div>
+        <div class="pipeline-flow">
+          <div class="pipeline-box">30층 512dim<br>(깊고-얇게)<br>+1.6점</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">임베딩 공유<br>+레이어 추가<br>-10M params</div>
+        </div>
+        <div class="pipeline-flow" style="margin-top:6px;">
+          <div class="pipeline-arrow" style="color:#818cf8;">↓</div>
+        </div>
+        <div class="pipeline-flow">
+          <div class="pipeline-box">GQA 적용<br>(KV 헤드 1/4)<br>+0.4점</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">MobileLLM<br>(기준 모델)</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-box">블록 공유<br>(MobileLLM-LS)<br>+0.7점</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5.5: 핵심 그림/표 설명 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 그림·표 한눈에 보기</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>🖼️ LLaMA 학습 곡선 (Fig 1·2)</h2>
+        <div class="fig-cap"><div class="fc-t">학습 토큰 대비 성능</div><div class="fc-d">7B 모델조차 1조 토큰을 넘어서도 손실·정확도 곡선이 포화되지 않고 계속 상승. "작은 모델을 더 오래 학습" 주장을 시각적으로 입증.</div></div>
+        <div class="fig-cap"><div class="fc-t">📊 Table 2 — 모델 구성</div><div class="fc-d">7B(4096·32층)→65B(8192·80층), 33B 이상은 1.4T 토큰. 대형일수록 차원·헤드·레이어가 함께 증가.</div></div>
+        <div class="fig-cap"><div class="fc-t">📊 Table 3·9 — 벤치마크</div><div class="fc-d">13B가 GPT-3-175B를 대부분 능가, 65B는 Chinchilla-70B·PaLM-540B와 대등(MMLU 63.4%).</div></div>
+      </div>
+      <div class="card card-indigo">
+        <h2>🖼️ MobileLLM 구조도 (Fig 4·6)</h2>
+        <div class="fig-cap"><div class="fc-t">Fig 4 — 깊이 vs 너비</div><div class="fc-d">같은 125M 예산에서 레이어를 30층 이상으로 깊게 할수록 정확도 상승. 얕고 넓은 모델은 같은 크기여도 열세.</div></div>
+        <div class="fig-cap"><div class="fc-t">Fig 6 — 레이어 공유 4종</div><div class="fc-d">(a)공유없음 (b)즉시공유 (c)전체반복 (d)역방향. 파라미터 동일·유효깊이만 증가, '즉시공유'가 최적 균형.</div></div>
+        <div class="fig-cap"><div class="fc-t">📊 Table 3·7 — 성과·지연</div><div class="fc-d">8개 제로샷 평균 +2.7%/+4.3%, LS로 +0.7%/+0.8% 추가. 아이폰 지연 오버헤드 미미(SRAM 캐시 재사용).</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 모델 크기별 성능 -->
+  <div class="cheat-section">
+    <div class="card card-green">
+      <h2>LLaMA 모델 구성 (크기별)</h2>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>모델</th><th>파라미터</th><th>차원</th><th>헤드 수</th><th>레이어</th><th>학습 토큰</th><th>NQ 5-shot</th><th>MMLU 5-shot</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">LLaMA-7B</td><td>6.7B</td><td>4096</td><td>32</td><td>32</td><td>1.0T</td><td>22.0%</td><td>35.1%</td></tr>
+          <tr><td class="term">LLaMA-13B</td><td>13.0B</td><td>5120</td><td>40</td><td>40</td><td>1.0T</td><td>28.1%</td><td>46.9%</td></tr>
+          <tr><td class="term">LLaMA-33B</td><td>32.5B</td><td>6656</td><td>52</td><td>60</td><td>1.4T</td><td>32.9%</td><td>57.8%</td></tr>
+          <tr><td class="term best">LLaMA-65B</td><td>65.2B</td><td>8192</td><td>64</td><td>80</td><td>1.4T</td><td class="best">35.0%</td><td class="best">63.4%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 핵심 용어 초간략 표 -->
+  <div class="cheat-section">
+    <div class="card card-purple">
+      <h2>핵심 용어 초간략 정리</h2>
+      <table class="cmp-table">
+        <thead><tr><th>용어</th><th>의미</th><th>관련 논문</th></tr></thead>
+        <tbody>
+          <tr><td class="term">Foundation LM</td><td>대규모 텍스트로 사전학습된 범용 언어모델</td><td>LLaMA</td></tr>
+          <tr><td class="term">Inference Budget</td><td>서비스 시 추론 비용. LLaMA의 최적화 목표</td><td>LLaMA</td></tr>
+          <tr><td class="term">RMSNorm</td><td>Root Mean Square 기반 정규화. LayerNorm보다 효율적</td><td>LLaMA</td></tr>
+          <tr><td class="term">SwiGLU</td><td>Swish 함수 + 게이팅 선형 유닛. 성능↑</td><td>LLaMA, MobileLLM</td></tr>
+          <tr><td class="term">RoPE</td><td>회전 행렬 기반 상대 위치 임베딩</td><td>LLaMA, MobileLLM</td></tr>
+          <tr><td class="term">GQA</td><td>Grouped Query Attention. KV 헤드 축소로 효율화</td><td>MobileLLM</td></tr>
+          <tr><td class="term">임베딩 공유</td><td>입력/출력 임베딩 가중치 공유. 소형 모델 파라미터 절약</td><td>MobileLLM</td></tr>
+          <tr><td class="term">즉각적 블록 공유</td><td>인접 블록 가중치 공유 + SRAM 캐싱으로 지연 최소화</td><td>MobileLLM</td></tr>
+          <tr><td class="term">깊고-얇은 구조</td><td>많은 레이어 + 작은 차원. 소형 모델 성능 핵심</td><td>MobileLLM</td></tr>
+          <tr><td class="term">BPE</td><td>Byte-Pair Encoding. 빈번한 문자쌍을 합쳐 어휘 구성</td><td>LLaMA</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 8: 최종 요약 -->
+  <div class="summary-final">
+    <h2>LLaMA & MobileLLM 핵심 메시지</h2>
+    <div class="three-split">
+      <div class="ts-item">
+        <div class="ts-label">LLaMA 핵심</div>
+        <div class="ts-text">
+          공개 데이터만으로 GPT-3(175B)를 13B 모델로 능가.<br>
+          <strong>더 작고 오래 학습 = 추론 효율 최적화</strong>.<br>
+          RMSNorm + SwiGLU + RoPE 조합이 핵심.<br>
+          오픈소스 LLM 생태계 폭발의 도화선.
+        </div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">MobileLLM 핵심</div>
+        <div class="ts-text">
+          소형 모델에서 스케일링 법칙의 반례 발견.<br>
+          <strong>깊이 > 너비</strong>: 12층 → 30층이 성능 결정.<br>
+          임베딩 공유 + GQA + 블록 공유 = 모바일 최적화.<br>
+          345M으로 7B 수준의 API 호출 정확도 달성.
+        </div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">두 논문의 공통 유산</div>
+        <div class="ts-text">
+          AI 민주화: 대형 모델도, 소형 모델도 공개.<br>
+          <strong>클라우드 의존도 감소</strong> 방향 제시.<br>
+          Meta AI의 일관된 오픈 LLM 전략.<br>
+          LLaMA → Alpaca/Vicuna/LLaMA-2/3 생태계.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>LLaMA (Touvron et al., Meta AI, arXiv 2023) · MobileLLM (Liu et al., Meta AI, ICML 2024) · 핵심 요약 치트시트</footer>
+</body>
+</html>

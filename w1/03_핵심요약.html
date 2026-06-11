@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Word2Vec</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+
+  /* 히어로 */
+  .hero { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 70%, #6366f1 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #4338ca; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  .hero .eng { font-size: 0.92rem; color: #a5b4fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+
+  /* 레이아웃 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+
+  /* 카드 */
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-red { border-top: 4px solid #ef4444; }
+  .card-teal { border-top: 4px solid #14b8a6; }
+  .card-pink { border-top: 4px solid #ec4899; }
+  .card-yellow { border-top: 4px solid #eab308; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 0.9rem; font-weight: 700; margin: 12px 0 6px 0; }
+
+  /* 큰 숫자 */
+  .big-num { font-size: 2.2rem; font-weight: 900; line-height: 1; }
+  .big-num-sm { font-size: 1.4rem; font-weight: 700; }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-item .val { font-size: 1.6rem; font-weight: 800; }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 3px; }
+
+  /* 수식 박스 */
+  .fml { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px 14px; margin: 8px 0; }
+  .fml .ft { font-size: 0.78rem; color: #94a3b8; margin-bottom: 6px; }
+  .fml .fc { text-align: center; color: #e2e8f0; }
+  .fml .fn { font-size: 0.75rem; color: #64748b; margin-top: 6px; border-top: 1px solid #1e293b; padding-top: 6px; }
+
+  /* 흐름도 */
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .flow-item { background: #312e81; border: 1px solid #4338ca; border-radius: 6px; padding: 6px 12px; font-size: 0.82rem; color: #a5b4fc; font-weight: 600; }
+  .flow-arrow { color: #6366f1; font-size: 1.1rem; flex-shrink: 0; }
+
+  /* 비교표 */
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+  .cmp-table th { background: #1e293b; color: #94a3b8; padding: 7px 10px; text-align: left; border-bottom: 1px solid #334155; font-weight: 600; font-size: 0.75rem; }
+  .cmp-table td { padding: 7px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .ok { color: #fbbf24; }
+  .cmp-table .bad { color: #f87171; }
+
+  /* 키워드 태그 */
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag { background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 3px 9px; font-size: 0.75rem; color: #94a3b8; }
+
+  /* 아이디어 블록 */
+  .idea { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1px solid #0f3460; border-radius: 10px; padding: 16px; margin: 8px 0; }
+  .idea .ie { font-size: 0.75rem; color: #60a5fa; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .idea .ic { font-size: 0.88rem; color: #bfdbfe; font-weight: 600; line-height: 1.5; }
+  .idea .ii { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+
+  /* 성능 바 */
+  .perf { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+  .perf .pl { width: 110px; font-size: 0.78rem; color: #94a3b8; flex-shrink: 0; }
+  .perf .pb { flex: 1; background: #1e293b; border-radius: 3px; height: 16px; }
+  .perf .pf { height: 16px; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 0.7rem; color: white; font-weight: 700; }
+  .perf .pv { width: 35px; text-align: right; font-size: 0.78rem; color: #e2e8f0; font-weight: 700; flex-shrink: 0; }
+
+  /* 수식 하이라이트 */
+  .formula-full { background: #0f172a; border: 2px solid #4338ca; border-radius: 10px; padding: 18px; margin: 10px 0; text-align: center; }
+  .formula-full .ff-title { font-size: 0.8rem; color: #818cf8; margin-bottom: 10px; font-weight: 700; }
+  .formula-full .ff-vars { font-size: 0.75rem; color: #64748b; margin-top: 10px; line-height: 1.7; }
+
+  /* 치트시트 전용 섹션 */
+  .cheat-section { margin-bottom: 20px; }
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #475569; font-weight: 700; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+
+  /* 시각화 단어-벡터 */
+  .vec-vis { display: flex; align-items: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+  .word-chip { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; color: #e2e8f0; font-weight: 600; }
+  .vec-arrow { color: #6366f1; font-size: 1.3rem; }
+  .vec-chip { background: #1e40af; border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; color: #bfdbfe; font-family: monospace; }
+  .eq-sign { color: #f59e0b; font-size: 1.2rem; font-weight: 700; }
+
+  .sub-label { font-size: 0.72rem; color: #64748b; margin-top: 2px; }
+
+  /* 구문 예시 */
+  .phrase-ex { display: flex; gap: 6px; align-items: center; margin: 5px 0; font-size: 0.82rem; }
+  .phrase-bad { color: #f87171; text-decoration: line-through; }
+  .phrase-good { color: #34d399; font-weight: 700; }
+  .phrase-arrow { color: #f59e0b; }
+
+  /* 전체 요약 박스 */
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid #4338ca; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+  .summary-final h2 { font-size: 1.2rem; color: #a5b4fc; margin-bottom: 14px; }
+  .summary-final .point { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+  .summary-final .point-num { background: #4338ca; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .summary-final .point-text { font-size: 0.88rem; color: #c7d2fe; }
+
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ Word2Vec 핵심 요약 치트시트</h1>
+  <div class="eng">Distributed Representations of Words and Phrases and their Compositionality</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Mikolov et al. 2013</span>
+    <span class="mb mb-green">Google Inc.</span>
+    <span class="mb mb-orange">NeurIPS 2013</span>
+    <span class="mb mb-purple">핵심 요약</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 한눈에 보는 이 논문 -->
+  <div class="cheat-section">
+    <div class="section-title">📌 한눈에 보는 이 논문</div>
+    <div class="summary-final">
+      <h2>이 논문이 말하는 것</h2>
+      <div class="point">
+        <div class="point-num">1</div>
+        <div class="point-text"><strong>단어를 숫자 벡터로:</strong> 단어를 고차원 벡터 공간의 좌표로 표현하면, 비슷한 단어끼리 가깝게 위치합니다. "왕-남자+여자≈여왕"</div>
+      </div>
+      <div class="point">
+        <div class="point-num">2</div>
+        <div class="point-text"><strong>빠르게 학습하기 (NEG):</strong> 전체 10만 단어를 다 계산하는 대신, "정답 1개 + 틀린 5~20개"만 비교하는 네거티브 샘플링으로 속도 대폭 향상</div>
+      </div>
+      <div class="point">
+        <div class="point-num">3</div>
+        <div class="point-text"><strong>노이즈 제거 (서브샘플링):</strong> "the", "a", "is" 같은 너무 자주 나오는 단어는 2~10배 빠른 학습을 위해 일정 확률로 건너뜀</div>
+      </div>
+      <div class="point">
+        <div class="point-num">4</div>
+        <div class="point-text"><strong>구문도 벡터로:</strong> "New York Times"처럼 합성어로 이해해야 하는 구문도 단어처럼 벡터로 학습. "체코+통화≈코루나"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 핵심 통계 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 핵심 성능 수치</div>
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="card card-blue" style="text-align:center;">
+        <div class="big-num" style="color:#60a5fa;">72%</div>
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">구문 유추 정확도<br>(최고 성능)</div>
+      </div>
+      <div class="card card-green" style="text-align:center;">
+        <div class="big-num" style="color:#34d399;">33B</div>
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">학습 단어 수<br>(330억 단어)</div>
+      </div>
+      <div class="card card-orange" style="text-align:center;">
+        <div class="big-num" style="color:#fbbf24;">1K</div>
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">벡터 차원 수<br>(최고 성능 시)</div>
+      </div>
+      <div class="card card-purple" style="text-align:center;">
+        <div class="big-num" style="color:#a78bfa;">1일</div>
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">학습 시간<br>(기존 2개월 대비)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 아이디어 3가지 + 구조 -->
+  <div class="cheat-section">
+    <div class="section-title">🧠 핵심 아이디어 3가지</div>
+    <div class="grid-3">
+      <div class="card card-blue">
+        <h2>⚡ 네거티브 샘플링</h2>
+        <div class="idea">
+          <div class="ie">문제</div>
+          <div class="ic">소프트맥스: W번 계산<br>W=692,000 → 너무 느림!</div>
+        </div>
+        <div class="idea">
+          <div class="ie">해결책</div>
+          <div class="ic">정답 1개 + 틀린 k개만 비교<br>이진 분류(맞다/틀리다)로 변환</div>
+        </div>
+        <div class="fml">
+          <div class="ft">목적함수 (수식 4)</div>
+          <div class="fc">$\log\sigma(v'^{\top}_{w_O}v_{w_I}) + \sum_{i=1}^{k}\mathbb{E}[\log\sigma(-v'^{\top}_{w_i}v_{w_I})]$</div>
+          <div class="fn">k = 5~20 (소규모), k = 2~5 (대규모)</div>
+        </div>
+        <div class="tags">
+          <span class="tag">O(W) → O(k)</span>
+          <span class="tag">NCE 단순화</span>
+          <span class="tag">로지스틱 회귀</span>
+        </div>
+      </div>
+
+      <div class="card card-green">
+        <h2>🔽 서브샘플링</h2>
+        <div class="idea">
+          <div class="ie">문제</div>
+          <div class="ic">"the", "a", "in"이 수억 번 등장<br>→ 학습 방해, 정보 가치 낮음</div>
+        </div>
+        <div class="idea">
+          <div class="ie">해결책</div>
+          <div class="ic">빈도 기반으로 단어를 확률적으로 제거<br>빈도 높을수록 더 많이 제거</div>
+        </div>
+        <div class="fml">
+          <div class="ft">제거 확률 (수식 5)</div>
+          <div class="fc">$P(w_i) = 1 - \sqrt{\dfrac{t}{f(w_i)}}$</div>
+          <div class="fn">t ≈ 10⁻⁵ | f(w): 단어 빈도 비율</div>
+        </div>
+        <div class="tags">
+          <span class="tag">2~10배 속도↑</span>
+          <span class="tag">희귀단어 학습↑</span>
+          <span class="tag">t=0.00001</span>
+        </div>
+      </div>
+
+      <div class="card card-purple">
+        <h2>📝 구문 탐지</h2>
+        <div class="idea">
+          <div class="ie">문제</div>
+          <div class="ic">"Air Canada" ≠ "Air" + "Canada"<br>관용어·고유명사 처리 불가</div>
+        </div>
+        <div class="idea">
+          <div class="ie">해결책</div>
+          <div class="ic">함께 자주 나오는 단어 쌍을<br>하나의 토큰으로 처리</div>
+        </div>
+        <div class="fml">
+          <div class="ft">구문 점수 (수식 6)</div>
+          <div class="fc">$\text{score}(w_i,w_j) = \dfrac{\text{cnt}(w_iw_j)-\delta}{\text{cnt}(w_i)\times\text{cnt}(w_j)}$</div>
+          <div class="fn">δ: 할인계수 | 점수 > 임계값 → 구문</div>
+        </div>
+        <div class="tags">
+          <span class="tag">2~4회 반복</span>
+          <span class="tag">n-gram 구문</span>
+          <span class="tag">데이터 기반</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: 핵심 수식 모음 -->
+  <div class="cheat-section">
+    <div class="section-title">📐 6개 핵심 수식 한눈에 보기</div>
+    <div class="grid-2">
+      <div class="card card-blue">
+        <h2>수식 1 · 스킵-그램 목적함수</h2>
+        <div class="formula-full">
+          <div class="ff-title">평균 로그 확률 최대화</div>
+          $$\frac{1}{T}\sum_{t=1}^{T}\sum_{\substack{-c\le j\le c\\j\ne 0}}\log p(w_{t+j}|w_t)$$
+          <div class="ff-vars">T=전체단어수 | c=컨텍스트창크기 | t=현재위치 | j=주변단어오프셋</div>
+        </div>
+        <div style="font-size:0.8rem; color:#94a3b8; line-height:1.6;">
+          💡 "중심 단어를 보고 주변 단어들의 출현 확률을 최대화하라"<br>
+          c↑ → 더 많은 예제 → 정확도↑, 속도↓
+        </div>
+      </div>
+
+      <div class="card card-orange">
+        <h2>수식 2 · 소프트맥스</h2>
+        <div class="formula-full">
+          <div class="ff-title">조건부 확률 (너무 느림!)</div>
+          $$p(w_O|w_I)=\frac{\exp(v'^{\top}_{w_O}v_{w_I})}{\sum_{w=1}^{W}\exp(v'^{\top}_w v_{w_I})}$$
+          <div class="ff-vars">W=어휘크기 | v=입력벡터 | v'=출력벡터 | ⊤=전치(내적계산)</div>
+        </div>
+        <div style="font-size:0.8rem; color:#f87171; line-height:1.6;">
+          ⚠️ 분모에 W번 계산 필요 → O(W) 복잡도<br>
+          W=10만이면 10만 번 지수함수 계산!
+        </div>
+      </div>
+
+      <div class="card card-teal">
+        <h2>수식 3 · 계층적 소프트맥스</h2>
+        <div class="formula-full">
+          <div class="ff-title">허프만 트리 기반 확률</div>
+          $$p(w|w_I)=\prod_{j=1}^{L(w)-1}\sigma\!\bigl([\![n(w,j+1)=ch(n(w,j))]\!]\cdot v'^{\top}_{n(w,j)}v_{w_I}\bigr)$$
+          <div class="ff-vars">L(w)=경로길이 | n(w,j)=j번째노드 | ch(n)=자식노드 | σ=시그모이드</div>
+        </div>
+        <div style="font-size:0.8rem; color:#5eead4; line-height:1.6;">
+          ✅ O(log₂W)로 감소 (W=100K → ~17번만 계산)<br>
+          허프만 트리: 빈도 높은 단어 = 짧은 경로
+        </div>
+      </div>
+
+      <div class="card card-green">
+        <h2>수식 4 · 네거티브 샘플링</h2>
+        <div class="formula-full">
+          <div class="ff-title">이진 분류 목적함수 (NEG)</div>
+          $$\log\sigma(v'^{\top}_{w_O}v_{w_I})+\sum_{i=1}^{k}\mathbb{E}_{w_i\sim P_n}[\log\sigma(-v'^{\top}_{w_i}v_{w_I})]$$
+          <div class="ff-vars">k=부정샘플수 | Pₙ=노이즈분포=U(w)^(3/4)/Z | 시그마=시그모이드</div>
+        </div>
+        <div style="font-size:0.8rem; color:#34d399; line-height:1.6;">
+          ✅ O(k)로 감소 | k=5~20 (소규모 데이터)<br>
+          정답↑ 노이즈↓ 동시에 최적화
+        </div>
+        <div style="margin-top:10px; background:rgba(255,255,255,0.08); border-radius:6px; padding:10px; font-size:0.78rem; color:#a7f3d0; line-height:1.7;">
+          <strong>🔍 노이즈 분포 U(w)^(3/4)/Z 해설:</strong><br>
+          U(w) = 단어 w의 출현 빈도 비율 (유니그램 분포)<br>
+          3/4 제곱 = 빈도 불균형 완화 (희귀단어 더 자주 샘플링)<br>
+          Z = 합이 1이 되도록 정규화하는 상수<br>
+          <em>예: "the"(50%) → 0.50^0.75 ≈ 0.59 | "Paris"(0.01%) → 0.0001^0.75 ≈ 0.00046</em><br>
+          → "the"의 압도적 빈도 우위가 3/4 제곱으로 줄어들어 희귀단어가 더 공정하게 샘플링됨
+        </div>
+      </div>
+
+      <div class="card card-yellow">
+        <h2>수식 5 · 서브샘플링</h2>
+        <div class="formula-full">
+          <div class="ff-title">단어 버릴 확률</div>
+          $$P(w_i)=1-\sqrt{\frac{t}{f(w_i)}}$$
+          <div class="ff-vars">t=임계값(≈10⁻⁵) | f(wᵢ)=단어빈도비율 | P=버릴확률(0~1)</div>
+        </div>
+        <div style="font-size:0.8rem; color:#fbbf24; line-height:1.6;">
+          예: f("the")=5% → P≈98.6% 버림<br>
+          예: f("Paris")=0.01% → P≈68.4% 버림
+        </div>
+      </div>
+
+      <div class="card card-pink">
+        <h2>수식 6 · 구문 점수</h2>
+        <div class="formula-full">
+          <div class="ff-title">바이그램 구문 여부 판단</div>
+          $$\text{score}(w_i,w_j)=\frac{\text{count}(w_iw_j)-\delta}{\text{count}(w_i)\times\text{count}(w_j)}$$
+          <div class="ff-vars">δ=할인계수(드문단어방지) | count=등장횟수 | 점수>임계값 → 구문</div>
+        </div>
+        <div style="font-size:0.8rem; color:#f9a8d4; line-height:1.6;">
+          "New York" → 높은 점수 (항상 같이 등장)<br>
+          "the city" → 낮은 점수 ("the" 너무 자주 등장)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 방법 비교 -->
+  <div class="cheat-section">
+    <div class="section-title">⚖️ 방법별 성능 비교</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>단어 유추 정확도 (300차원, 10억 단어)</h2>
+        <div class="perf">
+          <div class="pl">NEG-15+서브샘플</div>
+          <div class="pb"><div class="pf" style="width:61%; background:linear-gradient(90deg,#6366f1,#8b5cf6);">61%</div></div>
+          <div class="pv">61%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">NEG-5+서브샘플</div>
+          <div class="pb"><div class="pf" style="width:60%; background:linear-gradient(90deg,#3b82f6,#6366f1);">60%</div></div>
+          <div class="pv">60%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">NEG-15 (원본)</div>
+          <div class="pb"><div class="pf" style="width:61%; background:linear-gradient(90deg,#0ea5e9,#3b82f6);">61%</div></div>
+          <div class="pv">61%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">HS+서브샘플</div>
+          <div class="pb"><div class="pf" style="width:55%; background:linear-gradient(90deg,#10b981,#14b8a6);">55%</div></div>
+          <div class="pv">55%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">NCE-5</div>
+          <div class="pb"><div class="pf" style="width:53%; background:linear-gradient(90deg,#f59e0b,#eab308);">53%</div></div>
+          <div class="pv">53%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">HS-Huffman</div>
+          <div class="pb"><div class="pf" style="width:47%; background:linear-gradient(90deg,#6b7280,#94a3b8);">47%</div></div>
+          <div class="pv">47%</div>
+        </div>
+      </div>
+
+      <div class="card card-purple">
+        <h2>구문 유추 정확도 (HS 기준)</h2>
+        <div class="perf">
+          <div class="pl">HS+서브샘플 300d</div>
+          <div class="pb"><div class="pf" style="width:47%; background:linear-gradient(90deg,#7c3aed,#8b5cf6);">47%</div></div>
+          <div class="pv">47%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">HS (원본) 300d</div>
+          <div class="pb"><div class="pf" style="width:19%; background:linear-gradient(90deg,#4c1d95,#5b21b6);">19%</div></div>
+          <div class="pv">19%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">NEG-15+서브샘플</div>
+          <div class="pb"><div class="pf" style="width:42%; background:linear-gradient(90deg,#1d4ed8,#3b82f6);">42%</div></div>
+          <div class="pv">42%</div>
+        </div>
+        <div class="perf">
+          <div class="pl">최고성능 (1000d)</div>
+          <div class="pb"><div class="pf" style="width:72%; background:linear-gradient(90deg,#059669,#10b981);">72%</div></div>
+          <div class="pv">72% 🏆</div>
+        </div>
+        <div style="font-size:0.78rem; color:#64748b; margin-top:10px; line-height:1.6;">
+          🏆 최고 성능: HS + 서브샘플링 + 1000차원 + 330억 단어<br>
+          ⚡ 서브샘플링 효과: HS 47% (원본 19%의 2.5배!)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 마법 같은 발견 -->
+  <div class="cheat-section">
+    <div class="section-title">✨ 마법 같은 발견 - 벡터 산술</div>
+    <div class="grid-2">
+      <div class="card card-yellow">
+        <h2>🔢 유추 추론 (Analogy)</h2>
+        <div style="margin: 10px 0;">
+          <div class="vec-vis">
+            <div class="word-chip">vec("Berlin")</div>
+            <span style="color:#94a3b8;">-</span>
+            <div class="word-chip">vec("Germany")</div>
+            <span style="color:#94a3b8;">+</span>
+            <div class="word-chip">vec("France")</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+            <span style="color:#fbbf24; font-size:1.3rem;">≈</span>
+            <div class="word-chip" style="background:#1d4ed8; border-color:#3b82f6; color:#bfdbfe; font-weight:700;">vec("Paris") ✅</div>
+          </div>
+        </div>
+        <div style="font-size:0.78rem; color:#64748b; margin-top:8px; line-height:1.7;">
+          독일:베를린 = 프랑스:파리<br>
+          왕:남자 = 여왕:여자<br>
+          빠른:빠르게 = 느린:느리게
+        </div>
+      </div>
+
+      <div class="card card-green">
+        <h2>➕ 덧셈 합성 (Composition)</h2>
+        <div style="margin: 10px 0; font-size: 0.85rem; line-height: 2;">
+          <div>🇷🇺 <span style="color:#a5b4fc;">러시아</span> + <span style="color:#a5b4fc;">강</span> ≈ <span style="color:#34d399; font-weight:700;">볼가강</span></div>
+          <div>🇩🇪 <span style="color:#a5b4fc;">독일</span> + <span style="color:#a5b4fc;">항공사</span> ≈ <span style="color:#34d399; font-weight:700;">루프트한자</span></div>
+          <div>🇨🇿 <span style="color:#a5b4fc;">체코</span> + <span style="color:#a5b4fc;">통화</span> ≈ <span style="color:#34d399; font-weight:700;">코루나</span></div>
+          <div>🇻🇳 <span style="color:#a5b4fc;">베트남</span> + <span style="color:#a5b4fc;">수도</span> ≈ <span style="color:#34d399; font-weight:700;">하노이</span></div>
+          <div>🇫🇷 <span style="color:#a5b4fc;">프랑스</span> + <span style="color:#a5b4fc;">여배우</span> ≈ <span style="color:#34d399; font-weight:700;">줄리에뜨 비노쉬</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 논문의 의의와 한계 -->
+  <div class="cheat-section">
+    <div class="section-title">🌍 의의 · 한계 · 후속 연구</div>
+    <div class="grid-3">
+      <div class="card card-blue">
+        <h2>🏆 주요 기여</h2>
+        <div style="font-size:0.82rem; line-height:1.9;">
+          <div>⚡ <strong>NEG 알고리즘</strong> - O(k) 학습</div>
+          <div>🔽 <strong>서브샘플링</strong> - 2~10배 속도↑</div>
+          <div>📝 <strong>구문 벡터</strong> - 의미 단위 확장</div>
+          <div>➕ <strong>덧셈 합성성</strong> - 새로운 발견</div>
+          <div>🔓 <strong>오픈소스</strong> - Word2Vec 공개</div>
+          <div>📈 <strong>인용</strong> - 30,000+ 회 (2023)</div>
+        </div>
+      </div>
+
+      <div class="card card-red">
+        <h2>⚠️ 한계점</h2>
+        <div style="font-size:0.82rem; line-height:1.9;">
+          <div>🚫 단어 순서 무시 (BOW 방식)</div>
+          <div>🔄 다의어 하나의 벡터로만 표현</div>
+          <div>❓ OOV(미등록 단어) 처리 불가</div>
+          <div>📉 3/4 제곱 분포 - 이론 근거 약함</div>
+          <div>⚖️ 데이터 편향 그대로 학습</div>
+          <div>🔍 내부 데이터 - 재현 어려움</div>
+        </div>
+      </div>
+
+      <div class="card card-orange">
+        <h2>🚀 후속 발전</h2>
+        <div style="font-size:0.82rem; line-height:1.9;">
+          <div><strong>2014</strong> GloVe - 전역 통계 활용</div>
+          <div><strong>2016</strong> FastText - 서브워드 처리</div>
+          <div><strong>2017</strong> Transformer - Attention</div>
+          <div><strong>2018</strong> ELMo - 문맥 임베딩</div>
+          <div><strong>2018</strong> BERT - 양방향 언어모델</div>
+          <div><strong>2020+</strong> GPT-3/4 - LLM 시대</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: 구문 예시 -->
+  <div class="cheat-section">
+    <div class="section-title">📋 구문 탐지 예시 & 주요 용어</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>📝 구문 탐지 예시</h2>
+        <h3 style="color:#5eead4; font-size:0.82rem;">✅ 구문으로 인식되는 것</h3>
+        <div style="font-size:0.82rem; line-height:2.1; margin-bottom:10px;">
+          <div class="phrase-ex"><span class="phrase-good">New_York_Times</span><span class="phrase-arrow">←</span> 항상 같이 등장</div>
+          <div class="phrase-ex"><span class="phrase-good">Boston_Bruins</span><span class="phrase-arrow">←</span> NHL 팀명</div>
+          <div class="phrase-ex"><span class="phrase-good">Air_Canada</span><span class="phrase-arrow">←</span> 항공사명</div>
+          <div class="phrase-ex"><span class="phrase-good">Vaclav_Havel</span><span class="phrase-arrow">←</span> 고유명사</div>
+        </div>
+        <h3 style="color:#f87171; font-size:0.82rem;">❌ 구문으로 인식되지 않는 것</h3>
+        <div style="font-size:0.82rem; line-height:2.1;">
+          <div class="phrase-ex"><span class="phrase-bad">this_is</span><span class="phrase-arrow">→</span> "this", "is" 각각 자주 등장</div>
+          <div class="phrase-ex"><span class="phrase-bad">the_city</span><span class="phrase-arrow">→</span> "the"가 너무 자주 등장</div>
+        </div>
+      </div>
+
+      <div class="card card-purple">
+        <h2>📖 핵심 용어 초간략 정리</h2>
+        <table class="cmp-table" style="margin-top:0;">
+          <tr><th>용어</th><th>초간략 설명</th></tr>
+          <tr><td>임베딩(Embedding)</td><td>단어 → 숫자 벡터</td></tr>
+          <tr><td>스킵-그램</td><td>단어로 주변 단어 예측</td></tr>
+          <tr><td>소프트맥스</td><td>점수를 확률로 변환</td></tr>
+          <tr><td>허프만 트리</td><td>스무고개식 단어 찾기</td></tr>
+          <tr><td>시그모이드</td><td>숫자를 0~1 확률로</td></tr>
+          <tr><td>코사인 유사도</td><td>두 벡터 방향 유사도</td></tr>
+          <tr><td>PCA</td><td>고차원을 2D로 압축 시각화</td></tr>
+          <tr><td>말뭉치(Corpus)</td><td>학습용 텍스트 데이터셋</td></tr>
+          <tr><td>어휘(Vocabulary)</td><td>모델이 아는 모든 단어</td></tr>
+          <tr><td>OOV</td><td>어휘에 없는 미등록 단어</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: 전체 흐름 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">🔄 논문의 전체 흐름</div>
+    <div class="card card-blue">
+      <h2>학습 파이프라인 요약</h2>
+      <div class="flow">
+        <div class="flow-item">📄 대규모 텍스트</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-item">🔽 서브샘플링<br><span style="font-size:0.7rem;">(the,a 제거)</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-item">📝 구문 탐지<br><span style="font-size:0.7rem;">(New York→1토큰)</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-item">⚡ Skip-gram<br><span style="font-size:0.7rem;">(중심→주변 예측)</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-item">🎯 NEG 학습<br><span style="font-size:0.7rem;">(정답1+틀린k)</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-item">✨ 단어/구문 벡터</div>
+      </div>
+      <div style="margin-top:14px; font-size:0.82rem; color:#64748b; line-height:1.7;">
+        📌 하이퍼파라미터: 차원 수(300~1000), 컨텍스트 크기(5~문장전체), k값(5~20), 임계값 t(10⁻⁵)<br>
+        💡 핵심: "효율성 + 정확도" 동시 달성이 이 논문의 본질적 기여
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: 현대 AI와의 연결 -->
+  <div class="cheat-section">
+    <div class="section-title">🤖 Word2Vec → 현대 AI까지</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+      <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:16px; text-align:center;">
+        <div style="font-size:1.5rem;">2013</div>
+        <div style="color:#60a5fa; font-weight:700; margin:6px 0;">Word2Vec</div>
+        <div style="font-size:0.8rem; color:#94a3b8;">정적 임베딩<br>문맥 무관</div>
+      </div>
+      <div style="color:#64748b; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">→</div>
+      <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:16px; text-align:center;">
+        <div style="font-size:1.5rem;">2018</div>
+        <div style="color:#34d399; font-weight:700; margin:6px 0;">ELMo / BERT</div>
+        <div style="font-size:0.8rem; color:#94a3b8;">문맥 기반 임베딩<br>"bank" 문맥별 다른 벡터</div>
+      </div>
+      <div style="color:#64748b; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">→</div>
+      <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:16px; text-align:center;">
+        <div style="font-size:1.5rem;">2020+</div>
+        <div style="color:#f472b6; font-weight:700; margin:6px 0;">GPT-3/4, LLaMA</div>
+        <div style="font-size:0.8rem; color:#94a3b8;">거대 언어 모델<br>수백억 파라미터</div>
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(99,102,241,0.4); border-radius:10px; padding:16px; margin-top:12px; font-size:0.85rem; color:#c7d2fe; line-height:1.8;">
+      <strong style="color:#818cf8;">Word2Vec이 남긴 유산 (Legacy):</strong><br>
+      ① <strong>분산 표현 아이디어</strong> → 모든 현대 LLM의 토큰 임베딩 레이어의 기초<br>
+      ② <strong>자기지도 학습 (Self-supervised Learning)</strong> → 레이블 없이 텍스트에서 지식 추출<br>
+      ③ <strong>전이 학습 (Transfer Learning)</strong> → 사전 학습 후 다운스트림 작업 적용<br>
+      ④ <strong>Negative Sampling 아이디어</strong> → Contrastive Learning (현재 CLIP, SimCLR 등의 핵심)<br>
+      <em style="font-size:0.78rem; color:#818cf8;">→ ChatGPT가 "왕 - 남자 + 여자 = 여왕"을 이해하는 근본은 Word2Vec에서 시작됩니다</em>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>핵심 요약 치트시트: 단어와 구문의 분산 표현과 그 합성 가능성 | Mikolov et al. (2013) | NeurIPS</p>
+  <p style="margin-top:4px;">저장 위치: c:\_proj\study_for_article_of_ai\w1\03_핵심요약.html</p>
+</footer>
+
+</body>
+</html>

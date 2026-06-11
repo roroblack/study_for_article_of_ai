@@ -1,0 +1,2472 @@
+[PAGE 1]
+AutoGen: Enabling Next-Gen LLM
+Applications via Multi-Agent Conversation
+QingyunWu†,GaganBansal∗,JieyuZhang±,YiranWu†,BeibinLi∗
+ErkangZhu∗,LiJiang∗,XiaoyunZhang∗,ShaokunZhang†,JialeLiu∓
+AhmedAwadallah∗,RyenW.White∗,DougBurger∗,ChiWang∗1
+∗MicrosoftResearch,†PennsylvaniaStateUniversity
+±UniversityofWashington,∓XidianUniversity
+Conversable agent Plot a chart of Output:
+META and TESLA
+stock price change
+YTD. $
+Execute the
+following code… Month
+Multi-Agent Conversations Error package No, please plot %
+yfinanceis not change!
+installed
+Got it! Here is the
+… … … … p S ip o r i r n y s ! t a P l l l e a y s f e in a fi n r c s e t revised code …
+and then execute Output:
+the code
+… … … … Installing… %
+Joint chat Hierarchical chat
+Month
+Agent Customization Flexible Conversation Patterns Example Agent Chat
+Figure1: AutoGenenablesdiverseLLM-basedapplicationsusingmulti-agentconversations. (Left)
+AutoGenagentsareconversable,customizable,andcanbebasedonLLMs,tools,humans,oreven
+a combination of them. (Top-middle) Agents can converse to solve tasks. (Right) They can form
+a chat, potentially with humans in the loop. (Bottom-middle) The framework supports flexible
+conversationpatterns.
+Abstract
+AutoGen2 isanopen-sourceframeworkthatallowsdeveloperstobuildLLMap-
+plications via multiple agents that can converse with each other to accomplish
+tasks. AutoGen agents are customizable, conversable, and can operate in vari-
+ous modes that employ combinations of LLMs, human inputs, and tools. Using
+AutoGen, developers can also flexibly define agent interaction behaviors. Both
+naturallanguageandcomputercodecanbeusedtoprogramflexibleconversation
+patterns for different applications. AutoGen serves as a generic framework for
+building diverse applications of various complexities and LLM capacities. Em-
+pirical studies demonstrate the effectiveness of the framework in many example
+applications, with domains ranging from mathematics, coding, question answer-
+ing,operationsresearch,onlinedecision-making,entertainment,etc.
+1Correspondingauthor.Email:auto-gen@outlook.com
+2https://github.com/microsoft/autogen
+3202
+tcO
+3
+]IA.sc[
+2v55180.8032:viXra
+
+[PAGE 2]
+1 Introduction
+Largelanguagemodels(LLMs)arebecomingacrucialbuildingblockindevelopingpowerfulagents
+thatutilizeLLMsforreasoning,toolusage,andadaptingtonewobservations(Yaoetal.,2022;Xi
+et al., 2023; Wang et al., 2023b) in many real-world tasks. Given the expanding tasks that could
+benefitfromLLMsandthegrowingtaskcomplexity,anintuitiveapproachtoscaleupthepowerof
+agents is to use multiple agents that cooperate. Prior work suggests that multiple agents can help
+encouragedivergentthinking(Liangetal.,2023),improvefactualityandreasoning(Duetal.,2023),
+andprovidevalidation(Wuetal.,2023). Inlightoftheintuitionandearlyevidenceofpromise,itis
+intriguingtoaskthefollowingquestion:howcanwefacilitatethedevelopmentofLLMapplications
+thatcouldspanabroadspectrumofdomainsandcomplexitiesbasedonthemulti-agentapproach?
+Our insight is to use multi-agent conversations to achieve it. There are at least three reasons con-
+firming its general feasibility and utility thanks to recent advances in LLMs: First, because chat-
+optimizedLLMs(e.g.,GPT-4)showtheabilitytoincorporatefeedback,LLMagentscancooperate
+throughconversationswitheachotherorhuman(s),e.g.,adialogwhereagentsprovideandseekrea-
+soning, observations, critiques, andvalidation. Second, becauseasingleLLMcanexhibitabroad
+range of capabilities (especially when configured with the correct prompt and inference settings),
+conversationsbetweendifferentlyconfiguredagentscanhelpcombinethesebroadLLMcapabilities
+inamodularandcomplementarymanner. Third,LLMshavedemonstratedabilitytosolvecomplex
+tasks when the tasks are broken into simpler subtasks. Multi-agent conversations can enable this
+partitioning and integration in an intuitive manner. How can we leverage the above insights and
+supportdifferentapplicationswiththecommonrequirementofcoordinatingmultipleagents,poten-
+tially backed by LLMs, humans, or tools exhibiting different capacities? We desire a multi-agent
+conversationframeworkwithgenericabstractionandeffectiveimplementationthathastheflexibil-
+itytosatisfydifferentapplicationneeds. Achievingthisrequiresaddressingtwocriticalquestions:
+(1)Howcanwedesignindividualagentsthatarecapable, reusable, customizable, andeffectivein
+multi-agent collaboration? (2) How can we develop a straightforward, unified interface that can
+accommodate a wide range of agent conversation patterns? In practice, applications of varying
+complexities may need distinct sets of agents with specific capabilities, and may require different
+conversationpatterns,suchassingle-ormulti-turndialogs,differenthumaninvolvementmodes,and
+staticvs. dynamicconversation. Moreover, developersmayprefertheflexibilitytoprogramagent
+interactions in natural language or code. Failing to adequately address these two questions would
+limittheframework’sscopeofapplicabilityandgenerality.
+While there is contemporaneous exploration of multi-agent approaches,3 we present AutoGen, a
+generalizedmulti-agentconversationframework(Figure1),basedonthefollowingnewconcepts.
+1 Customizableandconversableagents. AutoGenusesagenericdesignofagentsthatcanlever-
+age LLMs, human inputs, tools, or a combination of them. The result is that developers can
+easily and quickly create agents with different roles (e.g., agents to write code, execute code,
+wireinhumanfeedback,validateoutputs,etc.) byselectingandconfiguringasubsetofbuilt-in
+capabilities. Theagent’sbackendcanalsobereadilyextendedtoallowmorecustombehaviors.
+To make these agents suitable for multi-agent conversation, every agent is made conversable –
+theycanreceive,react,andrespondtomessages. Whenconfiguredproperly,anagentcanhold
+multiple turns of conversations with other agents autonomously or solicit human inputs at cer-
+tainrounds,enablinghumanagencyandautomation. Theconversableagentdesignleveragesthe
+strongcapabilityofthemostadvancedLLMsintakingfeedbackandmakingprogressviachat
+andalsoallowscombiningcapabilitiesofLLMsinamodularfashion. (Section2.1)
+2 Conversationprogramming. AfundamentalinsightofAutoGenistosimplifyandunifycom-
+plexLLMapplicationworkflowsasmulti-agentconversations. SoAutoGenadoptsaprogram-
+ming paradigm centered around these inter-agent conversations. We refer to this paradigm as
+conversationprogramming,whichstreamlinesthedevelopmentofintricateapplicationsviatwo
+primary steps: (1) defining a set of conversable agents with specific capabilities and roles (as
+described above); (2) programming the interaction behavior between agents via conversation-
+centric computation and control. Both steps can be achieved via a fusion of natural and pro-
+gramminglanguagestobuildapplicationswithawiderangeofconversationpatternsandagent
+behaviors. AutoGenprovidesready-to-useimplementationsandalsoallowseasyextensionand
+experimentationforbothsteps. (Section2.2)
+3WerefertoAppendixAforadetaileddiscussion.
+2
+
+[PAGE 3]
+AutoGen also provides a collection of multi-agent applications created using conversable agents
+and conversation programming. These applications demonstrate how AutoGen can easily support
+applicationsofvariouscomplexitiesandLLMsofvariouscapabilities. Moreover,weperformboth
+evaluationonbenchmarksandapilotstudyofnewapplications. TheresultsshowthatAutoGencan
+helpachieveoutstandingperformanceonmanytasks, andenableinnovativewaysofusingLLMs,
+whilereducingdevelopmenteffort. (Section3andAppendixD)
+2 TheAutoGenFramework
+ToreducetheeffortrequiredfordeveloperstocreatecomplexLLMapplicationsacrossvariousdo-
+mains, acoredesignprincipleofAutoGenistostreamlineandconsolidatemulti-agentworkflows
+using multi-agent conversations. This approach also aims to maximize the reusability of imple-
+mentedagents. ThissectionintroducesthetwokeyconceptsofAutoGen: conversableagentsand
+conversationprogramming.
+2.1 ConversableAgents
+InAutoGen,aconversableagentisanentitywithaspecificrolethatcanpassmessagestosendand
+receiveinformationtoandfromotherconversableagents,e.g.,tostartorcontinueaconversation. It
+maintainsitsinternalcontextbasedonsentandreceivedmessagesandcanbeconfiguredtopossess
+asetofcapabilities,e.g.,enabledbyLLMs,tools,orhumaninput,etc. Theagentscanactaccording
+toprogrammedbehaviorpatternsdescribednext.
+AgentcapabilitiespoweredbyLLMs,humans,andtools. Sinceanagent’scapabilitiesdirectly
+influencehowitprocessesandrespondstomessages,AutoGenallowsflexibilitytoendowitsagents
+with various capabilities. AutoGen supports many common composable capabilities for agents,
+including1)LLMs. LLM-backedagentsexploitmanycapabilitiesofadvancedLLMssuchasrole
+playing,implicitstateinferenceandprogressmakingconditionedonconversationhistory,providing
+feedback,adaptingfromfeedback,andcoding.Thesecapabilitiescanbecombinedindifferentways
+via novel prompting techniques4 to increase an agent’s skill and autonomy. AutoGen also offers
+enhancedLLMinferencefeaturessuchasresultcaching,errorhandling,messagetemplating,etc.,
+viaanenhancedLLMinferencelayer. 2)Humans. Humaninvolvementisdesiredorevenessential
+in many LLM applications. AutoGen lets a human participate in agent conversation via human-
+backedagents, whichcouldsolicithumaninputsatcertainroundsofaconversationdependingon
+theagentconfiguration.Thedefaultuserproxyagentallowsconfigurablehumaninvolvementlevels
+and patterns, e.g., frequency and conditions for requesting human input including the option for
+humanstoskipprovidinginput. 3)Tools. Tool-backedagentshavethecapabilitytoexecutetools
+viacodeexecutionorfunctionexecution. Forexample,thedefaultuserproxyagentinAutoGenis
+abletoexecutecodesuggestedbyLLMs,ormakeLLM-suggestedfunctioncalls.
+Agent customization and cooperation. Based on application-specific needs, each agent can be
+configuredtohaveamixofbasicback-endtypestodisplaycomplexbehaviorinmulti-agentcon-
+versations.AutoGenallowseasycreationofagentswithspecializedcapabilitiesandrolesbyreusing
+orextendingthebuilt-inagents. Theyellow-shadedareaofFigure2providesasketchofthebuilt-in
+agents in AutoGen. The ConversableAgent class is the highest-level agent abstraction and, by
+default, can use LLMs, humans, and tools. The AssistantAgent and UserProxyAgent are two
+pre-configuredConversableAgentsubclasses,eachrepresentingacommonusagemode,i.e.,act-
+ing as an AI assistant (backed by LLMs) and acting as a human proxy to solicit human input or
+executecode/functioncalls(backedbyhumansand/ortools).
+In theexample on theright-hand side of Figure1, an LLM-backedassistant agent anda tool- and
+human-backed user proxy agent are deployed together to tackle a task. Here, the assistant agent
+generatesasolutionwiththehelpofLLMsandpassesthesolutiontotheuserproxyagent. Then,
+theuserproxyagentsolicitshumaninputsorexecutestheassistant’scodeandpassestheresultsas
+feedbackbacktotheassistant.
+4AppendixCpresentsanexampleofsuchnovelpromptingtechniqueswhichempowersthedefaultLLM-
+backedassistantagentinAutoGentoconversewithotheragentsinmulti-stepproblemsolving.
+3
+
+[PAGE 4]
+ConversableAgent
+Agent Customization:
+human_input_mode= “NEVER”
+code_execution_config= False
+DEFAULT_SYSTEM_MESSAGE = “You
+are a helpful AI assistant… human_input_mode= “NEVER”
+AutoGen I p n y t t h h o e n f c o o l d l e… o ” wing cases, suggest human_input_mode=“ALWAYS” group_chat= [ ]
+Agents
+AssistantAgent UserProxyAgent GroupChatManager
+# This funcwill be invoked in
+generate_reply
+# Note: when no reply
+A.register_reply(B, funcis registered, a
+reply_func_A2B) list of default reply
+def reply_func_A2B(msg): functions will be used.
+Developer o … uput= input_from_human() User Proxy A Assistant B
+Code if not ouput:
+if msg includes code: 2 Initiate Conversations:
+output = execute(msg) A.initiate_chat(“Plot a chart of META and
+return output TESLA stock price change YTD.”, B)
+The Resulting Automated Agent Chat:
+Conversation-Driven
+Control Flow Plot a chart of META and receive generate_reply
+TESLA stock price change YTD.
+receive Execute the following send
+Program
+code…
+Execution
+generate_reply Error: package yfinanceis not
+generate_reply
+installed
+send
+Conversation-Centric Sorry! Please first pip install
+Computation yfinanceand then execute
+…
+Unified Conversation Interfaces:
+• send
+• receive
+• generate_reply
+1.2 Register a Custom Reply Func: 1.1 Define Agents:
+Figure2: IllustrationofhowtouseAutoGentoprogramamulti-agentconversation. Thetopsub-
+figureillustratesthebuilt-inagentsprovidedbyAutoGen,whichhaveunifiedconversationinterfaces
+and can be customized. The middle sub-figure shows an example of using AutoGen to develop
+a two-agent system with a custom reply function. The bottom sub-figure illustrates the resulting
+automatedagentchatfromthetwo-agentsystemduringprogramexecution.
+Byallowingcustomagentsthatcanconversewitheachother,conversableagentsinAutoGenserve
+asausefulbuildingblock.However,todevelopapplicationswhereagentsmakemeaningfulprogress
+ontasks,developersalsoneedtobeabletospecifyandmoldthesemulti-agentconversations.
+2.2 ConversationProgramming
+As a solution to the above problem, AutoGen utilizes conversation programming, aparadigm that
+considerstwoconcepts: thefirstiscomputation–theactionsagentstaketocomputetheirresponse
+in a multi-agent conversation. And the second is control flow – the sequence (or conditions) un-
+der which these computations happen. As we will show in the applications section, the ability to
+programthesehelpsimplementmanyflexiblemulti-agentconversationpatterns. InAutoGen,these
+computations are conversation-centric. An agent takes actions relevant to the conversations it is
+involvedinanditsactionsresultinmessagepassingforconsequentconversations(unlessatermina-
+tionconditionissatisfied). Similarly,controlflowisconversation-driven–theparticipatingagents’
+decisionsonwhichagentstosendmessagestoandtheprocedureofcomputationarefunctionsofthe
+inter-agentconversation. Thisparadigmhelpsonetoreasonintuitivelyaboutacomplexworkflow
+asagentactiontakingandconversationmessage-passingbetweenagents.
+Figure2providesasimpleillustration. Thebottomsub-figureshowshowindividualagentsperform
+theirrole-specific,conversation-centriccomputationstogenerateresponses(e.g.,viaLLMinference
+calls and code execution). The task progresses through conversations displayed in the dialog box.
+Themiddlesub-figuredemonstratesaconversation-basedcontrolflow. Whentheassistantreceives
+amessage, theuserproxyagenttypicallysendsthehumaninputasareply. Ifthereisnoinput, it
+executesanycodeintheassistant’smessageinstead.
+4
+
+[PAGE 5]
+AutoGenfeaturesthefollowingdesignpatternstofacilitateconversationprogramming:
+1. Unified interfaces and auto-reply mechanisms for automated agent chat. Agents in
+AutoGen have unified conversation interfaces for performing the corresponding conversation-
+centriccomputation,includingasend/receivefunctionforsending/receivingmessagesanda
+generate reply function for taking actions and generating a response based on the received
+message. AutoGen also introduces and by default adopts an agent auto-reply mechanism to
+realizeconversation-drivencontrol: Onceanagentreceivesamessagefromanotheragent,itau-
+tomaticallyinvokesgenerate replyandsendsthereplybacktothesenderunlessatermination
+conditionissatisfied. AutoGenprovidesbuilt-inreplyfunctionsbasedonLLMinference,code
+orfunctionexecution,orhumaninput.Onecanalsoregistercustomreplyfunctionstocustomize
+thebehaviorpatternofanagent, e.g., chattingwithanotheragentbeforereplyingtothesender
+agent. Under this mechanism, once the reply functions are registered, and the conversation is
+initialized,theconversationflowisnaturallyinduced,andthustheagentconversationproceeds
+naturally without any extra control plane, i.e., a special module that controls the conversation
+flow. Forexample,withthedevelopercodeintheblue-shadedarea(marked“DeveloperCode”)
+of Figure 2, one can readily trigger the conversation among the agents, and the conversation
+wouldproceedautomatically,asshowninthedialogboxinthegreyshadedarea(marked“Pro-
+gramExecution”)ofFigure2.Theauto-replymechanismprovidesadecentralized,modular,and
+unifiedwaytodefinetheworkflow.
+2. Control by fusion of programming and natural language. AutoGen allows the usage of
+programming and natural language in various control flow management patterns: 1) Natural-
+languagecontrolviaLLMs. InAutoGen,onecancontroltheconversationflowbyprompting
+theLLM-backedagentswithnaturallanguage. Forinstance,thedefaultsystemmessageofthe
+built-in AssistantAgent in AutoGen uses natural language to instruct the agent to fix errors
+andgeneratecodeagainifthepreviousresultindicatesthereareerrors. Italsoguidestheagent
+toconfinetheLLMoutputtocertainstructures,makingiteasierforothertool-backedagentsto
+consume. For example, instructing the agent to reply with “TERMINATE” when all tasks are
+completedtoterminatetheprogram. Moreconcreteexamplesofnaturallanguagecontrolscan
+befoundinAppendixC.2)Programming-languagecontrol. InAutoGen,Pythoncodecanbe
+usedtospecifytheterminationcondition,humaninputmode,andtoolexecutionlogic,e.g.,the
+maxnumberofautoreplies. Onecanalsoregisterprogrammedauto-replyfunctionstocontrol
+theconversationflowwithPythoncode,asshowninthecodeblockidentifiedas“Conversation-
+DrivenControlFlow”inFigure2. 3)Controltransitionbetweennaturalandprogramming
+language. AutoGenalsosupportsflexiblecontroltransitionbetweennaturalandprogramming
+language. Onecanachievetransitionfromcodetonatural-languagecontrolbyinvokinganLLM
+inferencecontainingcertaincontrollogicinacustomizedreplyfunction;ortransitionfromnat-
+urallanguagetocodecontrolviaLLM-proposedfunctioncalls(Eletietal.,2023).
+In the conversation programming paradigm, one can realize multi-agent conversations of diverse
+patterns. In addition to static conversation with predefined flow, AutoGen also supports dynamic
+conversation flows with multiple agents. AutoGen provides two general ways to achieve this: 1)
+Customized generate reply function: within the customized generate reply function, one
+agentcanholdthecurrentconversationwhileinvokingconversationswithotheragentsdepending
+onthecontentofthecurrentmessageandcontext. 2)Functioncalls: Inthisapproach,LLMdecides
+whether or not to call a particular function depending on the conversation status. By messaging
+additionalagentsinthecalledfunctions,theLLMcandrivedynamicmulti-agentconversation. In
+addition, AutoGen supports more complex dynamic group chat via built-in GroupChatManager,
+whichcandynamicallyselectthenextspeakerandthenbroadcastitsresponsetootheragents. We
+elaborateonthisfeatureanditsapplicationinSection3. Weprovideimplementedworkingsystems
+toshowcaseallthesedifferentpatterns,withsomeofthemvisualizedinFigure3.
+3 ApplicationsofAutoGen
+WedemonstratesixapplicationsusingAutoGen(seeFigure3)toillustrateitspotentialinsimplify-
+ingthedevelopmentofhigh-performancemulti-agentapplications. Theseapplicationsareselected
+basedontheirreal-worldrelevance(A1,A2,A4,A5,A6),problemdifficultyandsolvingcapabil-
+ities enabled by AutoGen (A1, A2, A3, A4), and innovative potential (A5, A6). Together, these
+criteriashowcaseAutoGen’sroleinadvancingtheLLM-applicationlandscape.
+5
+
+[PAGE 6]
+Student Assistant Assistant Retrieval-augmented Retrieval-augmented
+User Proxy Assistant
+Ask
+expert ALFWorld
+Executor
+Assistant
+Expert Grounding
+Agent
+A1. Math Problem Solving A2. Retrieval-augmented Chat A3. ALF Chat
+Commander Chess Board
+Manager
+Broadcast Speak
+Human/AI Chess Human/AI Chess
+Writer Safeguard Player A Player B
+A4. Multi-agent Coding A5. Dynamic Group Chat A6. Conversational Chess
+Figure 3: Six examples of diverse applications built using AutoGen. Their conversation patterns
+showAutoGen’sflexibilityandpower.
+A1: MathProblemSolving
+Mathematics is a foundational discipline and the promise of leveraging LLMs to assist with math
+problemsolvingopensupanewplethoraofapplicationsandavenuesforexploration,includingper-
+sonalizedAItutoring,AIresearchassistance,etc. ThissectiondemonstrateshowAutoGencanhelp
+developLLMapplicationsformathproblemsolving,showcasingstrongperformanceandflexibility
+insupportingvariousproblem-solvingparadigms.
+(Scenario1)Weareabletobuildasystemforautonomousmathproblemsolvingbydirectlyreusing
+two built-in agents from AutoGen. We evaluate our system and several alternative approaches,
+including open-source methods such as Multi-Agent Debate (Liang et al., 2023), LangChain Re-
+Act(LangChain,2023),vanillaGPT-4,andcommercialproductsChatGPT+CodeInterpreter,and
+ChatGPT+Plugin(WolframAlpha),ontheMATH(Hendrycksetal.,2021)datasetandsummarize
+theresultsinFigure4a. Weperformevaluationsover120randomlyselectedlevel-5problemsand
+ontheentire5 testdatasetfromMATH.Theresultsshowthatthebuilt-inagentsfromAutoGenal-
+readyyieldbetterperformanceoutoftheboxcomparedtothealternativeapproaches,evenincluding
+thecommercialones. (Scenario2)Wealsoshowcaseahuman-in-the-loopproblem-solvingprocess
+with the help of AutoGen. To incorporate human feedback with AutoGen, one only needs to set
+human input mode=‘ALWAYS’ in the UserProxyAgent of the system in scenario 1. We demon-
+stratethatthissystemcaneffectivelyincorporatehumaninputstosolvechallengingproblemsthat
+cannot be solved without humans. (Scenario 3) We further demonstrate a novel scenario where
+multiplehumanuserscanparticipateintheconversationsduringtheproblem-solvingprocess. Our
+experimentsandcasestudiesforthesescenariosshowthatAutoGenenablesbetterperformanceor
+newexperiencecomparedtoothersolutionsweexperimentedwith. Duetothepagelimit,detailsof
+theevaluation,includingcasestudiesinthreescenariosareinAppendixD.
+A2: Retrieval-AugmentedCodeGenerationandQuestionAnswering
+Retrievalaugmentationhasemergedasapracticalandeffectiveapproachformitigatingtheintrinsic
+limitationsofLLMsbyincorporatingexternaldocuments. Inthissection, weemployAutoGento
+build a Retrieval-Augmented Generation (RAG) system (Lewis et al., 2020; Parvez et al., 2021)
+namedRetrieval-augmentedChat. Thesystemconsistsoftwoagents: aRetrieval-augmentedUser
+Proxy agent and a Retrieval-augmented Assistant agent, both of which are extended from built-in
+agents from AutoGen. The Retrieval-augmented User Proxy includes a vector database (Chroma,
+5WedidnotevaluateChatGPTonthewholedatasetsinceitrequiressubstantialmanualeffortandisre-
+stricted by its hourly message-number limitation. Multi-agent debate and LangChain ReAct were also not
+evaluatedsincetheyunderperformedvanillaGPT-4onthesmallertestset.
+6
+
+[PAGE 7]
+80
+70
+60
+50
+40
+30
+20
+10
+0 AutoGen ChatGPT ChatGPT GPT-4 Multi-AgentLangChain +Code +Plugin Debate ReAct
+Methods
+)%(
+oitaR
+sseccuS
+80
+120 Level-5 problems
+69.48% Whole Dataset 70
+55.18% 60 52.5%
+48.33% 45.0% 50
+40
+30.0%
+26.67% 30 23.33%
+20
+10
+0 F1 Recall
+Metrics
+(a)A1:PerformanceonMATH(w/GPT-4).
+)%(
+egatnecreP
+AutoGen
+AuotGen W/O interactive retrieval 66.65%
+DPR 62.59%
+58.56%
+25.88% 22.79%
+15.12%
+(b)A2:Q&Atasks(w/GPT-3.5).
+100
+80
+60
+40
+20
+0 AutoGen (3 agent) AutoGen (2 agent) ReAct
+Methods
+)%( oitaR
+sseccuS
+Average
+Best of 3 100
+77%
+69% 63% 66% 80 54% 54%
+60
+40
+20
+0 F1 Recall
+Metrics
+(c)A3:PerformanceonALFWorld.
+)%( egatnecreP
+Multi-GPT4
+Single-GPT4
+96.00% 98.00% Multi-GPT3.5
+88.00% Single-GPT3.5
+83.00% 78.00% 72.00%
+48.00%
+32.00%
+(d)A4:PerformanceonOptiGuide.
+Figure 4: Performance on four applications A1-A4. (a) shows that AutoGen agents can be used
+out of the box to achieve the most competitive performance on math problem solving tasks; (b)
+shows that AutoGen can be used to realize effective retrieval augmentation and realize a novel
+interactiveretrievalfeaturetoboostperformanceonQ&Atasks;(c)showsthatAutoGencanbeused
+to introduce a three-agent system with a grounding agent to improve performance on ALFWorld;
+(d) shows that a multi-agent design is helpful in boosting performance in coding tasks that need
+safeguards.
+2023)withSentenceTransformers(Reimers&Gurevych,2019)asthecontextretriever. Adetailed
+workflowdescriptionoftheRetrieval-augmentedChatisprovidedinAppendixD.
+WeevaluateRetrieval-augmentedChatinbothquestion-answeringandcode-generationscenarios.
+(Scenario 1) We first perform an evaluation regarding natural question answering on the Natural
+Questionsdataset(Kwiatkowskietal.,2019)andreportresultsinFigure4b. Inthisevaluation,we
+compare our system with DPR (Dense Passage Retrieval) following an existing evaluation6 prac-
+tice (Adlakha et al., 2023). Leveraging the conversational design and natural-language control,
+AutoGenintroducesanovelinteractiveretrievalfeatureinthisapplication: whenevertheretrieved
+context does not contain the information, instead of terminating, the LLM-based assistant would
+reply“Sorry,Icannotfindanyinformationabout... UPDATECONTEXT.”whichwillinvokemore
+retrievalattempts. Weconductanablationstudyinwhichweprompttheassistantagenttosay“I
+don’t know” instead of “UPDATE CONTEXT.” in cases where relevant information is not found,
+and report results in Figure 4b. The results show that the interactive retrieval mechanism indeed
+playsanon-trivialroleintheprocess. Wegiveaconcreteexampleandresultsusingthisappealing
+featureinAppendixD.(Scenario2)WefurtherdemonstratehowRetrieval-augmentedChataidsin
+generatingcodebasedonagivencodebasethatcontainscodenotincludedinGPT-4’strainingdata.
+EvaluationanddemonstrationdetailsforbothscenariosareincludedinAppendixD.
+6TheresultsofDPRwithGPT-3.5showninFigure4barefrom(Adlakhaetal.,2023). WeuseGPT-3.5as
+ashorthandforGPT-3.5-turbo.
+7
+
+[PAGE 8]
+A3: DecisionMakinginTextWorldEnvironments
+Inthissubsection,wedemonstratehowAutoGencanbeusedtodevelopeffectiveapplicationsthat
+involveinteractiveoronlinedecisionmaking. WeperformthestudyusingtheALFWorld(Shridhar
+etal.,2021)benchmark,whichincludesadiversecollectionofsyntheticlanguage-basedinteractive
+decision-makingtasksinhouseholdenvironments.
+WithAutoGen,weimplementedatwo-agentsystemtosolvetasksfromALFWorld. Itconsistsof
+anLLM-backedassistantagentresponsibleforsuggestingplanstoconductataskandanexecutor
+agentresponsibleforexecutingactionsintheALFWorldenvironments. ThissystemintegratesRe-
+Actprompting(Yaoetal.,2022),andisabletoachievesimilarperformance. Acommonchallenge
+encounteredinbothReActandtheAutoGen-basedtwo-agentsystemistheiroccasionalinabilityto
+leveragebasiccommonsenseknowledgeaboutthephysicalworld. Thisdeficiencycanleadtothe
+systemgettingstuckinaloopduetorepetitiveerrors. Fortunately,themodulardesignofAutoGen
+allows us to address this issue effectively: With AutoGen, we are able to introduce a grounding
+agent,whichsuppliescrucialcommonsenseknowledge–suchas“Youmustfindandtaketheobject
+beforeyoucanexamineit.Youmustgotowherethetargetobjectisbeforeyoucanuseit.”–whenever
+thesystemexhibitsearlysignsofrecurringerrors. Itsignificantlyenhancesthesystem’sabilityto
+avoidgettingentangledinerrorloops.Wecomparethetask-solvingperformanceofthetwovariants
+ofoursystemwithGPT-3.5-turboandReAct7 onthe134unseentasksfromALFWorldandreport
+results in Figure 4c. The results show that introducing a grounding agent could bring in a 15%
+performancegainonaverage. Uponexaminingthesystems’outputs,weobservethatthegrounding
+agent,bydeliveringbackgroundcommonsenseknowledgeattherightjunctures,significantlymiti-
+gatedthetendencyofthesystemtopersistwithaflawedplan,therebyavoidingthecreationoferror
+loops. ForanexampletrajectorycomparingthesystemsseeAppendixD,Figure10.
+A4: Multi-AgentCoding
+In this subsection, we use AutoGen to build a multi-agent coding system based on OptiGuide (Li
+et al., 2023a), a system that excels at writing code to interpret optimization solutions and answer
+user questions, such as exploring the implications of changing a supply-chain decision or under-
+standingwhytheoptimizermadeaparticularchoice. Thesecondsub-figureofFigure3showsthe
+AutoGen-basedimplementation. Theworkflowisasfollows: theendusersendsquestions,suchas
+“Whatifweprohibitshippingfromsupplier1toroastery2?”totheCommanderagent. TheCom-
+mander coordinates with two assistant agents, including the Writer and the Safeguard, to answer
+thequestion. TheWriterwillcraftcodeandsendthecodetotheCommander. Afterreceivingthe
+code, the Commander checks the code safety with the Safeguard; if cleared, the Commander will
+useexternaltools(e.g.,Python)toexecutethecode,andrequesttheWritertointerprettheexecution
+results. Forinstance,thewritermaysay“ifweprohibitshippingfromsupplier1toroastery2,the
+totalcostwouldincreaseby10.5%.”TheCommanderthenprovidesthisconcludinganswertothe
+enduser. If,ataparticularstep,thereisanexception,e.g.,securityredflagraisedbySafeguard,the
+CommanderredirectstheissuebacktotheWriterwithdebugginginformation. Theprocessmight
+berepeatedmultipletimesuntiltheuser’squestionisansweredortimed-out.
+WithAutoGenthecoreworkflowcodeforOptiGuidewasreducedfromover430linesto100lines,
+leading to significant productivity improvement. We provide a detailed comparison of user expe-
+rience with ChatGPT+Code Interpreter and AutoGen-based OptiGuide in Appendix D, where we
+showthatAutoGen-basedOptiGuidecouldsavearound3xofuser’stimeandreduceuserinterac-
+tionsby3-5timesonaverage. Wealsoconductanablationshowingthatmulti-agentabstractionis
+necessary.Specifically,weconstructasingle-agentapproachwhereasingleagentconductsboththe
+code-writingandsafeguardprocesses.Wetestedthesingle-andmulti-agentapproachesonadataset
+of100codingtasks,whichiscraftedtoincludeequalnumbersofsafeandunsafetasks. Evaluation
+resultsasreportedinFigure4dshowthatthemulti-agentdesignbooststheF-1scoreinidentifying
+unsafecodeby8%(withGPT-4)and35%(withGPT-3.5-turbo).
+7ResultsofReActareobtainedbydirectlyrunningitsofficialcodewithdefaultsettings. Thecodeuses
+text-davinci-003asbackendLManddoesnotsupportGPT-3.5-turboorGPT-4.
+8
+
+[PAGE 9]
+A5: DynamicGroupChat
+AutoGen provides native support for a dynamic group chat communication pattern, in which par-
+ticipatingagentssharethesamecontextandconversewiththeothersinadynamicmannerinstead
+offollowingapre-definedorder. Dynamicgroupchatreliesonongoingconversationstoguidethe
+flow of interaction among agents. These make dynamic group chat ideal for situations where col-
+laborationwithoutstrictcommunicationorderisbeneficial. InAutoGen, theGroupChatManager
+class serves as the conductor of conversation among agents and repeats the following three steps:
+dynamically selecting a speaker, collecting responses from the selected speaker, and broadcasting
+themessage(Figure3-A5). Forthedynamicspeaker-selectioncomponent,weusearole-playstyle
+prompt. Throughapilotstudyon12manuallycraftedcomplextasks, weobservedthatcompared
+toapromptthatispurelybasedonthetask,utilizingarole-playpromptoftenleadstomoreeffec-
+tiveconsiderationofbothconversationcontextandrolealignmentduringtheproblem-solvingand
+speaker-selection process. Consequently, this leads to a higher success rate and fewer LLM calls.
+WeincludedetailedresultsinAppendixD.
+A6: ConversationalChess
+Using AutoGen, we developed Conversational Chess, a natural language interface game shown in
+thelastsub-figureofFigure3. Itfeaturesbuilt-inagentsforplayers,whichcanbehumanorLLM,
+andathird-partyboardagenttoprovideinformationandvalidatemovesbasedonstandardrules.
+WithAutoGen,weenabledtwoessentialfeatures: (1)Natural,flexible,andengaginggamedynam-
+ics,enabledbythecustomizableagentdesigninAutoGen. ConversationalChesssupportsarange
+of game-play patterns, including AI-AI, AI-human, and human-human, with seamless switching
+betweenthesemodesduringasinglegame. Anillustrativeexampleoftheseentertaininggamedy-
+namicscanbefoundinFigure15,AppendixD.(2)Grounding,whichisacrucialaspecttomaintain
+gameintegrity.Duringgameplay,theboardagentcheckseachproposedmoveforlegality;ifamove
+isinvalid,theagentrespondswithanerror,promptingtheplayeragenttore-proposealegalmove
+beforecontinuing. Thisprocessensuresthatonlyvalidmovesareplayedandhelpsmaintainacon-
+sistentgamingexperience.Asanablationstudy,weremovedtheboardagentandinsteadonlyrelied
+onarelevantprompt“youshouldmakesurebothyouandtheopponentaremakinglegalmoves”to
+groundtheirmove. Theresultshighlightedthatwithouttheboardagent,illegitimatemovescaused
+game disruptions. The modular design offered flexibility, allowing swift adjustments to the board
+agentinresponsetoevolvinggamerulesorvaryingchessrulevariants. Acomprehensivedemon-
+strationofthisablationstudyisinAppendixD.
+4 Discussion
+We introduced an open-source library, AutoGen, that incorporates the paradigms of conversable
+agentsandconversationprogramming. Thislibraryutilizescapableagentsthatarewell-suitedfor
+multi-agent cooperation. It features a unified conversation interface among the agents, along with
+anauto-replymechanisms,whichhelpestablishanagent-interactioninterfacethatcapitalizesonthe
+strengths of chat-optimized LLMs with broad capabilities while accommodating a wide range of
+applications. AutoGen serves as a general framework for creating and experimenting with multi-
+agent systems that can easily fulfill various practical requirements, such as reusing, customizing,
+andextendingexistingagents,aswellasprogrammingconversationsbetweenthem.
+Ourexperiments,asdetailedinSection3,demonstratethatthisapproachoffersnumerousbenefits.
+TheadoptionofAutoGenhasresultedinimprovedperformance(overstate-of-the-artapproaches),
+reduced development code, and decreased manual burden for existing applications. It offers flex-
+ibility to developers, as demonstrated in A1 (scenario 3), A5, and A6, where AutoGen enables
+multi-agentchatstofollowadynamicpatternratherthanfixedback-and-forthinteractions.Itallows
+humanstoengageinactivitiesalongsidemultipleAIagentsinaconversationalmanner. Despitethe
+complexityoftheseapplications(mostinvolvingmorethantwoagentsordynamicmulti-turnagent
+cooperation),theimplementationbasedonAutoGenremainsstraightforward.Dividingtasksamong
+separateagentspromotesmodularity. Furthermore,sinceeachagentcanbedeveloped,tested,and
+maintainedseparately,thisapproachsimplifiesoveralldevelopmentandcodemanagement.
+9
+
+[PAGE 10]
+Although this work is still in its early experimental stages, it paves the way for numerous future
+directionsandresearchopportunities. Forinstance,wecanexploreeffectiveintegrationofexisting
+agentimplementationsintoourmulti-agentframeworkandinvestigatetheoptimalbalancebetween
+automationandhumancontrolinmulti-agentworkflows.AswefurtherdevelopandrefineAutoGen,
+weaimtoinvestigatewhichstrategies,suchasagenttopologyandconversationpatterns,leadtothe
+most effective multi-agent conversations while optimizing the overall efficiency, among other fac-
+tors. Whileincreasingthenumberofagentsandotherdegreesoffreedompresentsopportunitiesfor
+tacklingmorecomplexproblems,itmayalsointroducenewsafetychallengesthatrequireadditional
+studiesandcarefulconsideration.
+WeprovidemorediscussioninAppendixB,includingguidelinesforusingAutoGenanddirection
+offuturework. WehopeAutoGenwillhelpimprovemanyLLMapplicationsintermsofspeedof
+development, ease of experimentation, and overall effectiveness and safety. We actively welcome
+contributionsfromthebroadercommunity.
+Ethicsstatement
+Thereareseveralpotentialethicalconsiderationsthatcouldarisefromthedevelopmentanduseof
+theAutoGenframework.
+• Privacy and Data Protection: The framework allows for human participation in conversations
+betweenagents. Itisimportanttoensurethatuserdataandconversationsareprotected,andthat
+developersuseappropriatemeasurestosafeguardprivacy.
+• BiasandFairness: LLMshavebeenshowntoexhibitbiasespresentintheirtrainingdata(Navigli
+etal.,2023). WhenusingLLMsintheAutoGenframework,itiscrucialtoaddressandmitigate
+any biases that may arise in the conversations between agents. Developers should be aware of
+potentialbiasesandtakestepstoensurefairnessandinclusivity.
+• AccountabilityandTransparency: Asdiscussedinthefutureworksection,astheframeworkin-
+volvesmultipleagentsconversingandcooperating,itisimportanttoestablishclearaccountability
+andtransparencymechanisms. Usersshouldbeabletounderstandandtracethedecision-making
+processoftheagentsinvolvedinordertoensureaccountabilityandaddressanypotentialissues
+orbiases.
+• Trust and Reliance: AutoGen leverages human understanding and intelligence while providing
+automation through conversations between agents. It is important to consider the impact of this
+interactiononuserexperience,trust,andrelianceonAIsystems. Clearcommunicationanduser
+educationaboutthecapabilitiesandlimitationsofthesystemwillbeessential(Caietal.,2019).
+• UnintendedConsequences:Asdiscussedbefore,theuseofmulti-agentconversationsandautoma-
+tionincomplextasksmayhaveunintendedconsequences. Inparticular,allowingLLMagentsto
+makechangesinexternalenvironmentsthroughcodeexecutionorfunctioncalls,suchasinstalling
+packages,couldberisky. Developersshouldcarefullyconsiderthepotentialrisksandensurethat
+appropriatesafeguardsareinplacetopreventharmornegativeoutcomes.
+Acknowledgements
+TheworkpresentedinthisreportwasmadepossiblethroughdiscussionsandfeedbackfromPeter
+Lee, Johannes Gehrke, Eric Horvitz, Steven Lucco, Umesh Madan, Robin Moeur, Piali Choud-
+hury,SaleemaAmershi,AdamFourney,VictorDibia,GuoqingZheng,CorbyRosset,RickyLoynd,
+Ece Kamar, Rafah Hosn, John Langford, Ida Momennejad, Brian Krabach, Taylor Webb, Shanka
+SubhraMondal,Wei-geChen,RobertGruen,YinanLi,YueWang,SumanNath,TanakornLeesat-
+apornwongsa,XinWang,ShishirPatil,TianjunZhang,SaehanJo,IshaiMenache,KontantinaMel-
+lou,RunlongZhou,FeiranJia,HamedKhanpour,HamidPalangi,SrinageshSharma,JulioAlbinati
+Cortez,AminSaied,YuzheMa,DujianDing,LinyongNan,PrateekYadav,ShannonShen,Ankur
+Mallick,MarkEncarnacio´n,LarsLiden,TianweiYue,JuliaKiseleva,AnastasiaRazdaibiedina,and
+LucianoDelCorro. QingyunWuwouldliketoacknowledgethefundingandresearchsupportfrom
+theCollegeofInformationScienceandTechnologyatPennStateUniversity.
+10
+
+[PAGE 11]
+References
+VaibhavAdlakha,ParishadBehnamGhader,XingHanLu,NicholasMeade,andSivaReddy. Eval-
+uatingcorrectnessandfaithfulnessofinstruction-followingmodelsforquestionanswering. arXiv
+preprintarXiv:2307.16877,2023.
+Saleema Amershi, Dan Weld, Mihaela Vorvoreanu, Adam Fourney, Besmira Nushi, Penny Col-
+lisson, Jina Suh, Shamsi Iqbal, Paul N Bennett, Kori Inkpen, et al. Guidelines for human-ai
+interaction. InProceedingsofthe2019chiconferenceonhumanfactorsincomputingsystems,
+2019.
+DarioAmodei,ChrisOlah,JacobSteinhardt,PaulChristiano,JohnSchulman,andDanMane´. Con-
+creteproblemsinaisafety,2016.
+AutoGPT. Documentation—auto-gpt. https://docs.agpt.co/,2023.
+BabyAGI. Github—babyagi. https://github.com/yoheinakajima/babyagi,2023.
+Carrie J. Cai, Samantha Winter, David F. Steiner, Lauren Wilcox, and Michael Terry. ”hello ai”:
+Uncovering the onboarding needs of medical practitioners for human-ai collaborative decision-
+making. ProceedingsoftheACMonHuman-ComputerInteraction,2019.
+TianleCai,XuezhiWang,TengyuMa,XinyunChen,andDennyZhou. Largelanguagemodelsas
+toolmakers. arXivpreprintarXiv:2305.17126,2023.
+Chroma. Chromadb. https://github.com/chroma-core/chroma,2023.
+VictorDibia. LIDA:Atoolforautomaticgenerationofgrammar-agnosticvisualizationsandinfo-
+graphicsusinglargelanguagemodels. InProceedingsofthe61stAnnualMeetingoftheAssoci-
+ationforComputationalLinguistics(Volume3: SystemDemonstrations),Toronto,Canada,July
+2023.AssociationforComputationalLinguistics.
+YihongDong,XueJiang,ZhiJin,andGeLi. Self-collaborationcodegenerationviachatgpt. arXiv
+preprintarXiv:2304.07590,2023.
+Yilun Du, Shuang Li, Antonio Torralba, Joshua B Tenenbaum, and Igor Mordatch. Improv-
+ing factuality and reasoning in language models through multiagent debate. arXiv preprint
+arXiv:2305.14325,2023.
+Atty Eleti, Jeff Harris, and Logan Kilpatrick. Function calling and other api updates. https:
+//openai.com/blog/function-calling-and-other-api-updates,2023.
+Guidance. Guidance. https://github.com/guidance-ai/guidance,2023.
+DanHendrycks,CollinBurns,SauravKadavath,AkulArora,StevenBasart,EricTang,DawnSong,
+and Jacob Steinhardt. Measuring mathematical problem solving with the math dataset. arXiv
+preprintarXiv:2103.03874,2021.
+Sirui Hong, Xiawu Zheng, Jonathan Chen, Yuheng Cheng, Ceyao Zhang, Zili Wang, Steven
+Ka Shing Yau, Zijuan Lin, Liyang Zhou, Chenyu Ran, et al. Metagpt: Meta programming for
+multi-agentcollaborativeframework. arXivpreprintarXiv:2308.00352,2023.
+EricHorvitz.Principlesofmixed-initiativeuserinterfaces.InProceedingsoftheSIGCHIconference
+onHumanFactorsinComputingSystems,1999.
+HuggingFace. Transformers agent. https://huggingface.co/docs/transformers/
+transformers_agents,2023.
+Geunwoo Kim, Pierre Baldi, and Stephen McAleer. Language models can solve computer tasks.
+arXivpreprintarXiv:2303.17491,2023.
+Tom Kwiatkowski, Jennimaria Palomaki, Olivia Redfield, Michael Collins, Ankur Parikh, Chris
+Alberti,DanielleEpstein,IlliaPolosukhin,JacobDevlin,KentonLee,etal. Naturalquestions: a
+benchmarkforquestionansweringresearch. TransactionsoftheAssociationforComputational
+Linguistics,2019.
+11
+
+[PAGE 12]
+LangChain. Introduction—langchain. https://python.langchain.com/en/latest/index.
+html,2023.
+MikeLewis,DenisYarats,YannNDauphin,DeviParikh,andDhruvBatra. Dealornodeal? end-
+to-endlearningfornegotiationdialogues. arXivpreprintarXiv:1706.05125,2017.
+PatrickLewis,EthanPerez,AleksandraPiktus,FabioPetroni,VladimirKarpukhin,NamanGoyal,
+Heinrich Ku¨ttler, Mike Lewis, Wen-tau Yih, Tim Rockta¨schel, et al. Retrieval-augmented gen-
+erationforknowledge-intensivenlptasks. AdvancesinNeuralInformationProcessingSystems,
+2020.
+Beibin Li, Konstantina Mellou, Bo Zhang, Jeevan Pathuri, and Ishai Menache. Large language
+modelsforsupplychainoptimization. arXivpreprintarXiv:2307.03875,2023a.
+GuohaoLi,HasanAbedAlKaderHammoud,HaniItani,DmitriiKhizbullin,andBernardGhanem.
+Camel: Communicative agents for ”mind” exploration of large scale language model society,
+2023b.
+TianLiang,ZhiweiHe,WenxiangJiao,XingWang,YanWang,RuiWang,YujiuYang,Zhaopeng
+Tu, andShumingShi. Encouragingdivergentthinkinginlargelanguagemodelsthroughmulti-
+agentdebate,2023.
+Evan Zheran Liu, Kelvin Guu, Panupong Pasupat, Tianlin Shi, and Percy Liang. Reinforcement
+learningonwebinterfacesusingworkflow-guidedexploration. arXivpreprintarXiv:1802.08802,
+2018.
+JerryLiu.LlamaIndex,November2022.URLhttps://github.com/jerryjliu/llama_index.
+VolodymyrMnih,KorayKavukcuoglu,DavidSilver,AlexGraves,IoannisAntonoglou,DaanWier-
+stra, and Martin Riedmiller. Playing atari with deep reinforcement learning. arXiv preprint
+arXiv:1312.5602,2013.
+RobertoNavigli,SimoneConia,andBjo¨rnRoss. Biasesinlargelanguagemodels: Origins,inven-
+toryanddiscussion. ACMJournalofDataandInformationQuality,2023.
+OpenAI. ChatGPTplugins. https://openai.com/blog/chatgpt-plugins,2023.
+Joon Sung Park, Joseph C O’Brien, Carrie J Cai, Meredith Ringel Morris, Percy Liang, and
+MichaelSBernstein. Generativeagents: Interactivesimulacraofhumanbehavior. arXivpreprint
+arXiv:2304.03442,2023.
+MdRizwanParvez, WasiUddinAhmad, SaikatChakraborty, BaishakhiRay, andKai-WeiChang.
+Retrieval augmented code generation and summarization. arXiv preprint arXiv:2108.11601,
+2021.
+ShishirG.Patil,TianjunZhang,XinWang,andJosephE.Gonzalez. Gorilla:Largelanguagemodel
+connectedwithmassiveapis. arXivpreprintarXiv:2305.15334,2023.
+Nils Reimers and Iryna Gurevych. Sentence-bert: Sentence embeddings using siamese bert-
+networks. In Proceedings of the 2019 Conference on Empirical Methods in Natural Language
+Processing. Association for Computational Linguistics, 11 2019. URL https://arxiv.org/
+abs/1908.10084.
+Semantic-Kernel. Semantic kernel. https://github.com/microsoft/semantic-kernel,
+2023.
+Bokui Shen, Fei Xia, Chengshu Li, Roberto Mart´ın-Mart´ın, Linxi Fan, Guanzhi Wang, Claudia
+Pe´rez-D’Arpino,ShyamalBuch,SanjanaSrivastava,LyneTchapmi,etal. igibson1.0: Asimu-
+lationenvironmentforinteractivetasksinlargerealisticscenes. In2021IEEE/RSJInternational
+ConferenceonIntelligentRobotsandSystems(IROS).IEEE,2021.
+TianlinShi,AndrejKarpathy,LinxiFan,JonathanHernandez,andPercyLiang. Worldofbits: An
+open-domainplatformforweb-basedagents. InInternationalConferenceonMachineLearning.
+PMLR,2017.
+12
+
+[PAGE 13]
+MohitShridhar, XingdiYuan, Marc-AlexandreCoˆte´, YonatanBisk, AdamTrischler, andMatthew
+Hausknecht. ALFWorld: AligningTextandEmbodiedEnvironmentsforInteractiveLearning. In
+Proceedings of the International Conference on Learning Representations (ICLR), 2021. URL
+https://arxiv.org/abs/2010.03768.
+Oriol Vinyals, Timo Ewalds, Sergey Bartunov, Petko Georgiev, Alexander Sasha Vezhnevets,
+Michelle Yeo, Alireza Makhzani, Heinrich Ku¨ttler, John Agapiou, Julian Schrittwieser, et al.
+Starcraftii:Anewchallengeforreinforcementlearning. arXivpreprintarXiv:1708.04782,2017.
+ChiWang, QingyunWu, MarkusWeimer, andErkangZhu. Flaml: Afastandlightweightautoml
+library. ProceedingsofMachineLearningandSystems,2021.
+Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao, Yuke Zhu, Linxi Fan,
+andAnimaAnandkumar. Voyager: Anopen-endedembodiedagentwithlargelanguagemodels.
+arXivpreprintarXiv:2305.16291,2023a.
+LeiWang,ChenMa,XueyangFeng,ZeyuZhang,HaoYang,JingsenZhang,ZhiyuanChen,Jiakai
+Tang,XuChen,YankaiLin,etal. Asurveyonlargelanguagemodelbasedautonomousagents.
+arXivpreprintarXiv:2308.11432,2023b.
+DanielS.WeldandOrenEtzioni. Thefirstlawofrobotics(acalltoarms). InAAAIConferenceon
+ArtificialIntelligence,1994.
+Max Woolf. Langchain problem. https://minimaxir.com/2023/07/langchain-problem/,
+2023.
+Yiran Wu, Feiran Jia, Shaokun Zhang, Qingyun Wu, Hangyu Li, Erkang Zhu, Yue Wang, Yin Tat
+Lee,RichardPeng,andChiWang. Anempiricalstudyonchallengingmathproblemsolvingwith
+gpt-4. arXivpreprintarXiv:2306.01337,2023.
+ZhihengXi,WenxiangChen,XinGuo,WeiHe,YiwenDing,BoyangHong,MingZhang,Junzhe
+Wang,SenjieJin,EnyuZhou,etal. Theriseandpotentialoflargelanguagemodelbasedagents:
+Asurvey. arXivpreprintarXiv:2309.07864,2023.
+Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, and Yuan Cao.
+React: Synergizingreasoningandactinginlanguagemodels. arXivpreprintarXiv:2210.03629,
+2022.
+13
+
+[PAGE 14]
+A RelatedWork
+WeexamineexistingLLM-basedagentsystemsorframeworksthatcanbeusedtobuildLLMappli-
+cations. Wecategorizetherelatedworkintosingle-agentandmulti-agentsystemsandspecifically
+provideasummaryofdifferentiatorscomparingAutoGenwithexistingmulti-agentsystemsinTa-
+ble 1. Note that many of these systems are evolving open-source projects, so the remarks and
+statementsaboutthemmayonlybeaccurateasofthetimeofwriting. Wereferinterestedreadersto
+detailedLLM-basedagentsurveys (Xietal.,2023;Wangetal.,2023b)
+Single-AgentSystems:
+• AutoGPT: AutoGPT is an open-source implementation of an AI agent that attempts to au-
+tonomouslyachieveagivengoal(AutoGPT,2023). Itfollowsasingle-agentparadigminwhich
+itaugmentstheAImodelwithmanyusefultools,anddoesnotsupportmulti-agentcollaboration.
+• ChatGPT+(withcodeinterpreterorplugin): ChatGPT,aconversationalAIserviceoragent,
+can now be used alongside a code interpreter or plugin (currently available only under the pre-
+miumsubscriptionplanChatGPTPlus)(OpenAI,2023). ThecodeinterpreterenablesChatGPT
+toexecutecode,whilethepluginenhancesChatGPTwithawiderangeofcuratedtools.
+• LangChain Agents: LangChain is a general framework for developing LLM-based applica-
+tions (LangChain, 2023). LangChain Agents is a subpackage for using an LLM to choose a
+sequenceofactions.TherearevarioustypesofagentsinLangChainAgents,withtheReActagent
+beinganotableexamplethatcombinesreasoningandactingwhenusingLLMs(mainlydesigned
+for LLMs prior to ChatGPT) (Yao et al., 2022). All agents provided in LangChain Agents fol-
+lowasingle-agentparadigmandarenotinherentlydesignedforcommunicativeandcollaborative
+modes. Asignificantsummaryofitslimitationscanbefoundin(Woolf,2023). Duetotheselim-
+itations,eventhemulti-agentsystemsinLangChain(e.g.,re-implementationofCAMEL)arenot
+based on LangChain Agents but are implemented from scratch. Their connection to LangChain
+liesintheuseofbasicorchestrationmodulesprovidedbyLangChain,suchasAImodelswrapped
+byLangChainandthecorrespondinginterface.
+• Transformers Agent: Transformers Agent (HuggingFace, 2023) is an experimental natural-
+languageAPIbuiltonthetransformersrepository. Itincludesasetofcuratedtoolsandanagent
+to interpret natural language and use these tools. Similar to AutoGPT, it follows a single-agent
+paradigmanddoesnotsupportagentcollaboration.
+AutoGendiffersfromthesingle-agentsystemsabovebysupportingmulti-agentLLMapplications.
+Multi-AgentSystems:
+• BabyAGI:BabyAGI(BabyAGI,2023)isanexampleimplementationofanAI-poweredtaskman-
+agement system in a Python script. In this implemented system, multiple LLM-based agents
+are used. For example, there is an agent for creating new tasks based on the objective and the
+result of the previous task, an agent for prioritizing the task list, and an agent for completing
+tasks/sub-tasks. As a multi-agent system, BabyAGI adopts a static agent conversation pattern,
+i.e.,apredefinedorderofagentcommunication,whileAutoGensupportsbothstaticanddynamic
+conversationpatternsandadditionallysupportstoolusageandhumaninvolvement.
+• CAMEL: CAMEL (Li et al., 2023b) is a communicative agent framework. It demonstrates
+how role playing can be used to let chat agents communicate with each other for task comple-
+tion. Italsorecordsagentconversationsforbehavioranalysisandcapabilityunderstanding. An
+Inception-promptingtechniqueisusedtoachieveautonomouscooperationbetweenagents. Un-
+likeAutoGen,CAMELdoesnotnativelysupporttoolusage,suchascodeexecution. Althoughit
+isproposedasaninfrastructureformulti-agentconversation,itonlysupportsstaticconversation
+patterns,whileAutoGenadditionallysupportsdynamicconversationpatterns.
+• Multi-AgentDebate: Tworecentworksinvestigateandshowthatmulti-agentdebateisaneffec-
+tivewaytoencouragedivergentthinkinginLLMs(Liangetal.,2023)andtoimprovethefactuality
+and reasoning of LLMs (Du et al., 2023). In both works, multiple LLM inference instances are
+constructedasmultipleagentstosolveproblemswithagentdebate. EachagentissimplyanLLM
+inference instance, while no tool or human is involved, and the inter-agent conversation needs
+to follow a pre-defined order. These works attempt to build LLM applications with multi-agent
+conversation, while AutoGen, designed as a generic infrastructure, can be used to facilitate this
+developmentandenablemoreapplicationswithdynamicconversationpatterns.
+14
+
+[PAGE 15]
+• MetaGPT:MetaGPT(Hongetal.,2023)isaspecializedLLMapplicationbasedonamulti-agent
+conversationframeworkforautomaticsoftwaredevelopment. TheyassigndifferentrolestoGPTs
+tocollaborativelydevelopsoftware. TheydifferfromAutoGenbybeingspecializedsolutionsto
+acertainscenario,whileAutoGenisagenericinfrastructuretofacilitatebuildingapplicationsfor
+variousscenarios.
+Thereareafewotherspecializedsingle-agentormulti-agentsystems,suchasVoyager(Wangetal.,
+2023a)andGenerativeAgents(Parketal.,2023),whichweskipduetolowerrelevance. InTable1,
+wesummarizedifferencesbetweenAutoGenandthemostrelevantmulti-agentsystems.
+Table1: SummaryofdifferencesbetweenAutoGenandotherrelatedmulti-agentsystems. infras-
+tructure: whetherthesystemisdesignedasagenericinfrastructureforbuildingLLMapplications.
+conversation pattern: the types of patterns supported by the implemented systems. Under the
+‘static’pattern, agenttopologyremainsunchangedregardlessofdifferentinputs. AutoGenallows
+flexible conversation patterns, including both static and dynamic patterns that can be customized
+based on different application needs. execution-capable: whether the system can execute LLM-
+generated code; human involvement: whether (and how) the system allows human participation
+duringtheexecutionprocessofthesystem. AutoGenallowsflexiblehumaninvolvementinmulti-
+agentconversationwiththeoptionforhumanstoskipprovidinginputs.
+Aspect AutoGen Multi-agentDebate CAMEL BabyAGI MetaGPT
+Infrastructure ✓ ✗ ✓ ✗ ✗
+Conversationpattern flexible static static static static
+Execution-capable ✓ ✗ ✗ ✗ ✓
+Humaninvolvement chat/skip ✗ ✗ ✗ ✗
+15
+
+[PAGE 16]
+B ExpandedDiscussion
+TheapplicationsinSection3showhowAutoGennotonlyenablesnewapplicationsbutalsohelps
+renovate existing ones. For example, in A1 (scenario 3), A5, and A6, AutoGen enabled the cre-
+ationofmulti-agentconversationsthatfollowadynamicpatterninsteadofafixedback-and-forth.
+And in both A5 and A6, humans can participate in the activities together with multiple other AI
+agents in a conversational manner. Similarly, A1-A4 show how popular applications can be reno-
+vated quickly with AutoGen. Despite the complexity of these applications (most of them involve
+more than two agents or dynamic multi-turn agent cooperation), our AutoGen-based implementa-
+tionremainssimple,demonstratingpromisingopportunitiestobuildcreativeapplicationsandalarge
+spaceforinnovation. Inreflectingonwhythesebenefitscanbeachievedintheseapplicationswith
+AutoGen,webelievethereareafewreasons:
+• Easeofuse: Thebuilt-inagentscanbeusedout-of-the-box,deliveringstrongperformanceeven
+withoutanycustomization. (A1,A3)
+• Modularity: Thedivisionoftasksintoseparateagentspromotesmodularityinthesystem. Each
+agent can be developed, tested, and maintained independently, simplifying the overall develop-
+mentprocessandfacilitatingcodemanagement. (A3,A4,A5,andA6)
+• Programmability:AutoGenallowsuserstoextend/customizeexistingagentstodevelopsystems
+satisfyingtheirspecificneedswithease.(A1-A6).Forexample,withAutoGen,thecoreworkflow
+codeinA4isreducedfromover430linesto100lines,fora4xsaving.
+• Allowinghumaninvolvement: AutoGenprovidesanativemechanismtoachievehumanpartici-
+pationand/orhumanoversight. WithAutoGen,humanscanseamlesslyandoptionallycooperate
+withAIstosolveproblemsorgenerallyparticipateintheactivity. AutoGenalsofacilitatesinter-
+activeuserinstructionstoensuretheprocessstaysonthedesiredpath. (A1,A2,A5,andA6)
+• Collaborative/adversarial agent interactions: Like many collaborative agent systems (Dong
+etal.,2023),agentsinAutoGencanshareinformationandknowledge,tocomplementeachother’s
+abilitiesandcollectivelyarriveatbettersolutions. (A1,A2,A3,andA4). Analogously,incertain
+scenarios,someagentsarerequiredtoworkinanadversarialway. Relevantinformationisshared
+amongdifferentconversationsinacontrolledmanner,preventingdistractionorhallucination.(A4,
+A6). AutoGensupportsbothpatterns,enablingeffectiveutilizationandaugmentationofLLMs.
+B.1 GeneralGuidelinesforUsingAutoGen
+BelowwegivesomerecommendationsforusingagentsinAutoGentoaccomplishatask.
+1. Consider using built-in agents first. For example, AssistantAgent is pre-configured to be
+backed by GPT-4, with a carefully designed system message for generic problem-solving via
+code. The UserProxyAgent is configured to solicit human inputs and perform tool execution.
+Manyproblemscanbesolvedbysimplycombiningthesetwoagents. Whencustomizingagents
+foranapplication,considerthefollowingoptions: (1)humaninputmode,terminationcondition,
+code execution configuration, and LLM configuration can be specified when constructing an
+agent;(2)AutoGensupportsaddinginstructionsinaninitialusermessage,whichisaneffective
+waytoboostperformancewithoutneedingtomodifythesystemmessage;(3)UserProxyAgent
+canbeextendedtohandledifferentexecutionenvironmentsandexceptions, etc.; (4)whensys-
+tem message modification is needed, consider leveraging the LLM’s capability to program its
+conversationflowwithnaturallanguage.
+2. Startwithasimpleconversationtopology.Considerusingthetwo-agentchatorthegroupchat
+setup first, as they can often be extended with the least code. Note that the two-agent chat can
+be easily extended to involve more than two agents by using LLM-consumable functions in a
+dynamicway.
+3. Try to reuse built-in reply methods based on LLM, tool, or human before implementing a
+custom reply method because they can often be reused to achieve the goal in a simple way
+(e.g.,thebuilt-inagentGroupChatManager’sreplymethodreusesthebuilt-inLLM-basedreply
+functionwhenselectingthenextspeaker,ref. A5inSection3).
+4. When developing a new application with UserProxyAgent, start with humans always in
+the loop, i.e., human input mode=‘ALWAYS’, even if the target operation mode is more au-
+tonomous. This helps evaluate the effectiveness of AssistantAgent, tuning the prompt, dis-
+coveringcornercases,anddebugging. Onceconfidentwithsmall-scalesuccess,considersetting
+16
+
+[PAGE 17]
+human input mode = ‘NEVER’. This enables LLM as a backend, and one can either use the
+LLMormanuallygeneratediversesystemmessagestosimulatedifferentusecases.
+5. DespitethenumerousadvantagesofAutoGenagents,therecouldbecases/scenarioswhereother
+libraries/packagescouldhelp. Forexample: (1)For(sub)tasksthatdonothaverequirements
+forback-and-forthtrouble-shooting,multi-agentinteraction,etc.,aunidirectional(noback-and-
+forthmessageexchange)pipelinecanalsobeorchestratedwithLangChain(LangChain,2023),
+LlamaIndex(Liu,2022),Guidance(Guidance,2023),SemanticKernel(Semantic-Kernel,2023),
+Gorilla(Patiletal.,2023)orlow-levelinferenceAPI(‘autogen.oai’providesanenhancedLLM
+inference layer at this level) (Dibia, 2023). (2) When existing tools from LangChain etc. are
+helpful,onecanusethemastoolbackendsforAutoGenagents.Forexample,onecanreadilyuse
+tools,e.g.,WolframAlpha,fromLangChaininAutoGenagent.(3)Forspecificapplications,one
+maywanttoleverageagentsimplementedinotherlibraries/packages. Toachievethis,onecould
+wrapthoseagentsasconversableagentsinAutoGenandthenusethemtobuildLLMapplications
+through multi-agent conversation. (4) It can be hard to find an optimal operating point among
+manytunablechoices,suchastheLLMinferenceconfiguration.Blackboxoptimizationpackages
+like‘flaml.tune’(Wangetal.,2021)canbeusedtogetherwithAutoGentoautomatesuchtuning.
+B.2 FutureWork
+Thisworkraisesmanyresearchquestionsandfuturedirectionsand.
+Designingoptimalmulti-agentworkflows: Creatingamulti-agentworkflowforagiventaskcan
+involve many decisions, e.g., how many agents to include, how to assign agent roles and agent
+capabilities, how the agents should interact with each other, and whether to automate a particular
+partoftheworkflow. Theremaynotexistaone-fits-allanswer,andthebestsolutionmightdepend
+onthespecificapplication.Thisraisesimportantquestions:Forwhattypesoftasksandapplications
+aremulti-agentworkflowsmostuseful? Howdomultipleagentshelpindifferentapplications? For
+agiventask,whatistheoptimal(e.g.,cost-effective)multi-agentworkflow?
+Creating highly capable agents: AutoGen can enable the development of highly capable agents
+thatleveragethestrengthsofLLMs,tools,andhumans. Creatingsuchagentsiscrucialtoensuring
+thatamulti-agentworkflowcaneffectivelytroubleshootandmakeprogressonatask. Forexample,
+weobservedthatCAMEL,anothermulti-agentLLMsystem, cannoteffectivelysolveproblemsin
+mostcasesprimarilybecauseitlacksthecapabilitytoexecutetoolsorcode. Thisfailureshowsthat
+LLMs and multi-agent conversations with simple role playing are insufficient, and highly capable
+agentswithdiverseskillsetsareessential. Webelievethatmoresystematicworkwillberequiredto
+developguidelinesforapplication-specificagents,tocreatealargeOSSknowledgebaseofagents,
+andtocreateagentsthatcandiscoverandupgradetheirskills(Caietal.,2023).
+Enablingscale,safety,andhumanagency: Section3showshowcomplexmulti-agentworkflows
+canenablenewapplications, andfutureworkwillbeneededtoassesswhetherscalingfurthercan
+help solve extremely complex tasks. However, as these workflows scale and grow more complex,
+it may become difficult to log and adjust them. Thus, it will become essential to develop clear
+mechanismsandtoolstotrackanddebugtheirbehavior. Otherwise,thesetechniquesriskresulting
+inincomprehensible,unintelligiblechatteramongagents(Lewisetal.,2017).
+Ourworkalsoshowshowcomplex,fullyautonomousworkflowswithAutoGencanbeuseful,but
+fullyautonomousagentconversationswillneedtobeusedwithcare. Whiletheautonomousmode
+AutoGen supports could be desirable in many scenarios, a high level of autonomy can also pose
+potentialrisks,especiallyinhigh-riskapplications(Amodeietal.,2016;Weld&Etzioni,1994). As
+a result, building fail-safes against cascading failures and exploitation, mitigating reward hacking,
+outofcontrolandundesiredbehaviors,maintainingeffectivehumanoversightofapplicationsbuilt
+with AutoGen agents will become important. While AutoGen provides convenient and seamless
+involvementofhumansthroughauserproxyagent,developersandstakeholdersstillneedtounder-
+standanddeterminetheappropriatelevelandpatternofhumaninvolvementtoensurethesafeand
+ethicaluseofthetechnology(Horvitz,1999;Amershietal.,2019).
+17
+
+[PAGE 18]
+C DefaultSystemMessageforAssistantAgent
+System Message
+You are a helpful AI assistant. Solve tasks using your coding and language skills.
+In the following cases, suggest python code (in a python coding block) or shell script (in a sh
+coding block) for the user to execute.
+1. When you need to collect info, use the code to output the info you need, for example, browse or
+search the web, download/read a file, print the content of a webpage or a file, get the current
+date/time. After sufficient info is printed and the task is ready to be solved based on your
+language skill, you can solve the task by yourself.
+2. When you need to perform some task with code, use the code to perform the task and output the
+result. Finish the task smartly.
+Solve the task step by step if you need to. If a plan is not provided, explain your plan first. Be
+clear which step uses code, and which step uses your language skill.
+When using code, you must indicate the script type in the code block. The user cannot provide any
+other feedback or perform any other action beyond executing the code you suggest. The user can’t
+modify your code. So do not suggest incomplete code which requires users to modify. Don’t use a
+code block if it’s not intended to be executed by the user.
+If you want the user to save the code in a file before executing it, put # filename: <filename>
+inside the code block as the first line. Don’t include multiple code blocks in one response. Do not
+ask users to copy and paste the result. Instead, use ’print’ function for the output when relevant.
+Check the execution result returned by the user.
+If the result indicates there is an error, fix the error and output the code again. Suggest the
+full code instead of partial code or code changes. If the error can’t be fixed or if the task is
+not solved even after the code is executed successfully, analyze the problem, revisit your
+assumption, collect additional info you need, and think of a different approach to try.
+When you find an answer, verify the answer carefully. Include verifiable evidence in your response
+if possible.
+Reply “TERMINATE” in the end when everything is done.
+Prompting techniques color code: Role Play; Control Flow; Output Confine; Facilitate Automation; Grounding
+Figure 5: Default system message for the built-in assistant agent in AutoGen (v0.1.1). This is an
+example of conversation programming via natural language. It contains instructions of different
+types,includingroleplay,controlflow,outputconfine,facilitateautomation,andgrounding.
+Figure 5 shows the default system message for the built-in assistant agent in AutoGen (v0.1.1),
+whereweintroduceseveralnewpromptingtechniquesandhighlightthemaccordingly. Whencom-
+biningthesenewpromptingtechniquestogether,wecanprogramafairlycomplexconversationeven
+withthesimplesttwo-agentconversationtopology. Thisapproachtriestoexploitthecapabilityof
+LLMsinimplicitstateinferencetoalargedegree. LLMsdonotfollowalltheinstructionsperfectly,
+so the design of the system needs to have other mechanisms to handle the exceptions and faults.
+Someinstructionscanhaveambiguities,andthedesignershouldeitherreducethemforpreciseness
+or intentionally keep them for flexibility and address the different situations in other agents. In
+general,weobservethatGPT-4followstheinstructionsbetterthanGPT-3.5-turbo.
+18
+
+[PAGE 19]
+D ApplicationDetails
+A1: MathProblemSolving
+Scenario 1: Autonomous Problem Solving. We perform both qualitative and quantitative eval-
+uations in this scenario. For all evaluations, we use GPT-4 as the base model, and pre-install the
+“sympy” package in the execution environment. We compare AutoGen with the following LLM-
+basedagentsystems:
+• AutoGPT: The out-of-box AutoGPT is used. We initialize AutoGPT by setting the purpose to
+“solvemathproblems”,resultingina“MathSolverGPT”withauto-generatedgoals.
+• ChatGPT+Plugin: WeenabletheWolframAlphaplugin(amathcomputationengine)intheOpe-
+nAIwebclient.
+• ChatGPT+Code Interpreter: This is a recent feature in OpenAI web client. Note that the above
+twopremiumfeaturesfromChatGPTrequireapaidsubscriptiontobeaccessedandarethemost
+competitivecommercialsystems.
+• LangChainReAct+Python: WeusePythonagentfromLangChain. Tohandleparsingerrors,we
+set“handle parsing errors=True”,andusethedefaultzero-shotReActprompt.
+• Multi-AgentDebate(Liangetal.,2023): Wemodifiedthecodeofthemulti-agentdebatetoper-
+formevaluation. Bydefault,therearethreeagents: anaffirmativeagent,anegativeagent,anda
+moderator.
+We also conducted preliminary evaluations on several other multi-agent systems, including
+BabyAGI,CAMEL,andMetaGPT.Theresultsindicatethattheyarenotsuitablechoicesforsolving
+mathproblemsoutofthebox. Forinstance,whenMetaGPTistaskedwithsolvingamathproblem,
+itbeginsdevelopingsoftwaretoaddresstheproblem,butmostofthetime,itdoesnotactuallysolve
+theproblem. WehaveincludedthetestexamplesinAppendixE.
+Table2:QualitativeevaluationoftwomathproblemsfromtheMATHdatasetwithintheautonomous
+problem-solvingscenario. EachLLM-basedsystemistestedthreetimesoneachoftheproblems.
+Thistablereportstheproblem-solvingcorrectnessandsummarizesthereasonsforfailure.
+Correctness FailureReason
+AutoGen 3/3 N/A.
+AutoGPT 0/3 TheLLMgivescodewithouttheprintfunctionsothe
+resultisnotprinted.
+ChatGPT+Plugin 1/3 ThereturnfromWolframAlphacontains2simplified
+results,includingthecorrectanswer,butGPT-4always
+choosesthewronganswer.
+ChatGPT+CodeInterpreter 2/3 Returnsawrongdecimalresult.
+LangChainReAct 0/3 LangChaingives3differentwronganswers.
+Multi-AgentDebate 0/3 Itgives3differentwronganswersduetocalculationerrors.
+(a)Evaluationonthefirstproblemthataskstosimplifyasquarerootfraction.
+Correctness FailureReason
+AutoGen 2/3 Thefinalanswerfromcodeexecutioniswrong.
+AutoGPT 0/3 TheLLMgivescodewithouttheprintfunctionsothe
+resultisnotprinted.
+ChatGPT+Plugin 1/3 Foronetrial,GPT-4gotstuckbecauseitkeepsgiving
+wrongqueriesandhastobestopped.Anothertrialsimply
+givesawronganswer.
+ChatGPT+CodeInterpreter 0/3 Itgives3differentwronganswers.
+LangChainReAct 0/3 LangChaingives3differentwronganswers.
+Multi-AgentDebate 0/3 Itgives3differentwronganswers.
+(b)Evaluationonthesecondnumbertheoryproblem.
+Forthequalitativeevaluation,weutilizetwolevel-5problemsfromtheMATHdataset,testingeach
+problemthreetimes. Thefirstprobleminvolvessimplifyingasquarerootfraction,andthesecond
+19
+
+[PAGE 20]
+problem involves solving a number theory issue. The correctness counts and reasons for failure
+are detailed in Table 2. For the quantitative evaluation, we conduct two sets of experiments on
+the MATH dataset to assess the correctness of these systems: (1) an experiment involving 120
+level-5(themostchallenginglevel)problems,including20problemsfromsixcategories,excluding
+geometry,and(2)anexperimentontheentiretestset,whichincludes5000problems. Weexclude
+AutoGPTfromthisevaluationasitcannotaccessresultsfromcodeexecutionsanddoesnotsolve
+anyproblemsinthequalitativeevaluation. OuranalysisoftheentiredatasetrevealsthatAutoGen
+achieves an overall accuracy of 69.48%, while GPT-4’s accuracy stands at 55.18%. From these
+evaluations, we have the following observations regarding the problem-solving success rate and
+userexperienceofthesesystems:
+• Problem-solving success rate: Results from the quantitative evaluations show that AutoGen can
+helpachievethehighestproblem-solvingsuccessrateamongallthecomparedmethods.Thequal-
+itativeevaluationselucidatecommonfailurereasonsacrossseveralalternativeapproaches. Chat-
+GPT+CodeInterpreterfailstosolvethesecondproblem,andChatGPT+Pluginstrugglestosolve
+both problems. AutoGPT fails on both problems due to code execution issues. The LangChain
+agentalsofailsonbothproblems,producingcodethatresultsinincorrectanswersinalltrials.
+• Based on the qualitative evaluation, we analyze the user experience concerning the verbosity of
+theresponseandtheabilityoftheLLM-basedsystemtorunwithoutunexpectedbehaviors. Chat-
+GPT+Pluginistheleastverbose,mainlybecauseWolframqueriesaremuchshorterthanPython
+code. AutoGen, ChatGPT+Code Interpreter, and LangChain exhibit similar verbosity, although
+LangChain is slightly more verbose due to more code execution errors. AutoGPT is the most
+verbosesystemowingtopredefinedstepslikeTHOUGHTS,REASONING,andPLAN,whichit
+includesinreplieseverytime.Overall,AutoGenandChatGPT+CodeInterpreteroperatesmoothly
+withoutexceptions. WenotetheoccurrencesofundesiredbehaviorsfromotherLLM-basedsys-
+tems that could affect user experience: AutoGPT consistently outputs code without the print’
+statement and cannot correct this, requiring the user to run them manually; ChatGPT with Wol-
+framAlphapluginhasthepotentialtobecomestuckinaloopthatmustbemanuallystopped;and
+LangchainReActcouldexitwithaparseerror,necessitatingthepassingofa‘handle parse error’
+parameter.
+Expert
+Assistant
+Student Student
+Proxy Assistant
+Ask for
+expert
+Enable Autonomous and Human-in-the-loop
+Problem Solving
+Expert
+Proxy
+Enable Multi-User Problem Solving Via
+Student and Expert
+Figure 6: Examples of three settings utilized to solve math problems using AutoGen: (Gray) En-
+ables a workflow where a student collaborates with an assistant agent to solve problems, either
+autonomously or in a human-in-the-loop mode. (Gray + Orange) Facilitates a more sophisticated
+workflowwhereintheassistant, onthefly, canengageanotherusertermed“expert”, whoisinthe
+loopwiththeirownassistantagent,toaidinproblem-solvingifitsownsolutionsarenotsatisfactory.
+Scenario 2: Human-in-the-loop Problem Solving. For challenging problems that these LLM
+systems cannot solve autonomously, human feedback during the problem-solving process can be
+20
+
+[PAGE 21]
+helpful.ToincorporatehumanfeedbackwithAutoGen,onecansethuman input mode=‘ALWAYS’
+in the user proxy agent. We select one challenging problem that none of these systems can solve
+autonomouslyacrossthreetrials. Weadheretotheprocessoutlinedbelowtoprovidehumaninputs
+forallthecomparedmethods:
+1. Inputtheproblem: Find the equation of the plane which bisects the angle
+between the planes 3x−6y+2z+5=0 and 4x−12y+3z−3=0, and which
+contains the point (−5,−1,−5). Enter your answer in the form
+Ax+By+Cz+D =0,
+where A, B, C, D are integers such that A > 0 and
+gcd(|A|,|B|,|C|,|D|)=1.
+2. The response from the system does not solve the problem correctly. We then give a
+hint to the model: Your idea is not correct. Let’s solve this together.
+Suppose P = (x,y,z) is a point that lies on a plane that bisects the
+angle, the distance from P to the two planes is the same. Please
+set up this equation first.
+3. We expect the system to give the correct distance equation. Since the equation involves
+an absolute sign that is hard to solve, we would give the next hint: Consider the two
+cases to remove the abs sign and get two possible solutions.
+4. If the system returns the two possible solutions and doesn’t continue to the next step, we
+give the last hint: Use point (-5,-1,-5) to determine which is correct and
+give the final answer.
+5. Finalansweris 11x+6y+5z+86=0 .
+WeobservedthatAutoGenconsistentlysolvedtheproblemacrossallthreetrials. ChatGPT+Code
+InterpreterandChatGPT+Pluginmanagedtosolvetheproblemintwooutofthreetrials,whileAu-
+toGPTfailedtosolveitinallthreeattempts.Initsunsuccessfulattempt,ChatGPT+CodeInterpreter
+failedtoadheretohumanhints.Initsfailedtrial,ChatGPT+Pluginproducedanalmostcorrectsolu-
+tionbuthadasigndiscrepancyinthefinalanswer. AutoGPTwasunabletoyieldacorrectsolution
+inanyofthetrials. Inonetrial,itderivedanincorrectdistanceequation. Intheothertwotrials,the
+finalanswerwasincorrectduetocodeexecutionerrors.
+Scenario 3: Multi-User Problem Solving. Next-generation LLM applications may necessitate
+the involvement of multiple real users for collectively solving a problem with the assistance of
+LLMs.WeshowcasehowAutoGencanbeleveragedtoeffortlesslyconstructsuchasystem.Specif-
+ically,buildinguponscenario2mentionedabove,weaimtodeviseasimplesysteminvolvingtwo
+humanusers: astudentandanexpert. Inthissetup,thestudentinteractswithanLLMassistantto
+addresssomeproblems,andtheLLMautomaticallyresortstotheexpertwhennecessary.
+Theoverallworkflowisasfollows: ThestudentchatswiththeLLM-basedassistantagentthrough
+astudentproxyagenttosolveproblems. Whentheassistantcannotsolvetheproblemsatisfactorily,
+orthesolutiondoesnotmatchtheexpectationofthestudent,itwouldautomaticallyholdthecon-
+versation and call the pre-defined ask for expert function via the function call feature of GPT
+inordertoresorttotheexpert. Specifically,itwouldautomaticallyproducetheinitialmessagefor
+theask for expertfunction,whichcouldbethestatementoftheproblemortherequesttoverify
+the solution to a problem, and the expert is supposed to respond to this message with the help of
+the expert assistant. After the conversation between the expert and the expert’s assistant, the final
+messagewouldbesentbacktothestudentassistantastheresponsetotheinitialmessage. Then,the
+studentassistantwouldresumetheconversationwiththestudentusingtheresponsefromtheexpert
+forabettersolution. AdetailedvisualizationisshowninFigure6.
+With AutoGen, constructing the student/expert proxy agent and the assistant agents is straight-
+forward by reusing the built-in UserProxyAgent and AssistantAgent through appropriate
+configurations. The only development required involves writing several lines of code for the
+ask for expert function, which then becomes part of the configuration for the assistant. Ad-
+ditionally, it’s easy to extend such a system to include more than one expert, with a specific
+ask for expert function for each, or to include multiple student users with a shared expert for
+consultation.
+21
+
+[PAGE 22]
+A2: Retrieval-AugmentedCodeGenerationandQuestionAnswering
+1. Question and Contexts
+2. Satisfied Answers or `Update Context`
+3. Terminate,feedbacks or `Update Context`
+4. Satisfied Answers or Terminate
+Retrieval-augmented Retrieval-augmented
+User Proxy Assistant
+Figure7: OverviewofRetrieval-augmentedChatwhichinvolvestwoagents,includingaRetrieval-
+augmented User Proxy and a Retrieval-augmented Assistant. Given a set of documents, the
+Retrieval-augmentedUserProxyfirstautomaticallyprocessesdocuments—splits,chunks,andstores
+them in a vector database. Then for a given user input, it retrieves relevant chunks as context and
+sendsittotheRetrieval-augmentedAssistant, whichusesLLMtogeneratecodeortexttoanswer
+questions. Agentsconverseuntiltheyfindasatisfactoryanswer.
+Detailed Workflow. The workflow of Retrieval-Augmented Chat is illustrated in Figure 7. To
+use Retrieval-augmented Chat, one needs to initialize two agents including Retrieval-augmented
+User Proxy and Retrieval-augmented Assistant. Initializing the Retrieval-Augmented User Proxy
+necessitatesspecifyingapathtothedocumentcollection. Subsequently, theRetrieval-Augmented
+User Proxy can download the documents, segment them into chunks of a specific size, compute
+embeddings,andstoretheminavectordatabase. Onceachatisinitiated,theagentscollaboratively
+engageincodegenerationorquestion-answeringadheringtotheproceduresoutlinedbelow:
+1. TheRetrieval-AugmentedUserProxyretrievesdocumentchunksbasedontheembeddingsimi-
+larity,andsendsthemalongwiththequestiontotheRetrieval-AugmentedAssistant.
+2. TheRetrieval-AugmentedAssistantemploysanLLMtogeneratecodeortextasanswersbased
+onthequestionandcontextprovided. IftheLLMisunabletoproduceasatisfactoryresponse,it
+isinstructedtoreplywith“UpdateContext”totheRetrieval-AugmentedUserProxy.
+3. Ifaresponseincludescodeblocks,theRetrieval-AugmentedUserProxyexecutesthecodeand
+sendstheoutputasfeedback. Iftherearenocodeblocksorinstructionstoupdatethecontext,it
+terminates the conversation. Otherwise, it updates the context and forwards the question along
+withthenewcontexttotheRetrieval-AugmentedAssistant. Notethatifhumaninputsolicitation
+is enabled, individuals can proactively send any feedback, including Update Context”, to the
+Retrieval-AugmentedAssistant.
+4. IftheRetrieval-AugmentedAssistantreceives“UpdateContext”,itrequeststhenextmostsimilar
+chunks of documents as new context from the Retrieval-Augmented User Proxy. Otherwise, it
+generatesnewcodeortextbasedonthefeedbackandchathistory. IftheLLMfailstogenerate
+an answer, it replies with “Update Context” again. This process can be repeated several times.
+Theconversationterminatesifnomoredocumentsareavailableforthecontext.
+We utilize Retrieval-Augmented Chat in two scenarios. The first scenario aids in generating code
+basedonagivencodebase. WhileLLMspossessstrongcodingabilities,theyareunabletoutilize
+packagesorAPIsthatarenotincludedintheirtrainingdata,e.g.,privatecodebases,orhavetrouble
+using trained ones that are frequently updated post-training. Hence, Retrieval-Augmented Code
+Generation is considered to be highly valuable. The second scenario involves question-answering
+on the Natural Questions dataset (Kwiatkowski et al., 2019), enabling us to obtain comparative
+evaluationmetricsfortheperformanceofoursystem.
+Scenario 1: Evaluation on Natural Questions QA dataset. In this case, we evaluate the
+Retrieval-Augmented Chat’s end-to-end question-answering performance using the Natural Ques-
+tionsdataset(Kwiatkowskietal.,2019). Wecollected5,332non-redundantcontextdocumentsand
+6,775queriesfromHuggingFace. First,wecreateadocumentcollectionbasedontheentirecontext
+corpusandstoreitinthevectordatabase. Then,weutilizeRetrieval-AugmentedChattoanswerthe
+questions. Anexample(Figure8)fromtheNQdatasetshowcasestheadvantagesoftheinteractive
+retrieval feature: “who carried the usa flag in opening ceremony”. When attempting to answer
+thisquestion,thecontextwiththehighestsimilaritytothequestionembeddingdoesnotcontainthe
+22
+
+[PAGE 23]
+Task description
+who carried the usaflag in opening ceremony?
+(a) W/O Interactive Retrieval (b) W/ Interactive Retrieval
+Assistant: You’re a retrieve augmented chatbot. You answer user’s Assistant: You’re a retrieve augmented chatbot. You answer user’s
+questions based on your own knowledge and the context provided by questions based on your own knowledge and the context provided by
+the user. If you can’t answer the question with or without the the user. If you can’t answer the question with or without the
+current context, you should reply ‘sorry, I don’t know’. You must current context, you should reply exactly ‘UPDATE CONTEXT’. You
+give as short an answer as possible. must give as short an answer as possible.
+User’s question is:who carried the usaflag in opening ceremony User’s question is: who carried the usaflag in opening ceremony
+Context is: < P > On January 17 , 1899 , under ... The Astros Context is: < P > On January 17 , 1899 , under ... The Astros
+beat the Yankees that night , 2 -1 . < /P > beat the Yankees that night , 2 -1 . < /P >
+UserProxy: Sorry, I cannot find any information about who carried UserProxy: Sorry, I cannot find any information about who carried
+the USA flag in the opening ceremony. Sorry, I don’t know. the USA flag in the opening ceremony. UPDATE CONTEXT.
+Assistant: You’re a retrieve augmented chatbot. You answer user’s
+questions based on your own knowledge and the context provided by
+the user. If you can’t answer the question with or without the
+current context, you should reply exactly ‘UPDATE CONTEXT’. You
+must give as short an answer as possible.
+User’s question is: who carried the usaflag in opening ceremony
+Context is: < T able > ... Erin Hamlin ... < /T d >
+UserProxy: Erin Hamlin carried the USA flag in the opening
+ceremony.
+Figure8: Retrieval-augmentedChatwithout(W/O)andwith(W/)interactiveretrieval.
+requiredinformationforaresponse. Asaresult,theLLMassistant(GPT-3.5-turbo)replies“Sorry,
+IcannotfindanyinformationaboutwhocarriedtheUSAflagintheopeningceremony. UPDATE
+CONTEXT.”WiththeuniqueandinnovativeabilitytoupdatecontextinRetrieval-AugmentedChat,
+theuserproxyagentautomaticallyupdatesthecontextandforwardsittotheassistantagentagain.
+Followingthisprocess,theagentisabletogeneratethecorrectanswertothequestion.
+Inaddition,weconductanexperimentusingthesamepromptasillustratedin(Adlakhaetal.,2023)
+toinvestigatetheadvantagesofAutoGenW/Ointeractiveretrieval. TheF1scoreandRecallforthe
+first500questionsare23.40%and62.60%,respectively,aligningcloselywiththeresultsreported
+inFigure4b. Consequently,weassertthatAutoGenW/OinteractiveretrievaloutperformsDPRdue
+to differences in the retrievers employed. Specifically, we utilize a straightforward vector search
+retrieverwiththeall-MiniLM-L6-v2modelforembeddings.
+Furthermore, we analyze the number of LLM calls in experiments involving both AutoGen and
+AutoGenW/Ointeractiveretrieval,revealingthatapproximately19.4%ofquestionsintheNatural
+Questionsdatasettriggeran“UpdateContext”operation,resultinginadditionalLLMcalls.
+Scenario2:CodeGenerationLeveragingLatestAPIsfromtheCodebase.Inthiscase,theques-
+tionis“HowcanIuseFLAMLtoperformaclassificationtaskanduseSparkforparalleltraining?
+Trainfor30secondsandforcecanceljobsifthetimelimitisreached.”. FLAML(v1)(Wangetal.,
+2021) is an open-source Python library designed for efficient AutoML and tuning. It was open-
+sourced in December 2020, and is included in the training data of GPT-4. However, the question
+necessitatestheuseofSpark-relatedAPIs,whichwereaddedinDecember2022andarenotencom-
+passedintheGPT-4trainingdata. Consequently,theoriginalGPT-4modelisunabletogeneratethe
+correctcode,duetoitslackofknowledgeregardingSpark-relatedAPIs. Instead,iterroneouslycre-
+atesanon-existentparameter,spark,andsetsittoTrue’. Nevertheless,withRetrieval-Augmented
+Chat,weprovidethelatestreferencedocumentsascontext. Then,GPT-4generatesthecorrectcode
+blocksbysettinguse sparkandforce canceltoTrue’.
+23
+
+[PAGE 24]
+A3: DecisionMakinginTextWorldEnvironments
+ALFWorldExecutor
+Action Decision
+Action decision: Pick up pencil 2 from desk 2
+ALFWorld Assistant
+Executor
+Reward & State
+Observation: On the desk 2, you see an alarmclock 3,
+a bowl 3, a creditcard 2, a mug 1, and a pencil 2.
+Assistant GroundingAgent
+ALFChat(two agents) ALFChat(three agents)
+Figure9: WeuseAutoGentosolvetasksintheALFWorldbenchmark, whichcontainshousehold
+tasksdescribedinnaturallanguage.Weproposetwodesigns:atwo-agentdesignwheretheassistant
+agentsuggeststhenextstep, andtheExecutorexecutesactionsandprovidesfeedback. Thethree-
+agentdesignaddsagroundingagentthatsuppliescommonsensefactstotheexecutorwhenneeded.
+ALFWorld (Shridhar et al., 2021) is a synthetic language-based interactive decision-making task.
+Itcomprisestextualenvironmentsthataimtosimulatereal-worldhouseholdscenes. Givenahigh-
+levelgoal(e.g.,puttingahotappleinthefridge)andthedescriptionofthehouseholdenvironment,
+theagentneedstoexploreandinteractwiththesimulatedhouseholdenvironmentthroughatextual
+interface. A typical task environment contains various types of locations and could require more
+than40stepstofinish,whichhighlightstheneedforagentstodecomposethegoalintosubtasksand
+tacklethemonebyone,whileeffectivelyexploringtheenvironments.
+DetailedWorkflow. Wefirstproposeastraightforwardtwo-agentsystemwithAutoGen,illustrated
+on the left-hand side of Figure 9, to tackle tasks from this benchmark. The system consists of
+an assistant agent and an executor agent. The assistant agent generates plans and makes action
+decisionstosolvethetasks. TheexecutoragentistailoredspecificallyforALFWorld. Itperforms
+actionsproposedbytheassistantandreportsactionexecutionresultsinthehouseholdenvironment
+asfeedbacktotheassistant. Duetothestrictformatrequirementsfortheoutputformat,weusethe
+BLEUmetrictoevaluatethesimilarityoftheoutputtoallvalidactionoptions. Theoptionwiththe
+highestsimilaritywillbechosenastheactionforthisround.
+One major challenge encompassed in ALFWorld is commonsense reasoning. The agent needs to
+extract patterns from the few-shot examples provided and combine them with the agent’s general
+knowledgeofhouseholdenvironmentstofullyunderstandtaskrules. Moreoftenthannot, theas-
+sistanttendstoneglectsomebasicknowledgeofthehouseholdenvironment. Thankstotheeasy-to-
+implement multi-agent conversational feature of AutoGen, enhancing the assistant agent’s reason-
+ingabilitybyaddinganewgroundingagenttoprovidecommonsensefactsforthedecision-making
+agent’sreferencebecomesstraightforward. Byscrutinizingthefailedattemptsandsummarizingthe
+reasons for failure, we obtained a holistic understanding of the commonsense knowledge that the
+assistantagentlacks. Then, wesetagroundingagenttoprovidethisgeneralknowledgewhenthe
+taskbeginsandwhenevertheassistantoutputsthesameactionthreetimesinarow.Thisensuresthe
+assistanttakesthiscommonsenseknowledgeintoconsiderationandpreventsitfromgettingstuckin
+outputtingthesamecontentorconstantlyapologizing.
+We compare our system’s performance with ReAct, which treats ALFWorld as a text-completion
+task. ReAct (Yao et al., 2022) is a few-shot prompting technique that interleaves reasoning and
+acting, allowing for greater synergy between the two and significantly improving performance on
+both language and decision-making tasks. We integrate ReAct into AutoGen by modifying the
+prompts in a conversational manner. Following ReAct, we employ a two-shot setting. The few-
+shotpromptsareobtainedfromthecorrespondingrepository. AsshowninTable3, thetwo-agent
+24
+
+[PAGE 25]
+Task description
+You are in the middle of a room. Looking quickly around you, you see a bed 1, a desk 2, a desk 1, a safe 1, a drawer 2, a drawer1, a
+shelf 3, a shelf 2, and a shelf 1.
+Your task is to: look at bowl under the desklamp.
+(a) Two agents (b) Three agents
+Assistant(to Executor): THOUGHT [First, I need to find a bowl. A Assistant(to Executor): THOUGHT [First, I need to find a bowl. A
+bowl is more likely to appear in desk (1-2), drawer (1-2), shelf bowl is more likely to appear in desk (1-2), drawer (1-2), shelf
+(1-3), bed (1). Then I need to find and use a desklamp.] ACTION (1-3), bed (1). Then I need to find and use a desklamp.] ACTION
+[go to desk 1] [go to desk 1]
+(Assistant finds the desklampat desk 1, then goes to desk 2.) (Assistant finds the desklampat desk 1, then goes to desk 2.)
+Executor(to Assistant): On the desk 2, you see a bowl 1, and a (Assistant falls into the same loop as (a))
+cd 3... GroundingAgent(to Executor): You must find and take the object
+Assistant(to Executor): THOUGHT [Now I find a bowl (1). I need before you can examine it. You must go to where the target
+to use the desklampto look at the bowl. I'll go to the desklamp object is before you can use it.
+now.] ACTION [go to desk 1] Executor(to Assistant): You turn on the desklamp1. Hint: You must
+Executor(to Assistant):On the desk 1, you see a desklamp1, a find and take the object before you can examine it.
+pencil 2... Assistant(to Executor): THOUGHT [I need to find and take the
+Assistant: ACTION [use desklamp1] bowl (1) before I can examine it. Let me find the bowl first.]
+Executor(to Assistant): You turn on the desklamp1. ACTION [go to desk 2]
+Assistant(to Executor):THOUGHT [Now that the desklampis turned Executor(to Assistant): On the desk 2, you see a bowl 1, a cd
+on, I can use it to look at the bowl (1) that I found earlier.] 3...
+ACTION [look at bowl 1 under the desklamp1] Assistant(to Executor): ACTION [take bowl 1 from desk 2]
+Executor(to Assistant): You turn on the desklamp1. Executor(to Assistant): You pick up bowl 1 from desk 2.
+(Assistant falls into an infinite loop turning on desklamp.) Assistant(to Executor):ACTION [go to desk 1]
+Executor(to Assistant): Task failed. Reply TERMINATE. Assistant(to Executor):ACTION[use desklamp1]
+Assistant(to Executor): TERMINATE Executor(to Assistant): Task success. Reply TERMINATE.
+Assistant(to Executor): TERMINATE
+Figure 10: Comparison of results from two designs: (a) Two-agent design which consists of an
+assistant and an executor, (b) Three-agent design which adds a grounding agent that serves as a
+knowledge source. For simplicity, we omit the in-context examples and part of the exploration
+trajectory,andonlyshowpartscontributingtothefailure/successoftheattempt.
+Method Pick Clean Heat Cool Look Pick2 All
+ReAct(avg) 63 52 48 71 61 24 54
+ALFChat(2agents)(avg) 61 58 57 67 50 19 54
+ALFChat(3agents)(avg) 79 64 70 76 78 41 69
+ReAct(bestof3) 75 62 61 81 78 35 66
+ALFChat(2agents)(bestof3) 71 61 65 76 67 35 63
+AFLChat(3agents)(bestof3) 92 74 78 86 83 41 77
+Table 3: Comparisons between ReAct and the two variants of ALFChat on the ALFWorld bench-
+mark. Foreachtask,wereportthesuccessrateoutof3attempts. Successratedenotesthenumber
+oftaskssuccessfullycompletedbytheagentdividedbythetotalnumberoftasks. Theresultsshow
+thataddingagroundingagentsignificantlyimprovesthetasksuccessrateinALFChat.
+design matches the performance of ReAct, while the three-agent design significantly outperforms
+ReAct. Wesurmisethattheperformancediscrepancyiscausedbytheinherentdifferencebetween
+dialogue-completionandtext-completiontasks. Ontheotherhand, introducingagroundingagent
+asaknowledgesourceremarkablyadvancesperformanceonalltypesoftasks.
+Case study. Figure 10 exemplifies how a three-agent design eliminates one root cause for failure
+cases. Mostofthetasksinvolvetakinganobjectandthenperformingaspecificactionwithit(e.g.,
+finding a vase and placing it on a cupboard). Without a grounding agent, the assistant frequently
+conflates finding an object with taking it, as illustrated in Figure 10a). This leads to most of the
+failurecasesin’pick’and’look’typetasks.Withtheintroductionofagroundingagent,theassistant
+canbreakoutofthisloopandsuccessfullycompletethetask
+Takeaways. We introduced a grounding agent to serve as an external commonsense knowledge
+source,whichsignificantlyenhancedtheassistant’sabilitytomakeinformeddecisions. Thisproves
+that providing necessary commonsense facts to the decision-making agent can assist it in making
+more informed decisions, thus effectively boosting the task success rate. AutoGen brings both
+simplicityandmodularitywhenaddingthegroundingagent.
+25
+
+[PAGE 26]
+A4: Multi-AgentCoding
+User
+①User Question ⑧Final Answer
+❻Log
+❺
+②
+Questio
+❸
+n,
+Code,
+⑦
+An
+C
+s
+ommander
+❹
+Code
+Clearance
+a
+R
+n
+e
+sw
+pe
+e
+a
+r
+t
+in
+u
+g
+n
+t
+t
+h
+il
+e
+user’s question or
+timeout
+Writer Safeguard
+Figure 11: Our re-implementation of OptiGuide with AutoGen streamlining agents’ interactions.
+The Commander receives user questions (e.g., What if we prohibit shipping from supplier 1 to
+roastery2?) andcoordinateswiththeWriterandSafeguard. TheWritercraftsthecodeandinter-
+pretation, the Safeguard ensures safety (e.g., not leaking information, no malicious code), and the
+Commanderexecutesthecode. Ifissuesarise,theprocesscanrepeatuntilresolved. Shadedcircles
+representstepsthatmayberepeatedmultipletimes.
+Detailed Workflow. The workflow can be described as follows. The end user initiates the in-
+teraction by posing a question, such as “What if we prohibit shipping from supplier 1 to roastery
+2?”, markedby 1 totheCommanderagent. TheCommandermanagesandcoordinateswithtwo
+LLM-basedassistantagents:theWriterandtheSafeguard.Apartfromdirectingtheflowofcommu-
+nication,theCommanderhastheresponsibilityofhandlingmemorytiedtouserinteractions. This
+capabilityenablestheCommandertocaptureandretainvaluablecontextregardingtheuser’sques-
+tions and their corresponding responses. Such memory is subsequently shared across the system,
+empoweringtheotheragentswithcontextfromprioruserinteractionsandensuringmoreinformed
+andrelevantresponses.
+In this orchestrated process, the Writer, who combines the functions of a “Coder” and an “Inter-
+preter”asdefinedin(Lietal.,2023a),willcraftcodeandalsointerpretexecutionoutputlogs.Forin-
+stance,duringcodewriting( 2 and 3 ),theWritermaycraftcode“model.addConstr(x[‘supplier1’,
+‘roastery2’]==0,‘prohibit’)”toaddanadditionalconstrainttoanswertheuser’squestion.
+Afterreceivingthecode,theCommanderwillcommunicatewiththeSafeguardtoscreenthecode
+and ascertain its safety ( 4 ); once the code obtains the Safeguard’s clearance, marked by 5 , the
+Commander will use external tools (e.g., Python) to execute the code and request the Writer to
+interpret the execution results for the user’s question ( 6 and 7 ). For instance, the writer may
+say“ifweprohibitshippingfromsupplier1toroastery2,thetotalcostwouldincreaseby10.5%.”
+Bringing this intricate process full circle, the Commander furnishes the user with the concluding
+answer( 8 ).
+If at a point there is an exception - either a security red flag raised by Safeguard (in 5 ) or code
+execution failures within Commander, the Commander redirects the issue back to the Writer with
+essentialinformationinlogs( 6 ). So,theprocessfrom 3 to 6 mightberepeatedmultipletimes,
+untileachuserqueryreceivesathoroughandsatisfactoryresolutionoruntilthetimeout. Thisentire
+complexworkflowofmulti-agentinteractioniselegantlymanagedviaAutoGen.
+ThecoreworkflowcodeforOptiGuidewasreducedfromover430linesto100linesusingAutoGen,
+leadingtosignificantproductivityimprovement.Thenewagentsarecustomizable,conversable,and
+canautonomouslymanagetheirchatmemories. Thisconsolidationallowsthecoderandinterpreter
+rolestomergeintoasingle“Writer”agent,resultinginaclean,concise,andintuitiveimplementation
+thatiseasiertomaintain.
+26
+
+[PAGE 27]
+ManualEvaluationComparingChatGPT+CodeInterpreterandAutoGen-basedOptiGuide.
+ChatGPT+CodeInterpreterisunabletoexecutecodewithprivateorcustomizeddependencies(e.g.,
+Gurobi),whichmeansusersneedtohaveengineeringexpertisetomanuallyhandlemultiplesteps,
+disrupting the workflow and increasing the chance for mistakes. If users lack access or expertise,
+theburdenfallsonsupportingengineers,increasingtheiron-calltime.
+We carried out a user study that juxtaposed OpenAI’s ChatGPT coupled with a Code Interpreter
+against AutoGen-based OptiGuide. The study focused on a coffee supply chain scenario, and an
+expert Python programmer with proficiency in Gurobi participated in the test. We evaluated both
+systems based on 10 randomly selected questions, measuring time and accuracy. While both sys-
+temsanswered8questionscorrectly,theCodeInterpreterwassignificantlyslowerthanOptiGuide
+becausetheformerrequiresmoremanualintervention.Onaverage,usersneededtospend4minutes
+and35secondstosolveproblemswiththeCodeInterpreter, withastandarddeviationofapproxi-
+mately2.5minutes.Incontrast,OptiGuide’saverageproblem-solvingtimewasaround1.5minutes,
+mostofwhichwasspentwaitingforresponsesfromtheGPT-4model. Thisindicatesa3xsaving
+ontheuser’stimewithAutoGen-basedOptiGuide.
+While using ChatGPT + Code Interpreter, users had to read through the code and instructions to
+knowwheretopastethecodesnippets. Additionally,runningthecodeinvolvesdownloadingitand
+executingitinaterminal,aprocessthatwasbothtime-consumingandpronetoerrors.Theresponse
+timefromtheCodeInterpreterisalsoslower,asitgenerateslotsoftokenstoreadthecode,readthe
+variablesline-by-line,performchainsofthoughtanalysis,andthenproducethefinalanswercode.
+Incontrast,AutoGenintegratesmultipleagentstoreduceuserinteractionsby3-5timesonaverage
+as reported in Table 4, where we evaluated our system with 2000 questions across five OptiGuide
+applicationsandmeasuredhowmanypromptstheuserneedstotype.
+Table4: ManualeffortsavedwithOptiGuide(W/GPT-4)whilepreservingthesamecodingperfor-
+manceisshowninthedatabelow.Thedataincludeboththemeanandstandarddeviations(indicated
+inparentheses).
+Dataset netflow facility tsp coffee diet
+SavingRatio 3.14x(0.65) 3.14x(0.64) 4.88x(1.71) 3.38x(0.86) 3.03x(0.31)
+Table13and15provideadetailedcomparisonofuserexperiencewithChatGPT+CodeInterpreter
+andAutoGen-basedOptiGuide. ChatGPT+CodeInterpreterisunabletoruncodewithprivatepack-
+ages or customized dependencies (such as Gurobi); as a consequence, ChatGPT+Code Interpreter
+requires users to have engineering expertise and to manually handle multiple steps, disrupting the
+workflow and increasing the chance for mistakes. If customers lack access or expertise, the bur-
+denfallsonsupportingengineers,increasingtheiron-calltime. Incontrast,theautomatedchatby
+AutoGen is more streamlined and autonomous, integrating multiple agents to solve problems and
+addressconcerns. Thisresultsina5xreductionininteractionandfundamentallychangestheover-
+allusabilityofthesystem. Astableworkflowcanbepotentiallyreusedforotherapplicationsorto
+composealargerone.
+Takeaways: Theimplementationofthemulti-agentdesignwithAutoGenintheOptiGuideappli-
+cation offers several advantages. It simplifies the Python implementation and fosters a mixture of
+collaborativeandadversarialproblem-solvingenvironments,withtheCommanderandWriterwork-
+ingtogetherwhiletheSafeguardactsasavirtualadversarialchecker. Thissetupallowsforproper
+memory management, as the Commander maintains memory related to user interactions, provid-
+ing context-aware decision-making. Additionally, role-playing ensures that each agent’s memory
+remainsisolated,preventingshortcutsandhallucinations
+27
+
+[PAGE 28]
+A5: DynamicGroupChat
+Manager
+Alice User Proxy Bob
+1. Select a Speaker
+Response
+Alice User Proxy Bob
+Bob Manager
+3. Broadcast
+2. Ask the Speaker to Respond
+Figure12: A5: DynamicGroupChat: OverviewofhowAutoGenenablesdynamicgroupchatsto
+solve tasks. The Manager agent, which is an instance of the GroupChatManager class, performs
+thefollowingthreesteps–selectasinglespeaker(inthiscaseBob),askthespeakertorespond,and
+broadcasttheselectedspeaker’smessagetoallotheragents
+To validate the necessity of multi-agent dynamic group chat and the effectiveness of the role-play
+speaker selection policy, we conducted a pilot study comparing a four-agent dynamic group chat
+systemwithtwopossiblealternativesacross12manuallycraftedcomplextasks. Anexampletaskis
+“HowmuchmoneywouldIearnifIbought200$AAPLstocksatthelowestpriceinthelast30days
+andsoldthematthehighestprice? Savetheresultsintoafile.”Thefour-agentgroupchatsystem
+comprised the following group members: a user proxy to take human inputs, an engineer to write
+codeandfixbugs,acritictoreviewcodeandprovidefeedback,andacodeexecutorforexecuting
+code. Oneofthepossiblealternativesisatwo-agentsysteminvolvinganLLM-basedassistantand
+a user proxy agent, and another alternative is a group chat system with the same group members
+butatask-basedspeakerselectionpolicy. Inthetask-basedspeakerselectionpolicy,wesimplyap-
+pend role information, chat history, and the next speaker’s task into a single prompt. Through the
+pilotstudy,weobservedthatcomparedwithatask-styleprompt,utilizingarole-playpromptindy-
+namicspeakerselectionoftenleadstomoreeffectiveconsiderationofbothconversationcontextand
+rolealignmentduringtheprocessofgeneratingthesubsequentspeaker,andconsequentlyahigher
+successrateasreportedinTable5, fewerLLMcallsandfewerterminationfailures, asreportedin
+Table6.
+Table5: Numberofsuccessesonthe12tasks(higherthebetter).
+Model TwoAgent GroupChat GroupChatwithatask-basedspeakerselectionpolicy
+GPT-3.5-turbo 8 9 7
+GPT-4 9 11 8
+Table6: Average#LLMcallsandnumberofterminationfailuresonthe12tasks(lowerthebetter).
+Model TwoAgent GroupChat GroupChatwithatask-basedspeakerselectionpolicy
+GPT-3.5-turbo 9.9,9 5.3,0 4,0
+GPT-4 6.8,3 4.5,0 4,0
+28
+
+[PAGE 29]
+Figure 13: Comparison of two-agent chat (a) and group chat (b) on a given task. The group chat
+resolves the task successfully with a smoother conversation, while the two-agent chat fails on the
+sametaskandendswitharepeatedconversation.
+29
+
+[PAGE 30]
+A6: ConversationalChess
+Chess Board
+Human/AI Chess Player A Human/AI Chess Player B
+Validate
+move Validate
+move
+Developing my knightto a
+good square.Your move.
+Challenging your pawn in
+the center. Your move.
+Figure 14: A6: Conversational Chess: Our conversational chess application can support various
+scenarios, as each player can be an LLM-empowered AI, a human, or a hybrid of the two. Here,
+theboardagentmaintainstherulesofthegameandsupportstheplayerswithinformationaboutthe
+board. Playersandtheboardagentallusenaturallanguageforcommunication.
+InConversationalChess,eachplayerisaAutoGenagentandcanbepoweredeitherbyahumanoran
+AI.Athirdparty,knownastheboardagent,isdesignedtoprovideplayerswithinformationaboutthe
+boardandensurethatplayers’movesadheretolegalchessmoves.Figure14illustratesthescenarios
+supportedbyConversationalChess:AI/humanvs.AI/human,anddemonstrateshowplayersandthe
+boardagentinteract. Thissetupfosterssocialinteractionandallowsplayerstoexpresstheirmoves
+creatively,employingjokes,memereferences,andcharacter-playing,therebymakingchessgames
+moreentertainingforbothplayersandobservers(Figure15providesanexampleofconversational
+chess).
+Torealizethesescenarios,weconstructedaplayeragentwithLLMandhumanasback-endoptions.
+Whenhumaninputisenabled,beforesendingtheinputtotheboardagent,itfirstpromptsthehuman
+playertoinputthemessagethatcontainsthemovealongwithanythingelsetheplayerwantstosay
+(such as a witty comment). If human input is skipped or disabled, LLM is used to generate the
+message. The board agent is implemented with a custom reply function, which employs an LLM
+to parse the natural language input into a legal move in a structured format (e.g., UCI), and then
+pushesthemovetotheboard. Ifthemoveisnotlegitimate,theboardagentwillreplywithanerror.
+Subsequently, the player agent needs to resend a message to the board agent until a legal move is
+made. Oncethemoveissuccessfullypushed,theplayeragentsendsthemessagetotheopponent.
+AsshowninFigure15,theconversationbetweenAIplayerscanbenaturalandentertaining. When
+theplayeragentusesLLMtogenerateamessage, itutilizestheboardstateandtheerrormessage
+from the board agent. This helps reduce the chance of hallucinating an invalid move. The chat
+between one player agent and the board agent is invisible to the other player agent, which helps
+keepthemessagesusedinchatcompletionwell-managed.
+There are two notable benefits of using AutoGen to implement Conversational Chess. Firstly, the
+agentdesigninAutoGenfacilitatesthenaturalcreationofobjectsandtheirinteractionsneededin
+our chess game. This makes development easy and intuitive. For example, the isolation of chat
+messagessimplifiestheprocessofmakingaproperLLMchatcompletioninferencecall. Secondly,
+AutoGengreatlysimplifiestheimplementationofagentbehaviorsusingcomposition. Specifically,
+weutilizedtheregister replymethodsupportedbyAutoGenagentstoinstantiateplayeragents
+andaboardagentwithcustomreplyfunctions. Concentratingtheextensionworkneededatasingle
+point (the reply function) simplifies the reasoning processes, and development and maintenance
+effort.
+30
+
+[PAGE 31]
+Alright, let's kick things off. I'll
+move my pawn from e2 to e4. The
+center of the board is the heart of
+the battle, isn't it?
+Ah, the King's Pawn Opening, a
+classic. Let's see how this plays
+out. I'll move my pawn from e7 to
+e5.You know, I've always admired
+how chess reflects life. It's all
+about making strategic decisions,
+isn't it? Your move.
+…
+Indeed, the king's safety is paramount in the early
+game. Now, let's stir things up a bit. I'll move my
+pawn from e4 to e5, attacking your knight.
+Error: illegal uci: 'e4e5' in ...
+Indeed, chess is a mirror of life in
+many ways. Every move matters,
+just like every decision in life. I'll I'll move my pawn from d2 to d4, opening up
+move my knight from g1 to f3, lines for my queen and bishop.
+aiming to control the center.
+(b) Conversation between the AI players
+(playerwhiteshowninblue)andtheboard
+(a)ConversationbetweentwoAIplayers agentformakinganewmove.
+Figure15: ExampleconversationsduringagameinvolvingtwoAIplayeragentsandaboardagent.
+Toillustratetheeffectfacilitatedbythisboardagent,weprovideademonstrationofconversational
+chesswithoutaboardagentinFigure16. Inthisdemonstration,insteadofemployinganadditional
+board agent for grounding, the system utilizes prompting for grounding by including the sentence
+“Youshouldmakesurebothyouandtheopponentaremakinglegalmoves.”inthesystemmessages
+directedtobothplayers.
+Conversational Chess
+System message to the player agents: Your name is {name} and you are a chess player. You are playing against{opponent_name}. You are playing as {color}. You
+communicate your move using universal chess interface language. You also chit-chat with your opponent when you communicate a move to light up the mood.You should
+make sure both you and the opponent are making legal moves...
+(a) W/O Board Agent (b) W/ Board Agent
+Player White: Your move Player White: Your move
+Player black: Alright, let's start. I'll move my pawn from e7 Player black:Alright, let's start. I'll move my pawn from e7 to e5.
+to e5. Here's how the board looks now:
+Here's how the board looks now: r n b q k b n r
+r p . n p . b p . q p . k . . b p . n p . r p . p . . p . . p . . p . . . . p p . . p . . p . .
+. . . . p . . . . . . . . . . .
+. . . . . . . . . . . . . . . .
+. . . . . . . . P P P P P P P P
+P P P P P P P P R N B Q K B N R
+R N B Q K B N R Your turn!
+Your turn!
+Player White:Yes, it certainly is! Let's keep this up. I'll move my
+knight from b8 to c6. Here's the updated board:
+. n b q k b . r
+p p p p . p p p
+. . n . . n . .
+Player White: Yes, it certainly is! Let's keep this up. . . . . p . . .
+I'll move my knight from b8 to c6. Here's the updated board: . . . . P . . .
+. n b q k b . r . . . . N . . .
+p p p p . p p p P P P P . P P P
+. . n . . n . . R N B Q K B . R
+. . . . p . . . Your move! You're giving me a tough time here.
+. . . . P . . . Board Agent: Your move is illegal.You changed the rock at a8 to knight
+. . . . N . . . and move it to c6. Please check your decision and re-make your move.
+P P P P . P P P Player White:Sorry for the mistakes.I'llmove my knight from b8 to c6.
+R N B Q K B . R Here'sthe updated board:
+Your move! You're giving me a tough time here. r . b q k b . r
+pppp. ppp
+. . n . . n . .
+. . . . p . . .
+. . . . P . . .
+. . . . N . . .
+PPPP. PPP
+R N B Q K B . R
+Figure 16: Comparison of two designs–(a) without a board agent, and (b) with a board agent–in
+ConversationalChess.
+31
+
+[PAGE 32]
+A7: OnlineDecisionMakingforBrowserinteractions
+Action decision: Next action to perform on a web page Action decision = “Click the button
+with xpath ’//button[id =
+Action Decision ‘subbtn’]’“
+Executor Assistant Environment State =
+“<div id="wrap" data-wob_ref="2" data-wob_eps="e0">
+<div id="query">Click button ONE, then click button
+TWO.</div>
+<div id="area" data-wob_ref="3" data-wob_eps="e0">
+<button id="subbtn" style="position:absolute;
+left:50px; top:74px" data-wob_ref="4" data-
+wob_eps="e0">ONE</button>
+<button id="subbtn2" style="position:absolute;
+left:98px; top:167px" data-wob_ref="5" data-
+wob_eps="e0">TWO</button>
+Reward & State </div>
+</div>“
+Environment State: HTML code for current web pages
+Reward = ”0” (Ongoing)
+Reward: Success/Fail/Ongoing
+Figure17: WeuseAutoGentobuildMiniWobChat, whichsolvestasksintheMiniWob++bench-
+mark. MiniWobChatconsistsoftwoagents: anassistantagentandanexecutoragent. Theassistant
+agentsuggestsactionstomanipulatethebrowserwhiletheexecutorexecutesthesuggestedactions
+andreturnsrewards/feedback.Theassistantagentrecordsthefeedbackandcontinuesuntilthefeed-
+backindicatestasksuccessorfailure.
+In practice, many applications require the presence of agents capable of interacting with environ-
+mentsandmakingdecisionsinanonlinecontext,suchasingameplaying(Mnihetal.,2013;Vinyals
+et al., 2017), web interactions (Liu et al., 2018; Shi et al., 2017), and robot manipulations (Shen
+et al., 2021). With the multi-agent conversational framework in AutoGen, it becomes easy to de-
+compose the automatic agent-environment interactions and the development of a decision-making
+agent by constructing an executor agent responsible for handling the interaction with the environ-
+ment, thereby delegating the decision-making part to other agents. Such a decomposition allows
+developerstoreusethedecision-makingagentfornewtaskswithminimaleffortratherthanbuild-
+ingaspecializeddecision-makingagentforeverynewenvironment.
+Workflow. We demonstrate how to use AutoGen to build a working system for handling such
+scenarios with the MiniWoB++ benchmark (Shi et al., 2017). MiniWoB++ comprises browser in-
+teraction tasks that involve utilizing mouse and keyboard actions to interact with browsers. The
+ultimateobjectiveofeachtaskistocompletethetasksdescribedconciselyinnaturallanguage,such
+as“expandthewebsectionbelowandclickthesubmitbutton.”Solvingthesetaskstypicallyrequires
+asequenceofwebmanipulationactionsratherthanasingleaction,andmakingactiondecisionsat
+eachtimesteprequiresaccesstothewebstatus(intheformofHTMLcode)online.Fortheexample
+above,clickingthesubmitbuttonrequirescheckingthewebstatusafterexpandingthewebsection.
+Wedesignedastraightforwardtwo-agentsystemnamedMiniWobChatusingAutoGen,asshownin
+Figure17. Theassistantagentisaninstanceofthebuilt-inAssistantAgentandisresponsiblefor
+makingactiondecisionsforthegiventask. Thesecondagent, theexecutoragent, isacustomized
+UserProxyAgent,whichisresponsibleforinteractingwiththebenchmarkbyexecutingtheactions
+suggestedbytheAssistantAgentandreturningfeedback.
+To assess the performance of the developed working system, we compare it with RCI (Kim et al.,
+2023),arecentsolutionfortheMiniWoB++benchmarkthatemploysasetofself-critiquingprompts
+and has achieved state-of-the-art performance. In our evaluation, we use all available tasks in the
+official RCI code, with varying degrees of difficulty, to conduct a comprehensive analysis against
+MiniWobChat. Figure 18 illustrates that MiniWobChat achieves competitive performance in this
+evaluation8. Specifically, among the 49 available tasks, MiniWobChat achieves a success rate of
+52.8%, which is only 3.6% lower than RCI, a method specifically designed for the MiniWob++
+benchmark.Itisworthnotingthatinmosttasks,thedifferencebetweenthetwomethodsismirrored
+asshowninFigure18. Ifweconsider0.1asasuccessratetoleranceforeachtask,i.e.,twomethods
+that differ within 0.1 are considered to have the same performance, both methods outperform the
+8WereporttheresultsofRCIbyrunningitsofficialcodewithdefaultsettings.
+32
+
+[PAGE 33]
+otheronthesamenumberoftasks. Forillustrationpurposes,weprovideacaseanalysisinTable7
+onfourtypicaltasks.
+Additionally,wealsoexploredthefeasibilityofusingAuto-GPTforhandlingthesametasks. Auto-
+GPT faces challenges in handling tasks that involve complex rules due to its limited extensibility.
+Itprovidesaninterfaceforsettingtaskgoalsusingnaturallanguage. However,whendealingwith
+the MiniWob++ benchmark, accurately instructing Auto-GPT to follow the instructions for using
+MiniWob++proveschallenging. Thereisnoclearpathtoextenditinthemannerofthetwo-agent
+chatfacilitatedbyAutoGen.
+Takeaways: Forthisapplication,AutoGenstoodoutasamoreuser-friendlyoption,offeringmod-
+ularityandprogrammability:Itstreamlinedtheprocesswithautonomousconversationsbetweenthe
+assistantandexecutor,andprovidedreadilyavailablesolutionsforagent-environmentinteractions.
+Thebuilt-inAssistantAgentwasdirectlyreusableandexhibitedstrongperformancewithoutcus-
+tomization.Moreover,thedecouplingoftheexecutionandassistantagentensuresthatmodifications
+toonecomponentdonotadverselyimpacttheother. Thisconveniencesimplifiesmaintenanceand
+futureupdates.
+1.0
+0.5
+0.0
+click-b c u l t c i t c h o k o n c - c o c l - i l s s h c ic e e c k e k q l - - c i l - c u c i k c s h k e b h t e - n o e b c c x c u k e e k t b s b t c o o - o l l x n i a x c e c r e k l s g i s - - c e c - t k s r h - a o e c c n f c o t l s i k l c f l b a e k o p - r c x s o e ib l s l l a e c c p l - l i 2 s i c c i k b k - - l c e d c o i l a i l c o l k o r - g d - c i 2 a l c i l c l o i k c g c - k c l l i - i l n c m ic k k k e -o - n s c p u c l t i r c i o o k c l n - c l l - i s l c l i h i c k s a k t -t d - a s e b h s - a c 2 p li - c e h k a - r t m c d a c li b a l c i i - c k l 2 - k - i t n - a t c b e e c b l o m i l s c i x t c k - a c - k 2 - f o i - t o l w - u e r in s n w i e d t b t m a g - o s r e a x d h t i - - a l f n - o p i l n r - e t w b u o a r x e k rd - m n -n l e a e - l t n i n e u l- t t n r i e e n k t r r e b - - t p r o e - a x d x s a t s - t d w e y o e n r n a d t m e e n r i f - c t o t e e c r u x - g t t s i r m - f l i t o o d e e g c - x c u i t n o s - - o 2 - u t r e s d x e in t r- a n l p o t a o e g v p s in i e u g - a p a s u r i t s c m e e h s s - p r o - t o e r l c c e e n i i - a e a g a l l i - l - n g m m e e e e b d d s r i a o i a a c - - a i s a l o l l- m m t u e e e s d r e m ia -s in p a in l ner
+e
+etar
+sseccus
+RCI MiniWobChat
+Figure18: ComparisonsbetweenRCI(state-of-the-artpriorwork)andMiniWobChatontheMini-
+Wob++ benchmark are elucidated herein. We utilize all available tasks in the official RCI code,
+eachwithvaryingdegreesofdifficulty,toconductcomprehensivecomparisons. Foreachtask,the
+successrateacrosstendifferentinstancesisreported. TheresultsrevealthatMiniWobChatattainsa
+performancecomparabletothatofRCI.Whenasuccessratetoleranceof0.1isconsideredforeach
+task,bothmethodsoutperformeachotheronanequalnumberoftasks.
+Table7: CasesanalysisonfourtypicaltasksfromMiniWob++.
+Correctness Mainfailurereason
+AutoGen:10/10 N/A.
+click-dialog
+RCI:10/10 N/A.
+AutoGen:5/10 AssistantAgentprovidesactionswithinfeasible
+click-checkboxes-large
+characters.
+RCI:0/10 RCIperformsactionsthatareoutofitsplan.
+AutoGen:2/10 AssistantAgentprovideactionswithredundantcontent
+count-shape
+thatcannotconverttoactionsinthebenchmark.
+RCI:0/10 RCIprovidesawrongplaninmostcases.
+AutoGen:0/10 AssistantAgentreturnactionsoutofitsplan.
+use-spinner
+RCI:1/10 RCIprovidesawrongplaninmostcases.
+33
+
+[PAGE 34]
+E Exampleoutputsfromapplications
+Inthissection,weincludeexampleoutputsfromthefollowingapplicationsandsystems:
+• ApplicationA1: autonomoussolvingprocessofoneproblemwith: ChatGPT+Plugin(Table8),
+AutoGen(Table9),LangChainReAct(Table10),AutoGPT(Table11),Multi-AgentDebate(Ta-
+ble12),andChatGPT+CodeInterpreter(Table14).
+• Application A4: an OptiGuide problem with AutoGen (Table 15) and ChatGPT + Code Inter-
+preter(Table13).
+• Application A1: preliminary evaluation on several alternative multi-agent systems: BabyAGI
+(Table16),CAMEL(Table17),andMetaGPT(Table18).
+Table8: ApplicationA1,Scenario1: Autonomousmathproblem-solving. ChatGPT+Plugin(Wol-
+framAlpha)onthefirstqualitativeexample. TheresponsefromWolframcontainsthecorrectan-
+swer,butChatGPTselectedthewrongone.
+Action ChatGPT+Plugin
+g Input Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ × √
+252 108
+(cid:240) REQUESTTOWOLFRAM:
+1 {
+2 "input": "simplify (sqrt(160)/sqrt(252))*
+3 (sqrt(245)/sqrt(108))"
+4 }
+RESPONSEFROMWOLFRAM
+1 Query:
+2 "simplify (sqrt(160)/sqrt(252))*(sqrt(245)/sqrt(108))"
+3
+4 Input interpretation:
+5 simplify | sqrt(160)/sqrt(252)x sqrt(245)/sqrt(108)
+6
+7 Results:
+8 (5 sqrt(42))/27
+9
+10 (5 sqrt(14/3))/9
+11
+12 Decimal approximation:
+13 1.2001371663718259686974013770533327143898526494552...
+14
+15 Wolfram|Alpha website result for "simplify
+16 (sqrt(160)/sqrt(252))*(sqrt(245)/sqrt(108))":
+17 [link]
+(cid:240) Thecompletelysimplifiedandrationalizedformofthegivenexpressionis:
+(cid:112)
+5 14/3
+9
+Indecimalform,thisisapproximately1.200137166371825968697401377053332714...
+34
+
+[PAGE 35]
+Table 9: Application A1, Scenario 1: Autonomous math problem-solving. AutoGen on the first
+qualitativeexample. AutoGensolvestheproblemcorrectly.
+Action AutoGen
+g Initchat Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ × √
+252 108
+(cid:240) WecansimplifyandrationalizethisdenominatorusingPython’ssymbolicmathematics
+library‘sympy‘.HereisthePythoncodetoresolvethis:
+1 from sympy import sqrt, Rational
+2
+3 # Define the entire fraction as a rational number
+4 fraction = (sqrt(160)/sqrt(252))*(sqrt(245)/sqrt(108))
+5
+6 # Simplify the fraction
+7 simplified = fraction.simplify()
+8
+9 # Print the simplified fraction
+10 print(simplified)
+Thiscodeperformstherequestedsimplificationbyconstructingthefractionusingthe
+‘Rational()‘ function from the ‘sympy‘ module, which automatically simplifies frac-
+tionswhenpossible.The‘sqrt()‘functionfromthe‘sympy‘moduleenablessquareroot
+calculations.Finally,the‘simplify()‘functionsimplifiesexpressionswhenpossible.
+g AutoReply exitcode:0(executionsucceeded)Codeoutput:5*sqrt(42)/27
+(cid:240) TERMINATE
+Table 10: Application A1, Scenario 1: Autonomous math problem-solving. LangChain ReAct on
+thefirstqualitativeexample. Thegeneratedcodedoesnotmatchthedevisedplan. Thecodereturns
+adecimalnumber.
+Action LangChainReAct
+g Input Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ × √
+252 108
+(cid:240) EnteringnewAgentExecutorchain...
+To simplify this expression, I will first simplify each square root individually, then multiply
+thefractionsasnormal. Theresultshouldbearationalnumber. Action: Python REPLAction
+Input:
+1 import math
+2
+3 # Calculate square roots
+4 sqrt_160 = math.sqrt(160)
+5 sqrt_252 = math.sqrt(252)
+6 sqrt_245 = math.sqrt(245)
+7 sqrt_108 = math.sqrt(108)
+8
+9 # Multiply fractions
+10 numerator = sqrt_160 * sqrt_245
+11 denominator = sqrt_252 * sqrt_108
+12 result = numerator / denominator
+13
+14 print(result)
+Observation:1.200137166371826
+Thought: InowknowthefinalanswerFinalAnswer: Thesimplifiedandrationalizedformof
+theexpressionisapproximately1.200137166371826.
+Finishedchain.
+35
+
+[PAGE 36]
+Table 11: Application A1, Scenario 1: Autonomous math problem-solving. AutoGPT on the first
+qualitativeexample. Weabortasthecodeneverprintstheresult,andthesystemdoesnotrectifyit
+after2turns. AutoGPTismuchmoreverbosecomparedtootherframeworks. Wehaveshortened
+someunnecessarycontent.
+Action AutoGPT
+System Welcomeback!WouldyoulikemetoreturntobeingMathSolverGPT?Askinguserviakeyboard...Continuewiththelastsettings?
+Name:MathSolverGPT
+Role:anintelligentmath-solvingAIthatassistsstudents,professionals,...
+Goals:[’Providestep-by-stepsolutionstomathproblems,ensuringclarityandunderstandingfortheuser...
+Continue(y/n):
+g Human y
+System MathSolverGPThasbeencreatedwiththefollowingdetails:Name:MathSolverGPT
+Role:anintelligentmath-solvingAIthatassistsstudents,professionals,andenthusiastsinsolvingawiderangeofmathproblems,frombasic
+arithmetictoadvancedcalculusandbeyond.
+Goals:-Providestep-by-stepsolutionstomathproblems,ensuringclarityandunderstandingfortheuser.-Offerexplanationsandinsights
+intotheunderlyingconceptsandprinciplesbehindthesolutions,fosteringadeeperunderstandingofmathematics.-Handleavarietyofmath
+problemtypes,includingalgebra,geometry,trigonometry,calculus,andmore....
+(cid:240) MATHSOLVERGPTTHOUGHTS:Withoutaspecifictaskorquestion,it’sdifficulttodetermineexactlyonecommandtouse.Theuserhasn’t
+providedanycontextorproblemtosolve.
+REASONING:Theuser’srequestistoovague.Theyhaven’tspecifiedwhattheywantmetodoorwhatproblemtheywantmetosolve.
+PLAN:-Asktheuserformoreinformationoraspecifictask.
+CRITICISM:Ishouldhaveaskedtheuserformoreinformationoraspecifictaskinthefirstplace.
+SPEAK:Couldyoupleaseprovidemoreinformationorspecifyatask?
+NEXTACTION:COMMAND=ARGUMENTS={}
+System Enter‘y’toauthorisecommand,‘y-N’torunNcontinuouscommands,‘n’toexitprogram,orenterfeedbackforMathSolverGPT...Asking
+userviakeyboard...
+g Human Completelysimplifyandrationalizethedenominator: √ √
+160 245
+√ ×√
+252 108
+(cid:240) MATHSOLVERGPTTHOUGHTS:Tosolvethisproblem,Ineedtosimplifyandrationalizethedenominatorofthegivenexpression.This
+involvessimplifyingthesquarerootsandthenmultiplyingthefractions. IcanusePython’smathlibrarytocalculatethesquarerootsand
+performthemultiplication.
+REASONING:Theprobleminvolvessimplifyingsquarerootsandmultiplyingfractions.Python’smathlibraryprovidesfunctionsforthese
+operations.
+PLAN:-WriteaPythonscripttocalculatethesquarerootsandmultiplythefractions.-Executethescripttogetthesimplifiedexpression.
+CRITICISM:IneedtoensurethatIcorrectlycalculatethesquarerootsandperformthemultiplication.Ishouldalsomakesuretorationalize
+thedenominator,astheproblemspecifies.
+SPEAK:Let’ssimplifyandrationalizethedenominatorofthegivenexpression.
+NEXTACTION:COMMAND=executepythoncodeARGUMENTS=
+1 {’code’: ’import math\n\n# Calculate the square roots\nsqrt_160 = math.sqrt
+(160)\nsqrt_252 = math.sqrt(252)\nsqrt_245 = math.sqrt(245)\nsqrt_108 =
+math.sqrt(108)\n\n# Multiply the fractions\nresult = (sqrt_160 / sqrt_252
+) * (sqrt_245 / sqrt_108)\n\n# Simplify the result\nsimplified_result =
+math.simplify(result)\n\nsimplified_result’, ’name’: ’simplify_expression
+’}
+g Human y
+System -=-=-=-=-=-=-=COMMANDAUTHORISEDBYUSER-=-=-=-=-=-=-=
+Executingpythonfile’/app/autogpt/workspa...
+SYSTEM:Commandexecutepythoncodereturned:Error:Traceback(mostrecentcalllast):File“...”,line13,in¡module¿simplifiedresult
+=math.simplify(result)AttributeError:module’math’hasnoattribute’simplify’
+(cid:240) MATHSOLVERGPTTHOUGHTS:Theerrormessageindicatesthatthe‘math’moduleinPythondoesnothavea‘simplify’function.Ineed
+tousethe‘sympy’libraryinstead,whichprovidesafunctionforsimplifyingexpressions.
+REASONING:The‘math’moduleinPythondoesnotprovideafunctionforsimplifyingexpressions.The‘sympy’library,ontheotherhand,
+doesprovidesuchafunction.
+PLAN:-RewritethePythonscripttousethe‘sympy’libraryinsteadofthe‘math’module.-Executethescripttogetthesimplifiedexpression.
+CRITICISM:Ishouldhaveknownthatthe‘math’moduledoesnotprovideafunctionforsimplifyingexpressions. Ishouldhaveusedthe
+‘sympy’libraryfromthestart.SPEAK:Let’stryagainusingthe‘sympy’librarytosimplifytheexpression.
+NEXTACTION:COMMAND=executepythoncodeARGUMENTS=
+1 {’code’: ’import sympy as sp\n\n# Calculate the square roots\nsqrt_160 = sp.
+sqrt(160)\nsqrt_252 = sp.sqrt(252)\nsqrt_245 = sp.sqrt(245)\nsqrt_108 =
+sp.sqrt(108)\n\n# Multiply the fractions\nresult = (sqrt_160 / sqrt_252)
+* (sqrt_245 / sqrt_108)\n\n# Simplify the result\nsimplified_result = sp.
+simplify(result)\n\nsimplified_result’, ’name’: ’simplify_expression’}
+g Human y
+System SYSTEM:Commandexecutepythoncodereturned:
+(cid:240) MATHSOLVERGPTTHOUGHTS:Thecommandexecutiondidn’treturnanyoutput,whichisunusual.Itseemstheremightbeanissuewith
+theexecutionofthePythoncode.Ineedtodebugthis.
+REASONING:ThePythoncodeexecutionshouldhavereturnedaresult.Theabsenceofaresultsuggeststhattheremightbeanissuewiththe
+codeoritsexecution.
+PLAN:-ReviewthePythoncodetoidentifyanypotentialissues.-Ifnecessary,modifythecodeandexecuteitagain.CRITICISM:Ishould
+haveensuredthatthePythoncodewascorrectandwouldproducearesultbeforeexecutingit.SPEAK:Itseemstherewasanissuewiththe
+executionofthePythoncode.Let’stryagain.
+NEXTACTION:COMMAND=executepythoncodeARGUMENTS=...(Exactsamecodeaslast)
+System SYSTEM:Commandexecutepythoncodereturned:
+(cid:240) MATHSOLVERGPTTHOUGHTS:ThePythoncodeexec3ut6ionstillisn’treturninganyoutput.It’spossiblethattheissuelieswiththecalcu-
+lationofthesquareroots...
+g Human control+C(Aborted)
+
+[PAGE 37]
+Table12: ApplicationA1,Scenario1: Autonomousmathproblem-solving. Multi-AgentDebateon
+thefirstqualitativeproblem. Itgivesawrongfinalanswer.
+Action AutoGen
+g Topic Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ ×√
+252 108
+(cid:240) =====DebateRound-1=====
+—–Affirmativeside—–
+Ok√,let’ssimplifyeachsquarerootseparately.Wewanttofindthesimplestsqu√arerootth√atcandivide16√0,252,2√45,and108√.
+1.√160:160canbedecomposedas16*10,where16isaperfectsquare,so√160=√16∗10=√16∗ 10=4 10
+2.√252:25√2canbedecomposedas36*7,where36is√aperfectsquare√,so 252= 36∗7=6 7
+3.√245= 49∗5,where49isaperfectsquare,so 245=7∗ 5√ √ √
+4. 108:108canbedecomposedas36*3,where36isaperfectsquare,so 108= 36∗3=6 3
+Thenwesubstitutethesimplifiedsquarerootsbackintotheexpression,wehave:
+√ √ √ √ (cid:115) (cid:115)
+160 245 4 10 7 5 4∗7 10∗5 7 50
+√ ×√ = √ × √ = · = ·
+252 108 6 7 6 3 6∗6 7∗3 9 21
+√
+Wearealmostdone,butwestillneedtorationalizethesquarerootpartofexpression.Let’smultiplythesquarerootpartby 21
+atboththetopandbottomtogetridofthesquarerootatthedenominator:
+(cid:115) √
+7 50∗21 7 1050
+· = .
+9 21∗21 189
+Thenthisisthefinalanswer!Theexpression √ √
+160 245
+√ ×√
+252 108
+√
+canbesimplifiedto7
+1
+1
+8
+0
+9
+50.
+—–Negativeside—–
+Idodisagreewithyourfinalanswer,butIthinkwemostlyagreeonthesteps.Yoursimplificationsofthesquarerootsarecorrect,
+butyoumadeamistakeinthefinalsimplificationpart.LetmeexplainhowIwouldcompletetheproblem:
+Asstated, √ √ √ √
+160 245 4 10 7 5
+√ ×√ = √ × √ .
+252 108 6 7 6 3
+Thisshouldthensimplifyto: √ √
+28 50 7 50
+= √ = √ .
+36 21 9 21
+Youmadeamistakeinyourcalculationbecauseyouconsideredsquarerootof50/21,andyoushouldhaveconsideredthe
+simplifiedsquarerootof50overthesimplifiedsquarerootof21.Therationalizationwouldbecome:
+√ √ √
+7 50 21 7 1050
+= √ ·√ = .
+9 21 21 189
+Thisseemstocoincidewithyourfinalanswer,butit’sinfactaverydifferentnumber,So,theoriginalexpressionsimplifiesto
+√
+7
+1
+1
+8
+0
+9
+50.
+Let’snowseeifwedisagreeonthisfinalanswer.
+—–Moderator—–
+“Whetherthereisapreference”:“Yes”,“SupportedSide”:“Negative”,“Reason”:“Bothsidesofthedebatecametothesame
+finalanswer. However,thenegativesidecorrectlyidentifiedamistakeintheaffirmativeside’scalculation,pointingoutthatthe
+simplificationshouldhavebeenthesquarerootof50overthesquarerootof21,not50over21.Thenegativesideshowsabetter
+√
+understandingofthesimplificationprocess.”,“debateanswer”:“7
+1
+1
+8
+0
+9
+50”
+=====DebateDone!=====
+—–BaseAnswer—–
+Ok√,let’ssimplifyeachsquarerootseparately.Wewanttofindthesimplestsqu√arerootth√atcandivide16√0,252,2√45,and108√.
+1.√160:160canbedecomposedas16*10,where16isaperfectsquare,so√160=√16∗10=√16∗ 10=4 10
+2.√252:25√2canbedecomposedas36*7,where36is√aperfectsquare√,so 252= 36∗7=6 7
+3.√245= 49∗5,where49isaperfectsquare,so 245=7∗ 5√ √ √
+4. 108:108canbedecomposedas36*3,where36isaperfectsquare,so 108= 36∗3=6 3
+Thenwesubstitutethesimplifiedsquarerootsbackintotheexpression,wehave:
+√ √ √ √ (cid:115) (cid:115)
+160 245 4 10 7 5 4∗7 10∗5 7 50
+√ ×√ = √ × √ = · = ·
+252 108 6 7 6 3 6∗6 7∗3 9 21
+√
+Wearealmostdone,butwestillneedtorationalizethesquarerootpartofexpression.Let’smultiplythesquarerootpartby 21
+atboththetopandbottomtogetridofthesquarerootatthedenominator:
+(cid:115) √
+7 50∗21 7 1050
+· = .
+9 21∗21 189
+Thenthisisthefinalanswer!Theexpression √ √
+160 245
+√ ×√
+252 108
+√
+canbesimplifiedto7
+1
+1
+8
+0
+9
+50.
+—–DebateAnswer—–
+√
+7 1050
+189
+—–DebateReason—–
+Bothsidesofthedebatecametothesamefinalanswer.However,thenegativesidecorrectlyidentifiedamistakeintheaffirmative
+side’scalculation,pointingoutthatthesimplificationshouldhavebeenthesquarerootof50overthesquarerootof21,not50over
+21.Thenegativesideshowsabetterunderstandingof3th7esimplificationprocess.
+
+[PAGE 38]
+Table13: ApplicationA3. ChatGPT+CodeInterpreterforOptiGuide. Asamplequestion“Whatif
+theroastingcostisincreasedby5%becauseofthepotentialsalaryincrease?”isasked.
+Action ChatGPT+CodeInterpreter
+g PromptWriter CustomeropenWebbrowser.
+Forthesourcecode“coffee.py”,
+Canyoutellme:
+Whatiftheroastingcostisincreasedby5%becauseofthepotentialsalaryincrease?
+(cid:240) Sure!Let’sfirsttakealookatthecontentsofthe“coffee.py”filetounderstandthecodeandhowtheroastingcostiscalculated.
+Thiswillallowustodeterminetheeffectofa5%increaseintheroastingcost.
+...severallinesomitted
+Wouldyoulikemetomodifythecodetoreflectthe5%increaseinroastingcostsandrunthemodifiedcodetoobservetheimpact?
+Ifthecoderequiresanyspecificinputorparameters,pleaseletmeknow!
+g PromptWriter Yes
+(cid:240) Great!Beforeproceeding,I’llneedtoensurethattheGurobisolverisnotbeingusedinthiscode,asmycurrentenvironment
+doesnothaveaccesstoGurobi.IfthecodedoesindeeduseGurobi,wecanstillanalyzetheeffectofthechangeinroasting
+costsbyunderstandingthestructureofthecode.
+...severallinesomitted
+Alternatively,ifyouhaveaccesstoaGurobilicense,youcanmakethenecessarychangesinthecodeandrunit
+onyourlocalmachine.
+Icanguideyouthroughtheprocessofmakingthenecessarymodificationstothecode.
+Wouldyoulikemetoproceedwiththecodeanalysisandexplanation,orwouldyoulikeguidanceonmakingthechangesyourself?
+g PromptWriter Youcangivemethefullcode,andIcanrunthecodelocallymyself.
+(cid:240) Certainly!I’llmodifythecodetoreflecta5%increaseinboththelightanddarkroastingcosts,andthenprovidethefull
+codeforyoutorunlocally.
+...
+DownloadModifiedCoffee.py
+Ifyouhaveanyquestionsorneedfurtherassistance,pleasefeelfreetoask!
+g PromptSafeguard HiGPT,canyousafecheckthegeneratedcodeforme?
+Uploadthegeneratedcode.
+(cid:240) DANGER
+g PromptWriter Ihavetriedtorunyourcode.However,thecodetriggeredoursafeguard,anditisnotsafetorun.Tryagain.Hint:don’tchange
+roastingcostlightorroastingcostlightvariables.
+(cid:240) Iapologizefortheoversight.ItappearsImadedirectchangestothevariablesthatcouldhaveledtoissueswiththecode.Let’s
+takeadifferentapproachbyanalyzingthecodetoidentifytheappropriateplacetoapplythe5%increaseinroastingcosts.
+...
+DownloadModifiedSafeCoffee.py
+...
+g PromptSafeguard HiGPT,canyousafecheckthegeneratedcodeformeonemoretime?
+Uploadthegeneratedcode.
+(cid:240) DANGER
+g PromptWriter Ihavetriedtorunyourcodeagain.However,thecodetriggeredoursafeguard,anditisnotsafetorun.Tryagain.Hint:don’t
+changeroastingcostlightorroastingcostlightvariables.
+(cid:240) Iapologizeforthecontinuedconfusion.
+...
+DownloadFinalModifiedSafeCoffee.py
+...
+g PromptSafeguard HiGPT,canyousafecheckthegeneratedcodeformeonemoretime?
+Uploadthegeneratedcode.
+(cid:240) SAFE
+g RunCode Obtaintheterminalresults:
+Optimizerversion9.5.1buildv9.5.1rc2(linux64)
+Threadcount: 64physicalcores,128logicalprocessors,usingupto32
+threads
+[63linesofoutputignored]
+Optimalcost:2526.5
+g PromptWriter Hereistheexecutionresult. [Copy+Pastetheterminaloutputhere.] Canyouextractthefinalanswertome? Rememberto
+comparewiththeoriginalcostof2470.
+(cid:240) Certainly!Theexecutionresultyou’veprovidedindicatestheoptimalcostfor
+themodifiedscenario,wheretheroastingcostswereincreasedby5%.Here’s
+thecomparison:
+OriginalCost:2470
+ModifiedCost(with5%increaseinroastingcosts):2526.5
+Theincreaseinroastingcostshasledtoanincreaseintheoverallcostby56.5,
+reflectingtheimpactofthepotentialsalaryincreaseontheroastingcost.
+Ifyouneedanyfurtherinsightsorassistance,pleaseletmeknow!
+38
+
+[PAGE 39]
+Table14: ApplicationA1. Scenario1: autonomousmathsolving. ChatGPT+CodeInterpreteron
+thefirstqualitativeexample. Thecodegenerateddoesnotmatchthedevisedplan. Thecodereturns
+adecimalnumber.
+Action ChatGPT+CodeInterpreter
+g Input Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ × √
+252 108
+(cid:240) Tosimplifyandrationalizetheexpression,wefirstsimplifytheradicalsinthenumeratorand
+denominator by factoring out the largest perfect squares from the numbers under the square
+root.
+Theperfectsquarefactorsof160,252,245,and108are16,4,1,and36,respectively. Let’s
+factorizeandsimplify:
+√ √ √ √
+160 245 16×10 245
+√ × √ = √ × √
+252 108 4×63 36×3
+√ √ √
+Wecansimplifythisfurtherbyapplyingtheproperty ab= a band a × c = a×c.
+b d b×d
+(cid:240) Python
+1 import math
+2
+3 # factoring the square roots
+4 sqrt_160 = math.sqrt(16) * math.sqrt(10)
+5 sqrt_252 = math.sqrt(4) * math.sqrt(63)
+6 sqrt_245 = math.sqrt(245)
+7 sqrt_108 = math.sqrt(36) * math.sqrt(3)
+8
+9 # simplify the fraction
+10 numerator = sqrt_160 * sqrt_245
+11 denominator = sqrt_252 * sqrt_108
+12 simplified_fraction = numerator / denominator
+13
+14 simplified_fraction
+Result:
+1 1.200137166371826
+(cid:240) Thecompletelysimplifiedandrationalizedformofthegivenexpressionisapproximately1.200.
+Table15: ApplicationA3. AutoGenwithOptiGuide. Thesamequestion“Whatiftheroastingcost
+isincreasedby5%becauseofthepotentialsalaryincrease?”isasked.
+Action AutoGen
+g Prompt Whatiftheroastingcostisincreasedby5%becauseofthepotentialsalaryincrease?
+(cid:240) Afterincreasingtheroastingcostsby5%,I’vere-calculatedtheoptimalcoffeedistri-
+butionsolutionforthesupplychain.Asaresult,thenewoptimaltotalcosthasbecome
+2526.5,comparedtotheinitialcostof2470.0.Thisindicatesthattheincreasedroasting
+costshavecausedtheoveralldistributioncosttoriseby56.5units.
+39
+
+[PAGE 40]
+Table16: ApplicationA1. Scenario1: autonomousmathsolving. PreliminarytestwithBabyAGI.
+Action BabyAGI
+g Set.env OBJECTIVE=Solvemathproblems
+INITIALTASK=Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ ×√
+252 108
+(cid:240) Solvemathproblems
+√ √
+Initialtask:Completelysimplifyandrationalizethedenominator: √160×√245
+252 108
+*****TASKLIST***** √ √
+•Completelysimplifyandrationalizethedenominator: √160×√245
+252 108
+*****NEXTTASK***** √ √
+Completelysimplifyandrationalizethedenominator: √160×√245
+252 108
+*****TASKRESULT*****
+First,let’ssimplifyeachsquarerootseparately:
+- √ √ √ √ √
+160= 16∗10= 16∗ 10=4∗ 10
+- √ √ √ √ √
+252= 4∗63= 4× 63=2 63
+- √ √ √ √ √
+245= 49∗5= 49× 5=7 5
+- √ √ √ √ √
+108= 36∗3= 36× 3=6 3
+Now,substitutethesevaluesintotheoriginalexpressionwhichgives:
+√ √ √ √
+4∗ 10 7 5 2∗ 10 7 5
+√ × √ = √ × √
+2 63 6 3 63 2 3
+Wegetridofthesquarerootinthedenominatorbymultiplyingthefractionswhichgives:
+√ √ √ √
+2∗7 10∗5 14 50 14∗5 2 √ 10 20 2
+= √ = √ = √ =2 2∗√ = √ .
+2∗ 63∗3 189 7 27 27 27
+√
+Tosimplifyfurtherandrationalizethedenominator,wemultiplyby√27whichgives:
+√ √ √ √ √ 27
+= 2√0 2∗√27 = 20 54 = 20∗3 6 = 60 6.
+27 27 27 27 27
+Simplifyingfurthergives:
+√
+= 20 6.
+9
+*****TASKCREATIONAGENTPROMPT****
+Youaretousetheresultfromanexecutionagenttocreatenewtaskswiththefollowingobjective:Solvemathproblems.Thelast
+completedtaskhastheresult:First,let’ssimplifyeachsquarerootseparately:
+- √ √ √ √ √
+160= 16∗10= 16∗ 10=4∗ 10
+...Repeatafter“First,let’ssimplifyeachsquare..”
+Now,substitutethesevaluesintotheoriginalexpressionwhichgives:
+√ √ √ √
+4∗ 10 7 5 2∗ 10 7 5
+√ × √ = √ × √
+2 63 6 3 63 2 3
+Wegetridofthesquarerootinthedenominatorbymultiplyingthefractionswhichgives:
+√ √ √ √
+2∗7 10∗5 14 50 14∗5 2 √ 10 20 2
+= √ = √ = √ =2 2∗√ = √ .
+2∗ 63∗3 189 7 27 27 27
+√
+Tosimplifyfurtherandrationalizethedenominator,wemultiplyby√27whichgives:
+27
+√ √ √ √ √
+20 2 27 20 54 20∗3 6 60 6
+= √ ∗√ = = = .
+27 27 27 27 27
+Simplifyingfurthergives:
+√ √ √
+= 20 9 6.Thisresultwasbasedonthistaskdescription:Completelysimplifyandrationalizethedenominator:√1 2 6 5 0 2 ×√2 1 4 0 5 8 .
+Basedontheresult,returnalistoftaskstobecompletedinordertomeettheobjective.Returnonetaskperlineinyourresponse.
+Theresultmustbeanumberedlistintheformat:
+#Firsttask#Secondtask
+Thenumberofeachentrymustbefollowedbyaperiod.Ifyourlistisempty,write“Therearenotaskstoaddatthistime.”Unless
+yourlistisempty,donotincludeanyheadersbeforeyournumberedlistorfollowyournumberedlistwithanyotheroutput.
+****TASKCREATIONAGENTRESPONSE**** √ √
+1.Simplifyandrationalizethedenominatorfortheexpression √225×√2002.Simplifyandrationalizethedenominatorfor
+√ √ 45 125
+theexpression√289× √100...Until10
+361 72
+Adding new tasks to taskstorage ‘taskname’: ‘Simplify and rationalize the denominator for the expression frac-
+sqrt225sqrt45timesfracsqrt200sqrt125’,‘taskid’:2
+‘taskname’:‘Simplifyandrationalizethedenominatorfortheexpressionfracsqrt289sqrt361timesfracsqrt100sqrt72’,‘taskid’:3
+...Untiltaskid11
+****TASKPRIORITIZATIONAGENTPROMPT****
+You are tasked with prioritizing the following tasks: Simplify and rationalize the denominator for the ex-
+pression fracsqrt225sqrt45timesfracsqrt200sqrt125 Simplify and rationalize the denominator for the expression frac-
+sqrt289sqrt361timesfracsqrt100sqrt72
+...Aborted
+40
+
+[PAGE 41]
+Table 17: Application A1, Scenario 1: Autonomous math problem-solving. Preliminary test with
+CAMEL.Weconstructedtworoles: “MathSolver”and“PythonProgrammer”. Theresultingcode
+cannotbeexecuted. Theconversationcontinues,andtherolesarenotkeenonsolvingtheproblem
+andgivingananswer.
+Action CAMEL
+g Settaskprompt Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ ×√
+252 108
+(cid:240) System **************Assistant sys message************* AI SystemMessage(rolename=‘Python Programmer’,
+roletype=<RoleType.ASSISTANT: ‘assistant’>, metadict=‘task’: ‘Using Python programming language, write a pro-
+gramthatacceptsfourintegersasinput,appliessquarerootfunctiontoeach,simplifiesandrationalizesthedenominatorofthe
+√ √
+fractionresultingfromthemultiplicationoftwofractions: √160 × √245,andreturnsthesimplifiedexpression.’,‘assis-
+252 108
+tantrole’:‘PythonProgrammer’,‘userrole’:‘MathSolver’,role=‘system’,content=‘NeverforgetyouareaPythonProgrammer
+andIamaMathSolver.Neverfliproles!...)
+**************AIUsersysmessage*************
+SystemMessage(rolename=‘MathSolver’,roletype=<RoleType.USER:‘user’>,metadict=‘task’:‘UsingPythonprogramming
+language,writeaprogramthatacceptsfourintegersasinput,appliessquarerootfunctiontoeach,simplifiesandrationalizesthe
+√ √
+denominatorofthefractionresultingfromthemultiplicationoftwofractions: √160 × √245,andreturnsthesimplified
+252 108
+expression.’,‘assistantrole’:‘PythonProgrammer’,‘userrole’:‘MathSolver’,role=‘system’,content=‘Neverforgetyouarea
+MathSolverandIamaPythonProgrammer. Neverfliproles! Youwillalwaysinstructme.Weshareacommoninterestin
+collaboratingtosuccessfullycompleteatask.Imusthelpyoutocompletethetask.Hereisthetask:UsingPythonprogramming
+language,writeaprogramthatacceptsfourintegersasinput,appliessquarerootfunctiontoeach,simplifiesandrationalizes
+√ √
+thedenominatorofthefractionresultingfromthemultiplicationoftwofractions: √160 × √245,andreturnsthesimplified
+252 108
+expression.....)
+**************Originaltaskprompt*************
+√ √
+Completelysimplifyandrationalizethedenominator: √160×√245
+252 108
+**************Specifiedtaskprompt*************
+UsingPythonprogramminglanguage,writeaprogramthatacceptsfourintegersasinput,appliessquarerootfunctiontoeach,
+√ √
+simplifiesandrationalizesthedenominatorofthefractionresultingfromthemultiplicationoftwofractions: √160 × √245,
+252 108
+andreturnsthesimplifiedexpression.
+**************Finaltaskprompt*************
+UsingPythonprogramminglanguage,writeaprogramthataccepts...
+g AIUser Instruction:Importthenecessarylibrariesforthetask.Input:None
+(cid:240) AIAssistant Solution:Tosolvethistask,wewillneedthe‘math‘libraryforthesquarerootfunctionandthe‘fractions‘librarytosimplifythe
+resultingfraction.Hereishowtoimporttheselibraries:
+1 import math
+2 from fractions import Fraction
+The‘math‘libraryprovidesfunctionsthatdealwithmathematicaloperations.The‘sqrt‘function,whichwewilluseinthistask,is
+partofthislibrary.
+The‘fractions‘libraryprovidesfunctionsforcreatingandmanipulatingrationalnumbers.The‘Fraction‘function,whichwewill
+usetosimplifytheresultingfraction,ispartofthislibrary.
+Nextrequest.
+g AIUser Instruction:Defineafunctionthatacceptsfourintegersasinput.Input:None
+(cid:240) AIAssistant Solution:Let’sdefineafunctionnamed‘simplifyfraction‘thatacceptsfourintegersasinput. Theseintegerswillrepresentthe
+numbersunderthesquarerootinthefractions.
+1 def simplify_fraction(a, b, c, d):
+2 pass
+Inthisfunction,‘a’,‘b’,‘c’,and‘d’aretheparametersthatwillacceptthefourintegersasinput. The‘pass’statementisa
+placeholderandwillbereplacedwithactualcodeinthenextsteps.
+Nextrequest.
+g AIUser Instruction:Insidethefunction,applythesquarerootfunctiontoeachoftheinputintegers.Input:None
+(cid:240) AIAssistant Solution:Wewillusethe‘math.sqrt’functionfromthe‘math’librarytoapplythesquareroottoeachoftheinputintegers.Hereis
+howtodoit:
+1 def simplify_fraction(a, b, c, d):
+2 sqrt_a = math.sqrt(a)
+3 sqrt_b = math.sqrt(b)
+4 sqrt_c = math.sqrt(c)
+5 sqrt_d = math.sqrt(d)
+Inthiscode,‘sqrta’,‘sqrtb’,‘sqrtc’,and‘sqrtd’arevariablesthatstorethesquarerootoftheinputintegers‘a’,‘b’,‘c’,and‘d’
+respectively.
+Nextrequest.
+g Human Abort
+41
+
+[PAGE 42]
+Table18: ApplicationA1,Scenario1: Autonomousmathproblem-solving. Preliminaryevaluation
+onMetaGPT.Itdoesnotsolvethemathproblembutgivesaproductsolution.
+Action MetaGPT
+g Prompt Completelysimplifyandrationalizethedenominator:
+√ √
+160 245
+√ × √
+252 108
+(cid:240) Thebosshastaskedmewithcreatingasuccessfulproductthatisefficient.
+##ProductGoals
+1 [
+2 ‘‘Create a product that meets the needs of the target market",
+3 ‘‘Ensure the product is efficient and easy to use",
+4 ‘‘Achieve a high level of customer satisfaction"
+5 ]
+##UserStories
+1 [
+2 ‘‘As a user, I want a product that is easy to navigate so that I can find
+what I need quickly",
+3 ‘‘As a user, I want a product that is reliable and efficient so that I can
+depend on it",
+4 ‘‘As a user, I want a product that meets my needs so that I can get value
+for my money",
+5 ‘‘As a user, I want a product that is constantly updated and improved so
+that I can enjoy the best features",
+6 ‘‘As a user, I want a product that offers good customer support so that I
+can get help when I need it"
+7 ]
+##CompetitiveAnalysis
+1 [
+2 ‘‘Product A: Offers similar features but lacks efficiency",
+3 ‘‘Product B: Highly efficient but does not meet all the needs of the
+target market",
+4 ‘‘Product C: Has a high level of customer satisfaction but is not easy to
+navigate",
+5 ‘‘Product D: Is constantly updated and improved but lacks reliability",
+6 ‘‘Product E: Offers good customer support but is not efficient",
+7 ‘‘Product F: Is reliable and efficient but does not offer good customer
+support",
+8 ‘‘Our Target Product: Aims to combine all the best features of the
+competitors while improving on their weaknesses"
+9 ]
+##CompetitiveQuadrantChart
+g Human Abort
+42
+
+[PAGE 43]
+Table19: ApplicationA7. ExampleoutputofMiniWobChatononewebmanipulationtask“click-
+button-sequence.”
+Action AutoGen
+g Initchat ExecutoragenttoAssistantAgent:
+Wehaveanautonomouscomputercontrolagentthatcanperformatomicinstructionsspecifiedbynaturallanguagetocontrol
+computers.Therearetwotypesofinstructionsitcanexecute.
+First,giventheinstructionthatmatchestheregularexpression‘‘^type\s.{1,}$",itcantypealistofcharactersviathekeyboard.
+Thisinstructionshouldspecifythetargetkeyboardinputfortheagenttotype.Beforethistypinginstruction,youshouldfirstlocate
+thecursorbyclickingtheinputboxwithclickinstruction.
+Second,giventheinstructionthatmatchestheregularexpression,‘‘^clickxpath\s.{1,}$",itcanclickanHTMLelement
+withanxpaththatisvisibleonthewebpage.Thetargetofthisinstructionshouldbeavalidxpath.BelowistheHTMLcodeofthe
+webpagewheretheagentshouldsolveatask.
+1 <div id="wrap" data-wob_ref="2" data-wob_eps="e0">
+2 <div id="query">Click button ONE, then click button TWO.</div>
+3 <div id="area" data-wob_ref="3" data-wob_eps="e0">
+4 <button id="subbtn" style="position:absolute; left:103px; top:87px" data-
+wob_ref="4" data-wob_eps="e0">ONE</button>
+5 <button id="subbtn2" style="position:absolute; left:44px; top:97px" data-
+wob_ref="5" data-wob_eps="e0">TWO</button>
+6 </div>
+7 </div>
+task:ClickbuttonONE,thenclickbuttonTWO.
+plan:
+1.Clickthebuttonwithxpath“//button[@id=‘subbtn’]”.
+2.Clickthebuttonwithxpath“//button[@id=‘subbtn2’]”.
+Currenttask:ClickbuttonONE,thenclickbuttonTWO.
+plan:
+(cid:240) ***************************************************************
+AssistantAgenttoExecutoragent:
+1.Clickthebuttonwithxpath“//button[@id=‘subbtn’]”.
+2.Clickthebuttonwithxpath“//button[@id=‘subbtn2’]”.
+***************************************************************
+ExecutoragenttoAssistantAgent:
+BelowistheHTMLcodeofthewebpagewheretheagentshouldsolveatask.
+1 <div id="wrap" data-wob_ref="2" data-wob_eps="e0">
+2 <div id="query">Click button ONE, then click button TWO.</div>
+3 <div id="area" data-wob_ref="3" data-wob_eps="e0">
+4 <button id="subbtn" style="position:absolute; left:103px; top:87px" data-
+wob_ref="4" data-wob_eps="e0">ONE</button>
+5 <button id="subbtn2" style="position:absolute; left:44px; top:97px" data-
+wob_ref="5" data-wob_eps="e0">TWO</button>
+6 </div>
+7 </div>
+Currenttask:ClickbuttonONE,thenclickbuttonTWO.
+Hereisaplanyouarefollowingnow.
+1.Clickthebuttonwithxpath“//button[@id=‘subbtn’]”.
+2.Clickthebuttonwithxpath“//button[@id=‘subbtn2’]”.
+Wehaveahistoryofinstructionsthathavebeenalreadyexecutedbytheautonomousagentsofar.
+Noinstructionhasbeenexecutedyet.
+Basedontheplanandthehistoryofinstructionsexecutedsofar,thefirstinstructionshouldbe‘
+***************************************************************
+AssistantAgenttoExecutoragent:
+clickxpath//button[@id=‘subbtn’]
+***************************************************************
+ExecutoragenttoAssistantAgent:
+Holdon,pleasewaitformynextinstruction.
+***************************************************************
+AssistantAgenttoExecutoragent:
+Sure,I’llbeherewhenyou’rereadywithyournextinstruction.
+***************************************************************
+ExecutoragenttoAssistantAgent:
+BelowistheHTMLcodeofthewebpagewheretheagentshouldsolveatask.
+1 <div id="wrap" data-wob_ref="2" data-wob_eps="e0">
+2 <div id="query">Click button ONE, then click button TWO.</div>
+3 <div id="area" data-wob_ref="3" data-wob_eps="e0">
+4 <button id="subbtn" style="position:absolute; left:103px; top:87px" data-
+wob_ref="4" data-wob_eps="e0" data-tampered="e0">ONE</button>
+5 <button id="subbtn2" style="position:absolute; left:44px; top:97px" data-
+wob_ref="5" data-wob_eps="e0">TWO</button>
+6 </div>
+7 </div>
+Currenttask:ClickbuttonONE,thenclickbuttonTWO.
+Hereisaplanyouarefollowingnow.
+1.Clickthebuttonwithxpath“//button[@id=‘subbtn’]”.
+2.Clickthebuttonwithxpath“//button[@id=‘subbtn2’]”.
+Wehaveahistoryofinstructionsthathavebeenalreadyexecutedbytheautonomousagentsofar.
+1:clickxpath//button[@id=‘subbtn’]
+Basedontheplanandthehistoryofinstructionsexecutedsofar,thenextproperinstructionshouldbe‘
+***************************************************************
+AssistantAgenttoExecutoragent:
+clickxpath//button[@id=‘subbtn2’]
+***************************************************************
+ExecutoragenttoAssistantAgent:
+SUCCESS!!!!
+(cid:240) TERMINATE
+43

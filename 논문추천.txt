@@ -1,0 +1,32 @@
+논문추천
+
+SFT (퓨샷전에 보면 좋을 듯?) -> Alpaca, LIMA
+Finetuned Language Models Are Zero-Shot Learners
+https://arxiv.org/abs/2109.01652
+https://arxiv.org/abs/2212.10560 - Alpaca
+https://arxiv.org/abs/2305.11206 - LIMA
+
+CLIP -> BLIP
+BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation
+https://arxiv.org/abs/2201.12086
+https://arxiv.org/abs/2301.12597
+
+Transformer -> MoE
+Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer
+https://arxiv.org/abs/1701.06538
+Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity
+https://arxiv.org/abs/2101.03961
+No Language Left Behind: Scaling Human-Centered Machine Translation
+https://arxiv.org/abs/2207.04672
+
+PEFT -> LoRA -> Turbo Quant
+PEFT 논문
+Parameter-Efficient Transfer Learning for NLP
+https://arxiv.org/abs/1902.00751
+
+MobileLLM: Optimizing Sub-billion Parameter Language Models
+for On-Device Use Cases
+https://arxiv.org/pdf/2402.14905
+
+PPO : Proximal Policy Optimization Algorithms
+https://arxiv.org/abs/1707.06347

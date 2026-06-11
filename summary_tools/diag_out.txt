@@ -1,0 +1,15 @@
+w8: html=['01_한글번역.html'] extracted=['outrageously_large_neural_networks_sparsely_gated_moe.extracted.txt'] | tr=79 uniq=79 od_script=yes od_keys=79 | ex_chars=59014 ex_lines=1000
+w9: html=['01_한글번역.html'] extracted=['retrieval_augmented_generation_for_knowledge_intensive_nlp_tasks_rag.extracted.txt'] | tr=99 uniq=99 od_script=yes od_keys=99 | ex_chars=62800 ex_lines=1041
+w10: html=['01_한글번역.html'] extracted=['parameter_efficient_transfer_learning_for_nlp_adapter.extracted.txt'] | tr=55 uniq=55 od_script=yes od_keys=55 | ex_chars=47875 ex_lines=918
+w11: html=['01_한글번역.html'] extracted=['lora_low_rank_adaptation_of_large_language_models.extracted.txt'] | tr=76 uniq=76 od_script=yes od_keys=76 | ex_chars=77533 ex_lines=1586
+w12: html=['01_한글번역.html'] extracted=['training_language_models_to_follow_instructions_with_human_feedback_instructgpt.extracted.txt'] | tr=71 uniq=71 od_script=yes od_keys=71 | ex_chars=161858 ex_lines=3131
+w13: html=['01_한글번역.html'] extracted=['chain_of_thought_prompting_elicits_reasoning_cot.extracted.txt'] | tr=80 uniq=80 od_script=yes od_keys=80 | ex_chars=120005 ex_lines=1994
+w14: html=[] extracted=['llama_open_and_efficient_foundation_language_models.extracted.txt', 'mobilellm_optimizing_sub_billion_parameter_language_models.extracted.txt'] | ex_chars=81834 ex_lines=1650
+w15: html=['01_한글번역.html'] extracted=['judging_llm_as_a_judge_with_mt_bench_and_chatbot_arena.extracted.txt'] | tr=74 uniq=74 od_script=yes od_keys=104 | ex_chars=80795 ex_lines=1451
+w16: html=['01_한글번역.html'] extracted=['direct_preference_optimization_dpo.extracted.txt', 'generative_agents_interactive_simulacra_of_human_behavior.extracted.txt'] | tr=104 uniq=104 od_script=NO od_keys=0 | ex_chars=84838 ex_lines=1570
+w17: html=['01_한글번역.html'] extracted=['react_synergizing_reasoning_and_acting_in_language_models.extracted.txt'] | tr=25 uniq=25 od_script=yes od_keys=25 | ex_chars=153945 ex_lines=1872
+w18: html=['01_한글번역.html'] extracted=['toolformer_language_models_can_teach_themselves_to_use_tools.extracted.txt'] | tr=97 uniq=97 od_script=NO od_keys=0 | ex_chars=67324 ex_lines=1282
+w19: html=['01_한글번역.html'] extracted=['self_rag_learning_to_retrieve_generate_and_critique.extracted.txt'] | tr=121 uniq=121 od_script=NO od_keys=0 | ex_chars=95004 ex_lines=1540
+w20: html=['01_한글번역.html'] extracted=['autogen_enabling_next_gen_llm_applications_via_multi_agent.extracted.txt'] | tr=20 uniq=20 od_script=yes od_keys=20 | ex_chars=144210 ex_lines=2471
+w21: html=['01_한글번역.html'] extracted=['turboquant_online_vector_quantization.extracted.txt'] | tr=42 uniq=42 od_script=yes od_keys=42 | ex_chars=66244 ex_lines=1543
+w22: html=['01_한글번역.html'] extracted=['a_comprehensive_survey_on_long_context_language_modeling.extracted.txt'] | tr=37 uniq=37 od_script=yes od_keys=37 | ex_chars=401939 ex_lines=6191

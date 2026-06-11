@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Adapter Tuning (Houlsby et al., 2019 ICML)</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+  .struct-diagram { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .struct-row { display: flex; gap: 6px; }
+  .struct-item { flex: 1; background: #f3f4f6; border-radius: 8px; padding: 10px 14px; border-left: 4px solid #7c3aed; font-size: 0.88rem; }
+  .tf-diagram { display: flex; justify-content: center; gap: 24px; margin: 20px 0; flex-wrap: wrap; }
+  .tf-stack { background: #faf5ff; border: 2px solid #c4b5fd; border-radius: 12px; padding: 16px; width: 320px; }
+  .tf-stack .stack-title { text-align: center; font-weight: 700; color: #5b21b6; font-size: 1rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px dashed #c4b5fd; }
+  .tf-block { background: white; border: 1px solid #d8b4fe; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.82rem; }
+  .tf-block.attn { background: #ede9fe; border-color: #a78bfa; color: #4c1d95; font-weight: 600; }
+  .tf-block.norm { background: #e0e7ff; border-color: #818cf8; color: #3730a3; }
+  .tf-block.ffn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tf-block.adapter { background: #ede9fe; border-color: #7c3aed; color: #7c3aed; font-weight: 700; }
+  .tf-stack .repeat-tag { text-align: center; color: #7c3aed; font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
+  .tf-arrow { display: flex; align-items: center; font-size: 1.6rem; color: #7c3aed; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .worst { color: #991b1b; background: #fee2e2 !important; }
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Parameter-Efficient Transfer Learning for NLP: Adapter Tuning (Houlsby et al., 2019 ICML)</div>
+  <div>
+    <span class="badge">Houlsby et al. (2019)</span>
+    <span class="badge">ICML 2019</span>
+    <span class="badge">Google Research</span>
+    <span class="badge">3.6% 파라미터</span>
+    <span class="badge">GLUE 80.0</span>
+    <span class="badge">인용 5,000+</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요·메타</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">모델 구조</a>
+  <a href="#methodology">방법론 상세</a>
+  <a href="#experiments">실험 설정</a>
+  <a href="#results">결과</a>
+  <a href="#strength">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 1. 개요·메타 -->
+  <div class="section" id="overview">
+    <h2>📌 1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>"Parameter-Efficient Transfer Learning for NLP"</strong> (Adapter Tuning, Houlsby et al., 2019 ICML)는
+      <strong>사전학습된 Transformer에 소형 모듈(adapter)만 추가</strong>하여 다운스트림 태스크별로 <b>3.6% 파라미터</b>만 학습하는 혁신적 방법을 제안했습니다.<br>
+      <b>GLUE 평균 80.0</b> (BERT-Large full FT 80.4와 -0.4 차이)로, <b>인용 5,000+</b>를 기록하며 PEFT(파라미터 효율적 미세조정) 시대를 열었습니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>Parameter-Efficient Transfer Learning for NLP</td></tr>
+      <tr><td>저자 (7명)</td><td>Neil Houlsby, Andrei Giurgiu, Stanislaw Jastrzebski, Bruna Morrone, Quentin de Laroussilhe, Andrea Gesmundo, Mona Attariyan, Sylvain Gelly</td></tr>
+      <tr><td>소속</td><td>Google Research</td></tr>
+      <tr><td>발표</td><td>ICML 2019</td></tr>
+      <tr><td>분야</td><td>PEFT, Adapter, Transfer Learning, NLP</td></tr>
+      <tr><td>인용 수</td><td>약 5,000+ (2026년 기준)</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"Transformer 각 층에 bottleneck adapter만 추가해 3.6% 파라미터로 full fine-tuning 성능 근접"</strong></td></tr>
+    </table>
+    <h3>🎯 네 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1">
+        <div class="icon">🔌</div>
+        <h4>Adapter 모듈 제안</h4>
+        <p>Transformer 각 층에 bottleneck adapter 삽입</p>
+      </div>
+      <div class="contrib-card cc2">
+        <div class="icon">💾</div>
+        <h4>저장·배포 효율</h4>
+        <p>태스크별로 3.6% 파라미터만 저장·공유</p>
+      </div>
+      <div class="contrib-card cc3">
+        <div class="icon">🔬</div>
+        <h4>Full FT 성능 근접</h4>
+        <p>GLUE 80.0 (full FT 80.4와 -0.4)</p>
+      </div>
+      <div class="contrib-card cc4">
+        <div class="icon">🌍</div>
+        <h4>PEFT 시대 개막</h4>
+        <p>후속 AdapterHub, LoRA, QLoRA 등 PEFT 연구 촉진</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔬 2. 연구 배경</h2>
+    <h3>2.1 Full Fine-tuning의 한계</h3>
+    <p>
+      BERT 등 대형 사전학습 모델은 <b>모든 파라미터를 태스크별로 재학습</b>하는 full fine-tuning이 표준이었으나,
+      <b>저장·배포 비용이 태스크 수에 비례</b>해 급증합니다. (예: 10개 태스크면 10배 저장 필요)
+    </p>
+    <h3>2.2 Multi-task Fine-tuning의 문제</h3>
+    <p>
+      여러 태스크를 하나의 모델로 fine-tuning하면 <b>부정적 전이(negative transfer)</b>가 발생해 성능이 저하될 수 있습니다.
+      태스크별로 미세한 조정이 필요한데, full FT는 이를 지원하지 못합니다.
+    </p>
+  </div>
+
+  <!-- 3. 모델 구조 -->
+  <div class="section" id="structure">
+    <h2>🏗️ 3. 모델 구조</h2>
+    <p>
+      <b>Transformer 각 층의 두 위치(Attention 후, FFN 후)에 bottleneck adapter 모듈</b>을 삽입합니다.<br>
+      Adapter는 <b>down-projection → 비선형 → up-projection</b>의 2층 병목 구조로, 입력 차원 $d$를 $m$으로 축소했다가 다시 복원합니다.
+    </p>
+    <div class="tf-diagram">
+      <div class="tf-stack">
+        <div class="stack-title">Transformer Layer (with Adapter)</div>
+        <div class="tf-block attn">Multi-Head Self-Attention</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block adapter">Adapter (bottleneck)</div>
+        <div class="tf-block ffn">Feed-Forward Network</div>
+        <div class="tf-block norm">Add &amp; Norm</div>
+        <div class="tf-block adapter">Adapter (bottleneck)</div>
+      </div>
+    </div>
+    <ul style="padding-left:24px; font-size:0.9rem; margin-top:10px;">
+      <li><b>Adapter 구조:</b> $d \to m \to d$ (예: $d=1024, m=64$)</li>
+      <li><b>두 위치:</b> (1) Attention 후, (2) FFN 후</li>
+      <li><b>파라미터 비중:</b> 전체의 3.6%만 추가 학습</li>
+    </ul>
+  </div>
+
+  <!-- 4. 방법론 -->
+  <div class="section" id="methodology">
+    <h2>🧮 4. 방법론 상세</h2>
+    <h3>4.1 Near-identity 초기화</h3>
+    <p>
+      Adapter는 <b>초기값을 거의 항등행렬(near-identity)</b>로 설정해, 학습 초기에 본체의 표현을 거의 그대로 통과시킵니다.
+      학습이 진행되며 점진적으로 태스크별 변환을 학습합니다.
+    </p>
+    <h3>4.2 학습 대상</h3>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><b>Adapter와 LayerNorm만 학습</b> (본체는 freeze)</li>
+      <li>본체(Transformer)는 사전학습 가중치 그대로 고정</li>
+    </ul>
+    <div class="formula-box">
+      <div class="formula-title">Adapter 연산</div>
+      <div class="formula-content">
+        $$h_{out} = h_{in} + W_{up} \sigma(W_{down} h_{in} + b_{down}) + b_{up}$$
+      </div>
+      <div class="formula-note">
+        $W_{down} \in \mathbb{R}^{m \times d}$, $W_{up} \in \mathbb{R}^{d \times m}$, $\sigma$는 비선형성 (ReLU)
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 실험 설정 -->
+  <div class="section" id="experiments">
+    <h2>🧪 5. 실험 설정</h2>
+    <ul style="padding-left:24px; font-size:0.9rem;">
+      <li><b>BERT-Large</b> (24층, 340M 파라미터) 기반</li>
+      <li><b>26개 태스크</b>: GLUE 9개 + SQuAD + 17개 추가</li>
+      <li>각 태스크별로 adapter만 새로 학습</li>
+      <li>Multi-task fine-tuning과 직접 비교</li>
+    </ul>
+  </div>
+
+  <!-- 6. 결과 -->
+  <div class="section" id="results">
+    <h2>📈 6. 실험 결과</h2>
+    <table>
+      <tr><th>모델</th><th>GLUE 평균</th><th>파라미터(태스크별)</th><th>비고</th></tr>
+      <tr><td>BERT-Large Full FT</td><td>80.4</td><td>9× (본체 복제)</td><td>최대 성능</td></tr>
+      <tr><td>Adapter (m=64)</td><td>80.0</td><td>1.14× (3.6% 추가)</td><td>-0.4p</td></tr>
+      <tr><td>Multi-task FT</td><td>78.5</td><td>1×</td><td>부정적 전이</td></tr>
+    </table>
+    <h3>6.1 Ablation: bottleneck 크기 $m$</h3>
+    <table>
+      <tr><th>m</th><th>GLUE</th><th>파라미터 비율</th></tr>
+      <tr><td>8</td><td>78.0</td><td>+0.5%</td></tr>
+      <tr><td>64</td><td>80.0</td><td>+3.6%</td></tr>
+      <tr><td>256</td><td>80.3</td><td>+13.7%</td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">💡 요약</div>
+      <p>
+        <b>Adapter는 파라미터 효율성과 성능을 모두 잡음</b>.<br>
+        Full FT 대비 -0.4p로 근접, Multi-task FT보다 +1.5p 우수.<br>
+        <b>m=64</b>에서 3.6% 파라미터만 추가해도 성능 손실이 거의 없음.
+      </p>
+    </div>
+  </div>
+
+  <!-- 7. 강점·한계 -->
+  <div class="section" id="strength">
+    <h2>⚖️ 7. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li><b>저장·배포 효율</b>: 태스크별로 3.6% 파라미터만 저장·공유</li>
+          <li><b>Full FT 성능 근접</b>: GLUE 80.0 (full FT 80.4와 -0.4)</li>
+          <li><b>본체 freeze</b>: 사전학습 가중치 보존, catastrophic forgetting 방지</li>
+          <li><b>PEFT 패러다임 개척</b>: 후속 AdapterHub, LoRA, QLoRA 등 연구 촉진</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>⚠️ 한계</h4>
+        <ul>
+          <li><b>추론 latency 증가</b>: Adapter 추가로 추론 속도 소폭 저하</li>
+          <li><b>최적 m 선택 필요</b>: bottleneck 크기에 따라 성능·효율 trade-off</li>
+          <li><b>LoRA 등 후속 기법에 비해 파라미터 효율↓</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌍 8. 영향력 타임라인</h2>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2019</div>
+        <div class="content">
+          <h5>Adapter Tuning (본 논문)</h5>
+          <p>PEFT 개념 정립, bottleneck adapter 구조 제안</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2020</div>
+        <div class="content">
+          <h5>AdapterHub</h5>
+          <p>태스크별 adapter 공유 플랫폼, 다양한 adapter 연구 촉진</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2021</div>
+        <div class="content">
+          <h5>Prefix/Prompt Tuning</h5>
+          <p>입력에 prefix/prompt만 추가해 파라미터 효율 극대화</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2021</div>
+        <div class="content">
+          <h5>LoRA</h5>
+          <p>Adapter보다 더 적은 파라미터로 효율적 미세조정</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023</div>
+        <div class="content">
+          <h5>(IA)<sup>3</sup>, QLoRA</h5>
+          <p>PEFT 기법의 통합 및 대규모 LLM 적용, QLoRA는 4비트 양자화와 결합</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024~2026</div>
+        <div class="content">
+          <h5>통합 PEFT 라이브러리</h5>
+          <p>Adapter, LoRA, Prompt 등 다양한 PEFT 기법이 통합된 라이브러리 등장</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 9. 비판적 평가</h2>
+    <p>
+      Adapter는 <b>추론 latency 증가</b>라는 단점이 있으며, 이는 <b>LoRA 등 후속 기법의 등장 동기</b>가 되었습니다.<br>
+      또한, bottleneck 크기(m) 선택에 따라 성능·효율 trade-off가 존재합니다.
+    </p>
+    <div class="critical-box">
+      <div class="ch">⚠️ 주요 비판점</div>
+      <p>
+        1. <b>추론 속도 저하</b>: Adapter 삽입으로 인한 latency 증가<br>
+        2. <b>최적 m 선택 필요</b>: bottleneck 크기에 따라 성능·효율 trade-off<br>
+        3. <b>후속 LoRA, QLoRA에 비해 파라미터 효율↓</b>
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W10 Adapter Tuning · 2026-06-15 ~ 2026-06-21 · c:\_proj\study_for_article_of_ai\w10\</p>
+</footer>
+
+</body>
+</html>

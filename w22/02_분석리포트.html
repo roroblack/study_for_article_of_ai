@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Long Context Language Modeling 종합 서베이</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+.hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+.hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+.hero .subtitle { font-size: 1rem; opacity: 0.85; margin-bottom: 16px; }
+.badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 16px; overflow-x: auto; }
+nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.82rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+.container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+.section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+.section h2 { font-size: 1.45rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+.section h3 { font-size: 1.1rem; color: #6d28d9; margin: 22px 0 10px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+.section h4 { font-size: 0.98rem; color: #3730a3; margin: 14px 0 7px 0; font-weight: 700; }
+p { margin-bottom: 13px; }
+.contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+.contrib-card { border-radius: 10px; padding: 16px; text-align: center; }
+.contrib-card .icon { font-size: 1.8rem; margin-bottom: 6px; }
+.contrib-card h4 { font-size: 0.88rem; margin-bottom: 5px; }
+.contrib-card p { font-size: 0.8rem; color: #4a5568; margin: 0; }
+.cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+.cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+.cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+.cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+.cc5 { background: #fee2e2; border: 1px solid #fca5a5; } .cc5 h4 { color: #991b1b; }
+.cc6 { background: #fce7f3; border: 1px solid #f9a8d4; } .cc6 h4 { color: #9d174d; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.87rem; }
+th { background: #6d28d9; color: white; padding: 10px 14px; text-align: left; }
+td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; vertical-align: top; }
+tr:nth-child(even) td { background: #faf5ff; }
+.best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+.warn { color: #92400e; font-weight: 700; background: #fef3c7 !important; }
+.bad { color: #991b1b; background: #fee2e2 !important; }
+.formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+.formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+.formula-content { text-align: center; padding: 10px 0; }
+.formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+.cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+.pros h4 { color: #065f46; margin-bottom: 10px; }
+.cons h4 { color: #991b1b; margin-bottom: 10px; }
+.pros ul, .cons ul { padding-left: 18px; font-size: 0.87rem; }
+.pros ul li, .cons ul li { margin-bottom: 5px; }
+.impact-timeline { position: relative; margin: 16px 0; }
+.impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+.impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+.impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+.impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+.impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+.impact-item .content p { font-size: 0.84rem; color: #4a5568; margin: 0; }
+.insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+.insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+.insight-box p { font-size: 0.87rem; color: #78350f; margin: 0; }
+.critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+.critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+.critical-box p { font-size: 0.87rem; color: #881337; margin: 0; }
+.category-table-wrapper { overflow-x: auto; }
+.method-category { margin-bottom: 10px; }
+.method-category-title { font-weight: 700; color: #5b21b6; font-size: 0.92rem; border-bottom: 2px solid #c4b5fd; padding-bottom: 4px; margin-bottom: 6px; }
+.method-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.method-tag { background: #ede9fe; border: 1px solid #a78bfa; border-radius: 4px; padding: 2px 8px; font-size: 0.78rem; color: #4c1d95; }
+.trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.trend-card { border-radius: 8px; padding: 14px; border: 1px solid #c4b5fd; background: #faf5ff; }
+.trend-card h5 { font-size: 0.9rem; color: #5b21b6; font-weight: 700; margin-bottom: 6px; }
+.trend-card p { font-size: 0.82rem; color: #374151; margin: 0; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bar-label { font-size: 0.8rem; color: #374151; width: 100px; text-align: right; flex-shrink: 0; }
+.bar-bg { flex: 1; background: #ede9fe; border-radius: 4px; height: 18px; }
+.bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+.bar-val { font-size: 0.78rem; color: #5b21b6; font-weight: 700; width: 36px; flex-shrink: 0; }
+footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+@media (max-width: 768px) {
+  .pros-cons, .trend-grid { grid-template-columns: 1fr; }
+  .contribution-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>논문 심층 분석 리포트</h1>
+  <div class="subtitle">A Comprehensive Survey on Long Context Language Modeling</div>
+  <div>
+    <span class="badge">Liu et al. (2025)</span>
+    <span class="badge">arXiv:2503.17407</span>
+    <span class="badge">NJU · PKU · M-A-P 컨소시엄</span>
+    <span class="badge">섹션 10개 · 참고문헌 700+</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요·메타</a>
+  <a href="#background">연구 배경</a>
+  <a href="#structure">서베이 구조</a>
+  <a href="#methods">기법 분류표</a>
+  <a href="#posembed">위치 인코딩 심화</a>
+  <a href="#arch">아키텍처 비교</a>
+  <a href="#eval">평가 체계</a>
+  <a href="#analysis">핵심 발견</a>
+  <a href="#trend">트렌드</a>
+  <a href="#critique">비판적 평가</a>
+  <a href="#future">미래 방향</a>
+</nav>
+
+<div class="container">
+
+<!-- 개요 -->
+<div class="section" id="overview">
+  <h2>📋 논문 개요 및 메타 정보</h2>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>논문 유형</td><td>종합 서베이 (Comprehensive Survey)</td></tr>
+    <tr><td>저자 수</td><td>30명 이상 (프로젝트 리더 2명, 핵심 기여자 8명, 기여자 다수)</td></tr>
+    <tr><td>소속</td><td>남경대, 북경대, CASIA, 알리바바, 바이트댄스, 텐센트, 콰이쇼우, M-A-P</td></tr>
+    <tr><td>arXiv ID</td><td>2503.17407 (2025년 3월 제출)</td></tr>
+    <tr><td>논문 길이</td><td>약 130페이지 (본문 68p + 참고문헌 700+)</td></tr>
+    <tr><td>관련 GitHub</td><td>LCLM-Horizon (최신 논문 및 저장소 수집)</td></tr>
+  </table>
+
+  <div class="contribution-grid">
+    <div class="contrib-card cc1">
+      <div class="icon">📊</div>
+      <h4>최초 종합 커버리지</h4>
+      <p>데이터·아키텍처·워크플로우·인프라·평가·분석 전부 다룬 유일한 서베이</p>
+    </div>
+    <div class="contrib-card cc2">
+      <div class="icon">🗺️</div>
+      <h4>체계적 분류 체계</h4>
+      <p>RQ1·RQ2·RQ3 세 축으로 LCLM 전체 생태계 매핑</p>
+    </div>
+    <div class="contrib-card cc3">
+      <div class="icon">🔬</div>
+      <h4>실험적 발견 종합</h4>
+      <p>유효 컨텍스트 길이 격차, Lost-in-the-Middle 등 핵심 현상 체계화</p>
+    </div>
+    <div class="contrib-card cc4">
+      <div class="icon">🚀</div>
+      <h4>미래 방향 제시</h4>
+      <p>5가지 유망 연구 방향 구체적 제언</p>
+    </div>
+    <div class="contrib-card cc5">
+      <div class="icon">💻</div>
+      <h4>응용 생태계 매핑</h4>
+      <p>에이전트·RAG·코드·멀티모달 등 실제 배포 현황 정리</p>
+    </div>
+    <div class="contrib-card cc6">
+      <div class="icon">📖</div>
+      <h4>700+ 참고문헌</h4>
+      <p>2017~2025년 LCLM 관련 문헌 총망라</p>
+    </div>
+  </div>
+</div>
+
+<!-- 연구 배경 -->
+<div class="section" id="background">
+  <h2>🔍 연구 배경 및 문제 정의</h2>
+
+  <h3>기존 서베이의 한계</h3>
+  <table>
+    <tr><th>기존 서베이</th><th>데이터</th><th>아키텍처</th><th>워크플로우</th><th>인프라</th><th>평가</th><th>분석</th></tr>
+    <tr><td>Huang et al.</td><td>✗</td><td class="best">✓</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td></tr>
+    <tr><td>Zhao et al.</td><td>✗</td><td class="best">✓</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td></tr>
+    <tr><td>Li et al.</td><td>✗</td><td>✗</td><td class="best">✓</td><td>✗</td><td>✗</td><td>✗</td></tr>
+    <tr><td>Dong et al.</td><td>✗</td><td class="best">✓</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td></tr>
+    <tr><td><strong>본 논문 (Ours)</strong></td><td class="best">✓</td><td class="best">✓</td><td class="best">✓</td><td class="best">✓</td><td class="best">✓</td><td class="best">✓</td></tr>
+  </table>
+
+  <h3>핵심 연구 문제 (RQ)</h3>
+  <div class="trend-grid">
+    <div class="trend-card">
+      <h5>RQ1: 어떻게 효과적·효율적 LCLM을 얻는가?</h5>
+      <p>데이터 전략, 아키텍처 설계, 워크플로우 접근법 — 모델 자체의 역량을 키우는 방법</p>
+    </div>
+    <div class="trend-card">
+      <h5>RQ2: 어떻게 LCLM을 효율적으로 훈련·배포하는가?</h5>
+      <p>AI 인프라 최적화 — 실제 산업 배포를 가능케 하는 공학적 문제</p>
+    </div>
+    <div class="trend-card">
+      <h5>RQ3: 어떻게 LCLM을 종합적으로 평가·분석하는가?</h5>
+      <p>평가 패러다임, 벤치마크, 내부 메커니즘 해석 — 신뢰할 수 있는 측정 체계</p>
+    </div>
+    <div class="trend-card">
+      <h5>Beyond RQ: 응용 생태계</h5>
+      <p>에이전트, RAG, 챗봇, 코드, NLP 작업, 멀티모달, 특정 도메인 — 실세계 임팩트</p>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <div class="ih">핵심 동기: 컨텍스트 길이의 기하급수적 성장</div>
+    <p>4K(2022) → 128K(2023) → 1M(2024) → 10M(2025). 이 폭발적 성장이 새로운 능력(장문 추론, 에이전트, ICL)을 열었지만, 동시에 효율성·신뢰성·평가의 새로운 도전을 만들었습니다.</p>
+  </div>
+</div>
+
+<!-- 서베이 구조 -->
+<div class="section" id="structure">
+  <h2>🏗️ 서베이 구조 다이어그램</h2>
+
+  <table>
+    <tr><th>섹션</th><th>주제</th><th>핵심 내용</th><th>대표 방법</th></tr>
+    <tr><td>§2</td><td>데이터</td><td>사전훈련·사후훈련 데이터 전략</td><td>Longwanjuan, LongAttn, GATEAU, LongReward</td></tr>
+    <tr><td>§3</td><td>아키텍처</td><td>위치 임베딩, 어텐션, 하이브리드</td><td>RoPE, YaRN, Mamba, Jamba, NSA</td></tr>
+    <tr><td>§4</td><td>워크플로우</td><td>프롬프트 압축, 메모리, RAG, 에이전트</td><td>LLMLingua, MemoryLLM, LongRAG, CoA</td></tr>
+    <tr><td>§5</td><td>인프라</td><td>훈련·추론 최적화</td><td>FlashAttention, vLLM, Splitwise, Eagle</td></tr>
+    <tr><td>§6</td><td>평가</td><td>이해·생성 벤치마크</td><td>NIAH, RULER, LongBench, LongWriter</td></tr>
+    <tr><td>§7</td><td>분석</td><td>성능·구조 분석</td><td>Lost-in-Middle, Retrieval Heads, LongPPL</td></tr>
+    <tr><td>§8</td><td>응용</td><td>7개 응용 영역</td><td>Manus, Perplexity, Cursor, Qwen2.5-VL</td></tr>
+    <tr><td>§9</td><td>미래</td><td>5가지 연구 방향</td><td>Long RL, Distillation, Mechanistic MI</td></tr>
+  </table>
+</div>
+
+<!-- 기법 분류표 -->
+<div class="section" id="methods">
+  <h2>🗂️ 주요 기법 분류표</h2>
+
+  <h3>위치 임베딩 유형</h3>
+  <table>
+    <tr><th>유형</th><th>대표 방법</th><th>훈련 필요</th><th>특징</th></tr>
+    <tr><td>절대 (함수형)</td><td>Sinusoidal (Transformer)</td><td>✗</td><td>사인·코사인 함수, 훈련 불필요</td></tr>
+    <tr><td>절대 (학습형)</td><td>Learned (BERT, GPT, OPT)</td><td>✓</td><td>학습 가능 파라미터</td></tr>
+    <tr><td>절대 (없음)</td><td>NoPE</td><td>✗</td><td>위치 인코딩 없이 암묵적 학습</td></tr>
+    <tr><td>상대 (선형 편향)</td><td class="best">ALiBi (BLOOM, Baichuan)</td><td>✗</td><td>최근성 편향, 외삽 강함</td></tr>
+    <tr><td>상대 (회전)</td><td class="best">RoPE (LLaMA, Qwen)</td><td>✗</td><td>상대 거리 인코딩, LLM 표준</td></tr>
+    <tr><td>상대 (T5 스타일)</td><td>T5 Bias, FIRE, Kerple</td><td>✓</td><td>룩업 테이블 기반</td></tr>
+    <tr><td>내용 인식</td><td>CoPE, DAPE</td><td>✓</td><td>의미 정보 반영 위치 결정</td></tr>
+  </table>
+
+  <h3>RoPE 외삽 방법 비교</h3>
+  <table>
+    <tr><th>방법</th><th>접근법</th><th>훈련 불필요</th><th>성능 특성</th></tr>
+    <tr><td>PI (Position Interpolation)</td><td>선형 스케일 다운</td><td>✓ (미세조정 ~1K)</td><td>고주파 특성 손실 위험</td></tr>
+    <tr><td>NTK / ABF</td><td>주파수별 차등 스케일</td><td>✓</td><td>PI보다 고주파 보존</td></tr>
+    <tr><td class="best">YaRN</td><td>램프 함수 NTK</td><td>✓</td><td>차원별 최적 보간, 실용적</td></tr>
+    <tr><td>LongRoPE</td><td>진화 탐색 최적 스케일</td><td>✗</td><td>각 차원 개별 최적화</td></tr>
+    <tr><td>PoSE</td><td>위치 시뮬레이션</td><td>✗</td><td>짧은 훈련으로 긴 추론</td></tr>
+    <tr><td>SelfExtend</td><td>위치 재조직 (그룹화)</td><td>✓</td><td>구현 단순, 실용성 높음</td></tr>
+  </table>
+
+  <h3>어텐션 아키텍처 분류</h3>
+  <table>
+    <tr><th>유형</th><th>대표 모델</th><th>복잡도</th><th>장단점</th></tr>
+    <tr><td>표준 Transformer</td><td>GPT-4, LLaMA, Qwen</td><td>$O(n^2)$</td><td>강력·범용 / 긴 시퀀스에서 느림</td></tr>
+    <tr><td>스파스 어텐션</td><td>Longformer, NSA, SnapKV</td><td>$O(n \cdot w)$</td><td>효율적 / 전역 정보 손실 가능</td></tr>
+    <tr><td>순환 Transformer</td><td>Transformer-XL, RMT, Infini</td><td>$O(n)$ 추론</td><td>이론적 무한 / 장거리 의존성 약화</td></tr>
+    <tr><td>SSM (Mamba 계열)</td><td>Mamba, ReMamba, DeciMamba</td><td>$O(n)$</td><td>선형 효율 / 복잡 추론 한계</td></tr>
+    <tr><td>선형 어텐션</td><td>RetNet, Lightning Attention</td><td>$O(n)$</td><td>수식 단순 / 표현력 제한</td></tr>
+    <tr><td class="best">하이브리드</td><td>Jamba, Hymba, Minimax-01</td><td>중간</td><td>각 방식의 장점 결합</td></tr>
+  </table>
+
+  <h3>워크플로우 방법 분류</h3>
+  <div class="category-table-wrapper">
+    <div class="method-category">
+      <div class="method-category-title">프롬프트 압축</div>
+      <div class="method-row">
+        <span class="method-tag">하드: LLMLingua</span>
+        <span class="method-tag">하드: AdaComp</span>
+        <span class="method-tag">하드: PCRL</span>
+        <span class="method-tag">소프트: ICAE</span>
+        <span class="method-tag">소프트: Gist</span>
+        <span class="method-tag">소프트: Beacon</span>
+      </div>
+    </div>
+    <div class="method-category">
+      <div class="method-category-title">메모리 방법</div>
+      <div class="method-row">
+        <span class="method-tag">언어: MemoryBank</span>
+        <span class="method-tag">언어: RecurrentGPT</span>
+        <span class="method-tag">연속: LongMem</span>
+        <span class="method-tag">연속: MemoryLLM</span>
+        <span class="method-tag">파라메트릭: DSI</span>
+      </div>
+    </div>
+    <div class="method-category">
+      <div class="method-category-title">RAG 방법</div>
+      <div class="method-row">
+        <span class="method-tag">청킹: Late Chunking</span>
+        <span class="method-tag">검색: BGE-M3</span>
+        <span class="method-tag">검색: ModernBERT</span>
+        <span class="method-tag">생성: FiD</span>
+        <span class="method-tag">생성: kNN-LM</span>
+        <span class="method-tag">생성: Retro</span>
+      </div>
+    </div>
+    <div class="method-category">
+      <div class="method-category-title">에이전트 방법</div>
+      <div class="method-row">
+        <span class="method-tag">단일: ReadAgent</span>
+        <span class="method-tag">단일: GraphReader</span>
+        <span class="method-tag">다중: CoA</span>
+        <span class="method-tag">다중: LongAgent</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 위치 인코딩 심화 분석 -->
+<div class="section" id="posembed">
+  <h2>📐 위치 인코딩 심화 분석</h2>
+
+  <h3>RoPE의 수학적 핵심</h3>
+  <div class="formula-box">
+    <div class="formula-title">RoPE 어텐션 점수의 상대성</div>
+    <div class="formula-content">
+      $$a(q, k) = \sum_{j=0}^{d/2-1} \left[(q_{2j}k_{2j} + q_{2j+1}k_{2j+1})\cos(m-n)\theta_j + (q_{2j}k_{2j+1} - q_{2j+1}k_{2j})\sin(m-n)\theta_j\right]$$
+    </div>
+    <div class="formula-note">어텐션 점수가 절대 위치 $m$, $n$이 아닌 <strong>상대 거리 $(m-n)$에만 의존</strong>합니다. 이것이 RoPE가 외삽에 강한 이유입니다.</div>
+  </div>
+
+  <h3>외삽 성능 비교: 파장 관점</h3>
+  <p>RoPE의 주파수 해석: $\theta_j = 10000^{-2j/d}$에서 연관 파장은 $\lambda_{2i} = 2\pi\beta^{2i/d}$입니다. 기본 $\beta=10000$에서 파장 범위는 $2\pi \sim 63K$입니다.</p>
+
+  <div class="bar-row"><div class="bar-label">RoPE (4K)</div><div class="bar-bg"><div class="bar-fill" style="width:20%"></div></div><div class="bar-val">4K</div></div>
+  <div class="bar-row"><div class="bar-label">PI (32K)</div><div class="bar-bg"><div class="bar-fill" style="width:40%; background: linear-gradient(90deg, #6d28d9, #a78bfa);"></div></div><div class="bar-val">32K</div></div>
+  <div class="bar-row"><div class="bar-label">NTK (32K)</div><div class="bar-bg"><div class="bar-fill" style="width:55%; background: linear-gradient(90deg, #5b21b6, #8b5cf6);"></div></div><div class="bar-val">32K+</div></div>
+  <div class="bar-row"><div class="bar-label">YaRN (128K)</div><div class="bar-bg"><div class="bar-fill" style="width:80%; background: linear-gradient(90deg, #4c1d95, #7c3aed);"></div></div><div class="bar-val">128K</div></div>
+  <div class="bar-row"><div class="bar-label">LongRoPE</div><div class="bar-bg"><div class="bar-fill" style="width:95%; background: linear-gradient(90deg, #3730a3, #6d28d9);"></div></div><div class="bar-val">2M+</div></div>
+
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>RoPE의 강점</h4>
+      <ul>
+        <li>상대적 위치 인코딩의 수학적 우아함</li>
+        <li>추가 파라미터 없음 (훈련 불필요)</li>
+        <li>내적 계산과 자연스럽게 통합</li>
+        <li>다양한 외삽 방법의 기반</li>
+        <li>LLaMA, Qwen, Mistral 등 표준 채택</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>RoPE의 한계</h4>
+      <ul>
+        <li>훈련 범위 초과 시 성능 저하</li>
+        <li>고주파 특성 처리 민감</li>
+        <li>외삽 시 미세조정 종종 필요</li>
+        <li>멀티모달 확장 시 별도 처리 필요</li>
+        <li>최적 외삽 파라미터 탐색 비용</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 아키텍처 비교 분석 -->
+<div class="section" id="arch">
+  <h2>🏛️ 아키텍처 심층 비교 분석</h2>
+
+  <h3>핵심 트레이드오프: 표현력 vs. 효율성</h3>
+  <table>
+    <tr><th>아키텍처</th><th>훈련 복잡도</th><th>추론 복잡도</th><th>KV 캐시</th><th>장거리 의존성</th><th>대표 모델</th></tr>
+    <tr><td>Full Attention</td><td>$O(n^2)$</td><td>$O(n)$</td><td>$O(n)$</td><td class="best">최강</td><td>GPT-4, LLaMA3</td></tr>
+    <tr><td>Sparse Attention</td><td>$O(n \cdot w)$</td><td>$O(n \cdot w)$</td><td>$O(n)$</td><td class="warn">양호</td><td>Longformer, NSA</td></tr>
+    <tr><td>SSM (Mamba)</td><td>$O(n)$</td><td>$O(1)$</td><td>고정</td><td class="bad">제한적</td><td>Mamba, RWKV</td></tr>
+    <tr><td>Linear Attention</td><td>$O(n)$</td><td>$O(n)$</td><td>$O(1)$</td><td class="warn">보통</td><td>RetNet, Lightning</td></tr>
+    <tr><td class="best">Hybrid</td><td>중간</td><td>중간</td><td>중간</td><td class="best">강함</td><td>Jamba, Minimax-01</td></tr>
+  </table>
+
+  <h3>하이브리드 아키텍처의 세 가지 방식</h3>
+  <div class="trend-grid">
+    <div class="trend-card">
+      <h5>레이어별 하이브리드</h5>
+      <p>Jamba, Hymba처럼 일부 레이어는 Full Attention, 나머지는 Mamba/SSM. 비율 조정으로 성능과 효율의 균형을 맞춤.</p>
+    </div>
+    <div class="trend-card">
+      <h5>프리필-디코드 분리 (YOCO)</h5>
+      <p>프리필 단계는 Cross-Attention, 디코드는 Self-Only Attention. KV 캐시를 한 번만 계산하여 효율화.</p>
+    </div>
+    <div class="trend-card">
+      <h5>헤드별 하이브리드</h5>
+      <p>같은 레이어에서 일부 헤드는 Full Attention(검색용), 나머지는 SSM(스트리밍용). DuoAttention이 대표적.</p>
+    </div>
+    <div class="trend-card">
+      <h5>교차 레이어 전략</h5>
+      <p>NoPE와 RoPE를 교차: NoPE는 정보 검색, RoPE는 로컬 정보 모델링에 유리. 두 가지 장점 결합.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 평가 체계 -->
+<div class="section" id="eval">
+  <h2>📊 평가 체계 분석</h2>
+
+  <h3>장문맥 이해 평가 패러다임</h3>
+  <table>
+    <tr><th>패러다임</th><th>대표 벤치마크</th><th>특징</th><th>한계</th></tr>
+    <tr><td>NIAH (Needle-in-a-Haystack)</td><td>NIAH, RULER</td><td>직관적, 확장 용이</td><td>실세계 반영 미흡</td></tr>
+    <tr><td>멀티태스크 이해</td><td>LongBench, SCROLLS</td><td>다양한 능력 측정</td><td>과제 간 난이도 불균형</td></tr>
+    <tr><td>추론 벤치마크</td><td>BABILong, SWE-Bench</td><td>복잡 추론 측정</td><td>구성 복잡, 비용 높음</td></tr>
+    <tr><td>퍼플렉서티 (LongPPL)</td><td>LongPPL, GovReport</td><td>효율적 간접 지표</td><td>다운스트림과 상관 약함</td></tr>
+  </table>
+
+  <h3>유효 컨텍스트 길이 격차: 핵심 발견</h3>
+  <table>
+    <tr><th>모델</th><th>주장 길이</th><th>실제 유효</th><th>비율</th></tr>
+    <tr><td>Gemini-1.5-Pro</td><td>1M</td><td>&gt;128K</td><td class="warn">&gt;12.8%</td></tr>
+    <tr><td>GPT-4</td><td>128K</td><td>64K</td><td class="best">50%</td></tr>
+    <tr><td>Llama3.1 (70B)</td><td>128K</td><td>64K</td><td class="best">50%</td></tr>
+    <tr><td>Mixtral-8x22B</td><td>64K</td><td>32K</td><td class="best">50%</td></tr>
+    <tr><td>Qwen2 (72B)</td><td>128K</td><td>32K</td><td class="warn">25%</td></tr>
+    <tr><td>GLM4 (9B)</td><td>1M</td><td>64K</td><td class="bad">6.4%</td></tr>
+    <tr><td>LWM (7B)</td><td>1M</td><td>&lt;4K</td><td class="bad">&lt;0.4%</td></tr>
+  </table>
+
+  <div class="critical-box">
+    <div class="ch">중요한 발견: "지원 길이의 거짓 약속"</div>
+    <p>RULER 연구에 따르면, <strong>대부분 모델의 실제 유효 컨텍스트 길이는 주장 길이의 절반 이하</strong>입니다. 128K를 지원한다고 해도 실제로는 32K~64K에서만 신뢰할 수 있는 성능을 보입니다. 이는 컨텍스트 길이 확장보다 "이미 지원하는 길이 내에서의 성능 향상"이 동등하게 중요함을 시사합니다.</p>
+  </div>
+
+  <h3>장문 생성 평가의 도전</h3>
+  <table>
+    <tr><th>평가 방법</th><th>장점</th><th>단점</th><th>적합 상황</th></tr>
+    <tr><td>ROUGE/BLEU</td><td>빠름, 재현 가능</td><td>긴 글에서 신뢰도 낮음</td><td>요약, 번역</td></tr>
+    <tr><td>인간 평가</td><td>가장 정확</td><td>비용 높음, 느림</td><td>최종 품질 검증</td></tr>
+    <tr><td>LLM-as-Judge</td><td>빠름, 세밀한 평가</td><td>편향 가능, 신뢰성 변동</td><td>오픈엔드 생성</td></tr>
+    <tr><td class="best">ProxyQA / HelloBench</td><td>자동화 + 정확성</td><td>설계 복잡</td><td>사실성, 완전성</td></tr>
+  </table>
+</div>
+
+<!-- 핵심 발견 -->
+<div class="section" id="analysis">
+  <h2>🔎 핵심 분석 발견</h2>
+
+  <h3>Lost-in-the-Middle 현상</h3>
+  <p>Liu et al. (2023)이 발견한 U자형 성능 곡선입니다. 정보가 입력의 시작 또는 끝에 있을 때는 성능이 강하지만, 중간에 있을 때는 급격히 저하됩니다.</p>
+
+  <div class="insight-box">
+    <div class="ih">U자형 성능 곡선의 함의</div>
+    <p>이는 단순한 메모리 한계가 아닙니다. 어텐션 메커니즘의 구조적 편향—시작(Attention Sink 효과)과 끝(최근성 편향)에 대한 과도한 집중—이 원인입니다. FILM, Ziya-Reader 등이 이를 훈련 데이터로 완화합니다.</p>
+  </div>
+
+  <h3>퍼플렉서티와 성능 상관관계</h3>
+  <p>단기 텍스트에서 낮은 퍼플렉서티는 다운스트림 성능과 강하게 상관됩니다. 그러나 장문맥에서는 이 상관이 약해집니다. LongPPL(맥락 무관 토큰 제거)이 이를 개선합니다.</p>
+
+  <h3>검색 헤드 (Retrieval Heads) 발견</h3>
+  <p>Wu et al.은 긴 컨텍스트에서 정보 추출을 담당하는 특화 어텐션 헤드를 발견했습니다. 이 헤드들을 제거하면 모델 패밀리 전반에서 상당한 성능 저하가 발생합니다. RazorAttention은 이를 에코 헤드(동일 토큰 주목)와 귀납 헤드(다음 토큰 주목)로 세분화합니다.</p>
+
+  <h3>RAG vs. LCLM 논쟁</h3>
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>LCLM 우위 상황</h4>
+      <ul>
+        <li>충분한 계산 자원이 있을 때</li>
+        <li>복잡한 다중 문서 추론</li>
+        <li>검색이 어려운 암묵적 정보</li>
+        <li>전체 문서 맥락 이해 필요</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>RAG 우위 상황</h4>
+      <ul>
+        <li>계산 효율성이 중요할 때</li>
+        <li>지식 최신성이 필요할 때</li>
+        <li>정확한 사실 검색 태스크</li>
+        <li>비용 제약이 있을 때</li>
+      </ul>
+    </div>
+  </div>
+  <div class="insight-box">
+    <div class="ih">현재 방향: RAG + LCLM 결합</div>
+    <p>Self-Route 방법(Li et al.)은 모델 자가 평가에 따라 쿼리를 RAG 또는 LCLM으로 동적 라우팅합니다. LongRAG는 더 크고 의미적으로 일관된 검색 단위를 위해 LCLM을 활용합니다.</p>
+  </div>
+</div>
+
+<!-- 트렌드 분석 -->
+<div class="section" id="trend">
+  <h2>📈 연구 트렌드 분석</h2>
+
+  <h3>2019~2025년 주요 발전 타임라인</h3>
+  <div class="impact-timeline">
+    <div class="impact-item">
+      <div class="year">2019</div>
+      <div class="content">
+        <h5>Transformer-XL, XLNet</h5>
+        <p>순환 메커니즘으로 컨텍스트 한계 돌파 시도. 최초 외삽 개념 도입.</p>
+      </div>
+    </div>
+    <div class="impact-item">
+      <div class="year">2020</div>
+      <div class="content">
+        <h5>Longformer, BigBird</h5>
+        <p>스파스 어텐션으로 $O(n^2)$ 문제 완화. 문서 수준 NLP 가능.</p>
+      </div>
+    </div>
+    <div class="impact-item">
+      <div class="year">2021</div>
+      <div class="content">
+        <h5>RoPE, ALiBi, Linformer</h5>
+        <p>상대 위치 임베딩 혁신. RoPE가 LLM 표준이 됨. 선형 어텐션 탐구.</p>
+      </div>
+    </div>
+    <div class="impact-item">
+      <div class="year">2023</div>
+      <div class="content">
+        <h5>Mamba, RetNet, LLaMA-2, YaRN, PI</h5>
+        <p>SSM 패러다임 등장. RoPE 외삽 기법 폭발적 증가. 4K→32K 도약.</p>
+      </div>
+    </div>
+    <div class="impact-item">
+      <div class="year">2024</div>
+      <div class="content">
+        <h5>Gemini 1M, Jamba, vLLM, FlashAttention-3</h5>
+        <p>1M 토큰 실용화. 하이브리드 아키텍처 부상. 인프라 기술 성숙.</p>
+      </div>
+    </div>
+    <div class="impact-item">
+      <div class="year">2025</div>
+      <div class="content">
+        <h5>10M 토큰, Long CoT, Mechanistic Interpretability</h5>
+        <p>o1형 장문 추론 부상. 10M 토큰 시대. 내부 메커니즘 이해 연구.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>주요 트렌드 요약</h3>
+  <div class="trend-grid">
+    <div class="trend-card">
+      <h5>트렌드 1: 하이브리드 아키텍처 부상</h5>
+      <p>Pure Transformer vs. Pure SSM의 이분법에서 벗어나, 두 방식을 레이어·헤드·단계별로 결합하는 하이브리드가 주류가 됨.</p>
+    </div>
+    <div class="trend-card">
+      <h5>트렌드 2: 인프라가 경쟁력의 핵심</h5>
+      <p>모델 아키텍처만큼 FlashAttention, vLLM 같은 시스템 최적화가 실용화의 핵심. 알고리즘·하드웨어 공동 설계 중요성 증가.</p>
+    </div>
+    <div class="trend-card">
+      <h5>트렌드 3: 평가 신뢰성 위기</h5>
+      <p>NIAH의 단순함 한계, 지원 길이 vs. 유효 길이 격차, 자동 평가 지표의 부정확성 등이 "신뢰할 수 있는 평가"를 핫 토픽으로 만듦.</p>
+    </div>
+    <div class="trend-card">
+      <h5>트렌드 4: 데이터 레시피의 중요성</h5>
+      <p>아키텍처 혁신 못지않게 "어떤 데이터로 훈련하는가"가 장문맥 성능을 결정. 합성 데이터와 선호 최적화 연구 급증.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 비판적 평가 -->
+<div class="section" id="critique">
+  <h2>⚖️ 비판적 평가</h2>
+
+  <div class="pros-cons">
+    <div class="pros">
+      <h4>강점 (Strengths)</h4>
+      <ul>
+        <li>현존 LCLM 서베이 중 가장 포괄적인 커버리지</li>
+        <li>30명 이상 전문가의 분업으로 각 섹션 깊이 확보</li>
+        <li>실험적 발견(Lost-in-Middle, Retrieval Heads)의 체계적 정리</li>
+        <li>인프라(§5)까지 다룬 유일한 서베이</li>
+        <li>응용 생태계의 현실적 매핑</li>
+        <li>GitHub 저장소로 지속 업데이트</li>
+      </ul>
+    </div>
+    <div class="cons">
+      <h4>한계 (Limitations)</h4>
+      <ul>
+        <li>130페이지 분량으로 접근성 낮음</li>
+        <li>일부 섹션의 깊이 불균형 (§8 응용이 상대적 얕음)</li>
+        <li>멀티모달 LCLM은 개요 수준</li>
+        <li>2025년 중반 이후 발전 미반영</li>
+        <li>중국 연구 기관 집중으로 서구 시각 희박</li>
+        <li>산업계 폐쇄 모델(GPT-4, Claude) 분석 제한</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="critical-box">
+    <div class="ch">비판적 시각: "길이" 중심 서사의 한계</div>
+    <p>이 서베이는 컨텍스트 길이 자체를 핵심 변수로 다루지만, 실제로는 "얼마나 길게"보다 "얼마나 잘 활용하는가"가 더 중요할 수 있습니다. 유효 컨텍스트 격차 문제가 이를 증명합니다. 미래 연구는 길이 확장보다 "효과적 이용률 향상"에 더 집중해야 할 수 있습니다.</p>
+  </div>
+
+  <div class="insight-box">
+    <div class="ih">영향력 평가</div>
+    <p>이 서베이는 LCLM 연구의 표준 참조 문헌이 될 가능성이 높습니다. 700+ 참고문헌, GitHub 동반 저장소, 30명 이상의 멀티기관 저자는 커뮤니티의 공동 지식 정리 노력의 결실입니다. 특히 실무자에게 "어떤 방법을 언제 선택해야 하는가"의 가이드라인을 제공하는 가치가 큽니다.</p>
+  </div>
+</div>
+
+<!-- 미래 방향 -->
+<div class="section" id="future">
+  <h2>🚀 5가지 미래 연구 방향</h2>
+
+  <table>
+    <tr><th>#</th><th>방향</th><th>핵심 과제</th><th>유망 접근</th></tr>
+    <tr>
+      <td>1</td>
+      <td>o1형 장문 추론</td>
+      <td>CoT 품질, 길이 확장의 어려움</td>
+      <td>KV 캐시 압축, 프롬프트 압축의 추론 특화</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>컨텍스트 확장 · 모델링 능력</td>
+      <td>유효-지원 길이 격차, 강화학습 미탐구</td>
+      <td>Long Context RL, 고품질 데이터 레시피</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>효율적 아키텍처·훈련·배포</td>
+      <td>KV 캐시 HBM 초과, 디코드 하드웨어 부재</td>
+      <td>선형 어텐션, 전용 디코드 하드웨어</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>신뢰할 수 있는 평가 프레임워크</td>
+      <td>자동 지표 한계, 장문 생성 평가 어려움</td>
+      <td>거친→세밀한 평가, LLM-Judge 개선</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>기계론적 해석 가능성</td>
+      <td>검색 헤드 이상의 이해, 길이 실패 원인</td>
+      <td>MI 도구로 위치 임베딩·레이어 상호작용 분석</td>
+    </tr>
+  </table>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  Long Context Language Modeling 심층 분석 리포트 · W22 · 2026-10-19<br>
+  원문: A Comprehensive Survey on Long Context Language Modeling (arXiv:2503.17407)
+</footer>
+
+</body>
+</html>

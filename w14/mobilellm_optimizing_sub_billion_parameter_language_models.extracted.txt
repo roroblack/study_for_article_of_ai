@@ -1,0 +1,1477 @@
+[PAGE 1]
+MobileLLM: Optimizing Sub-billion Parameter Language Models
+for On-Device Use Cases
+ZechunLiu1 ChangshengZhao1 ForrestIandola1 ChenLai1 YuandongTian1 IgorFedorov1
+YunyangXiong1 ErnieChang1 YangyangShi1 RaghuramanKrishnamoorthi1 LiangzhenLai1
+VikasChandra1
+Abstract
+52
+This paper addresses the growing need for ef-
+ficient large language models (LLMs) on mo- 50
+bile devices, driven by increasing cloud costs
+48
+and latency concerns. We focus on designing
+top-quality LLMs with fewer than a billion pa-
+46
+rameters, a practical choice for mobile deploy-
+ment. Contrary to prevailing belief emphasiz- 44
+ingthepivotalroleofdataandparameterquan-
+42
+tityindeterminingmodelquality,ourinvestiga-
+tionunderscoresthesignificanceofmodelarchi-
+40
+tectureforsub-billionscaleLLMs. Leveraging
+d
+d
+e
+in
+e
+g
+p
+s
+a
+h
+n
+a
+d
+ri
+t
+n
+h
+g
+in
+a
+a
+n
+r
+d
+ch
+g
+i
+r
+t
+o
+ec
+u
+t
+p
+u
+e
+r
+d
+es
+-q
+,
+u
+co
+e
+u
+ry
+pl
+a
+e
+t
+d
+te
+w
+nt
+i
+i
+t
+o
+h
+n
+em
+m
+b
+ec
+e
+h
+d
+-
+-
+Cerebras-
+GPT OPT GPT-Neo BLOO M Pythia
+R
+WKV MobileLL M
+anisms, we establish a strong baseline network
+denotedasMobileLLM,whichattainsaremark-
+able 2.7%/4.3% accuracy boost over preceding
+125M/350M state-of-the-art models. Addition-
+ally,weproposeanimmediateblock-wiseweight-
+sharingapproachwithnoincreaseinmodelsize
+and only marginal latency overhead. The re-
+sultant models, denoted as MobileLLM-LS,
+demonstrate a further accuracy enhancement
+of 0.7%/0.8% than MobileLLM 125M/350M.
+Moreover,MobileLLMmodelfamilyshowssig-
+nificantimprovementscomparedtoprevioussub-
+billionmodelsonchatbenchmarks,anddemon-
+stratesclosecorrectnesstoLLaMA-v27BinAPI
+callingtasks,highlightingthecapabilityofsmall
+modelsforcommonon-deviceusecases.
+1.Introduction
+Large language models (LLMs) are permeating various
+facetsofhumanlife,influencingnotonlythewaypeople
+1Meta. Correspondence to: Zechun Liu <zechun-
+liu@meta.com>.
+Proceedings of the 41st International Conference on Machine
+Learning,Vienna,Austria.PMLR235,2024.Copyright2024by
+theauthor(s).
+ycaruccA
+Diameter
+0 125 350 #Params(M)
+Figure1: Averagescoreonzero-shotcommonsensetasks
+forLLMssmallerthan1Bparameters.Eachbubble’sareais
+proportionaltothemodelsizeofavariantinamodelfamily.
+Theresultsofpreviousmethodswereevaluatedusingopen-
+sourceHuggingFacemodelstoensureconsistentevaluation
+procedures. ThefulllistoftasksisinTable3.
+communicateandworkbutalsoshapingeverydayentertain-
+ment experiences. Prominent examples of contemporary
+LLM products, such as ChatGPT and Perplexity AI, pri-
+marily operate in cloud environments. Leading models
+suchasChatGPT4exceed1trillionparameters.1 However,
+envisioningafuturescenariocharacterizedbywidespread
+humanrelianceonLLMsinbothfront-endconversational
+interfaces and back-end operations like recommendation
+system,equatingto∼5%ofindividuals’dailytime. Inthis
+hypotheticalscenario,employingGPT-4ataprocessingrate
+of50tokens/sentailsthedeploymentofaroundonehundred
+millionH100GPUs2,eachcapableof60TFLOPs/s3. This
+computationscale,excludingcommunicationanddatatrans-
+1https://the-decoder.com/gpt-4-has-a-trillion-parameters
+2Detailedcalculationcanbefoundintheappendix.
+3https://www.nvidia.com/en-us/data-center/h100/
+1
+4202
+nuJ
+72
+]GL.sc[
+2v50941.2042:viXra
+
+[PAGE 2]
+MobileLLM:
+MobileLLM
+550
+551
+CPU / GPU / lessthan1billion.
+552
+NPU
+553
+554 ~100 GB/s Wemakethefollowingcontributionstobuildthemostaccu-
+555 SRAM Cache SoClastlevel rateLLMstodateunder1billionparameters. 6
+556 8- 32 MB Hardware Device memorysize DRAMsize
+557 ~10 GB/s AppleA16 iPhone15 24MB 6GB
+558 DRAM AppleA15 iPhone14 32MB 6GB • Contradictorytothescalinglaw(Kaplanetal.,2020),
+559 6-12 GB Google Pixel8 8MB 8GB/12GB(pro) wedemonstratethatdepthismoreimportantthanwidth
+560 ~1 GB/s QCOM Snapdragon8 10MB 8-12GB forsmallLLMs. Adeep-and-thinmodelstructureex-
+561
+562 Fla ~ s 1 h 0 m 0 e G m B ory Table9:Yourcaption celsincapturingabstractconcepts,resultinginsuperior
+563 finalperformance.
+564
+Figure2: Memoryhierarchyinprevalentmobiledevices.
+565 • Werevisitembeddingsharingmethods(Zhangetal.,
+566 DespiteadequateFlashstorage,theoperationalmemoryfor
+2022)andimplementgroupedqueryattention(Ainslie
+567
+executinghigh-speedapplicationspredominantlyresidesin
+568 et al., 2023) in small LLMs to maximize weight uti-
+569 DRAM,typicallyconstrainedto6-12GB. lization.
+570
+571 • Weproposeimmediateblock-wiseweightsharing. In
+572
+573 Table10:Ablation:depthandlayersharing. scenarioswherememorymovementisthelatencybot-
+missionoverhead,isonparwith160Meta-scalecompanies4.
+574 tleneck,weightsharingbetweentwoadjacentblocks
+575 Model #TLahyeere#nHseuadinsgDiemne#rPgaryamcso(Mn)suAmRCp-teioAnRCa-ncdBocoalQrbPoInQAdiSoIxQiAdeHeellmaSiwsa-g OBQA WinoGrande Avg.
+4 20 1280 163.2 42.3 26.3 61.1 62.1 41.6 32.9 33.0 av51o.7idsw4e3.i9ghtmovement,requiringonlycomputingthe
+576 si6onsw1o6uld10p24rese1n3t8.1stagg4e1r.0ing2e6n.5viro61n.8me6n1.t7alc41h.4allen3g2.e0s. 33.5 51.2 43.6
+577 8 14 896 142.6 40.2 26.8 53.7 62.7 41.7 32.9 35.5 b5l1o.7cktw4i3c.2eandincurringminimallatencyoverhead.
+578 130M C1 1 o2 8 nseq1 1 u2 0 entl7 6 y6 4 8 0 ,itis1 1 3 3 i4 2 m. . 1 4 perat4 4 i2 1 v. . 0 0 eth2 2 a6 5 t. . 6 5 we5 5 d9 9 . . o8 3 wn6 6 3 2 s. . i6 6 ze4 4 L1 1 . . 8 6 LMs3 3 .4 4 . . 9 2 3 3 7 6 . . 9 7 5 5 1 0 . . 0 1 4 4 4 3 . . 7 9
+579 24 9 576 132.4 42.1 25.2 61.9 62.9 42.0 35.4 38.6 • W52e.0prop4o5.0se a new family of models, MobileLLM,
+580 F 3 4u 0 2rther 8 7more 5 4 1 4, 2 8cons 1 1 3 3i 5 4d . . 0 6eratio 4 4n 3 3 . .s 2 3 of 2 2 7 6 p. . 7 1 orta5 5 7 7 b. . 5 8 ilit6 6 y3 3 . . 7 3and 4 4 2 1 . . c4 7 omp3 3 u6 6 . . t4 3 a- 3 35 8. . 1 9 sh 5 5 2 2o . . 9 0wcas4 4 i4 5 n. . 5 2 gSOTAperformance. Inasuiteofzero-shot
+5 5 8 8 1 2 ti 6 o 5 2 nalc 3 6 o 2 stp 2 3 0 8 r 4 4 o 8 pel 1 3 t 3 8 h 4 8 e . . 3 0 nece 4 4 s 4 7 . . s 1 9 ity 2 2 t 6 8 o . . 7 8 dep 5 6 9 2 l . . o 0 2 yL 6 6 4 5 L . . 7 2 M 4 4 s 2 2 . . o 4 8 nsm 3 3 6 8 a . . 2 1 rt- 3 3 3 9. . 0 1 ta 5 5s 3 2 . .k 8 6s, M 4 4o 5 7b . . 0 1ileLLM outperforms the previous SOTA
+583 p1 1h0 2ones2 2 4 2and1 1 5 4m3 0 6 8obil3 3e8 7 1 9 . .d4 9evice4 4 9 9s. . 1 9. In2 3 9 1t. . 6 6he c6 5 0 9u. . 6 1rren6 6 7 8t. . 1 2lan4 4 4 2d. . 0 6scap4 4e2 4 . . 7 0of 4 4 1 3 . . 2 7 1 5 52 4 35 . . 4 8M/35 4 4 8 90 . . 6 1Mmodelsby2.7%/4.3%.
+584 380M m 1 1 5 9obile 2 1t 0 8ech 1 1n 2 1 8 5o 0 2logy 3 3 8 7, 6 6i . . 7 3ntegr 4 5a 9 0t . .i 2 8ng 3 3a 0 0n . . 6 9LL 5 5 9 6M . . 1 3 li 6 6k 7 9e . . 7 1th 4 4e 4 3 . . 3 8LLaM 4 4 3 5 . . 2 2A- 4 3 1 9 . . 0 6 5 5 4 4 . . 2 5 4 4 8 8 . . 7 8
+585 24 16 1024 373.8 50.7 33.8 58.8 68.6 43.5 45.0 40.0 • In54.d9own4s9t.4ream tasks, such as Chat and API calling,
+586 v2 3 28 2 7B 1 1 (5 4 Tou9 8 v6 9 r0 6 on e3 3 t7 8 1 0 a. . 1 3 l., 204 5 29 1 . . 37 7 b)3 3 w0 3 . . 5 2 ith 85 5 9 7 -. . 5 6 bit6 6 w8 7 . . 1 9 eig4 4 h5 2 . . t1 9 s pro4 4 4 6 v. . 9 0 es 4 3 3 7 . . 4 7 M 5 5o 5 3 . .b 5 9ile 4 4 9 8L . . 6 9LMmodelfamilysignificantlyoutperforms
+587 p4r6ohibi1t2ively768expen37s4i.7vedu5e0.t7oli3m1.4itati5o9.n4sin67.m8 ai4n3.-3mem46o.2ry 43.8 56.2 49.8
+588 (D 6 4 6 RAM 1 2 0 0)ca1 6 p2 4 8 0 a0city 3 1 7 5s 6 5o . . 2 6urce. 5 4 0 2A . . 5 1 pr 3 2e 1 6v . . 8 9alen 6 6 1 1t . . 0 4me 6 6m 7 2 . . 4 2ory 4 4 3 1h . . 8 3ierar 4 3c 6 4 . .h 0 3y 4 3 0 5. . 1 1 e5 5 q5 1 u. . 6 5 ivale4 4 n9 4 . . t5 3 ly-sized models. In an API calling task,
+589 6 16 1024 131.7 42.3 26.5 58.0 61.3 42.8 33.3 34.8 M5o2.b3ile43L.9LM-350Mevenachievesacomparableexact-
+590 in8mob1i4le d8e9v6ices13i6s.0depic43t.e0d i2n4.7Fig5u9r.3e 26.2.4Wi4t2h.0DR3A4.6M 39.3 50.8 44.5
+591 130M c 1 1a 2 8paciti 1 1e 2 0sra 7 6n 6 4 8 0ging 1 1f 2 2r 7 6o . . 9 3m6G 4 4 3 3B . . 3 3 fo 2 2r 6 7 . .t 6 5hei 5 6P 8 0 . .h 7 4on 6 6e 3 4 . . 3 615 4 4a 1 2n . . 6 7d12 3 3 6 5G . . 0 9B 3 3 7 7 . . 8 6 m5 5 2 3 a. . 1 4 tchsc4 4 o4 5 . . 9 7 reasamuchlargerLLaMA-v27Bmodel.
+592 24 9 576 126.3 44.4 27.7 57.5 64.0 42.4 37.1 35.1 53.9 45.2
+fo30rtheG8 oog51l2ePix1e28l.88Pro44(.8Hris2t7o.4v,2590.222;64G.5oo4g3l.5e,20327.30), 38.0 52.5 45.8
+593 42 7 448 128.4 43.9 27.9 62.3 63.6 42.9 37.1 36.3 • W52e.8furth45e.8r demonstrate that our design philosophy
+594 a6m2 obil6eap3p84shou1l2d8.1notex43c.2eed216.40%5o9.f7th6e3.D7 R4A2.5M,s3in7.1ce 37.7 51.8 45.3
+595 D1 5 R0 AM2 3 4 2 iss1 2 h5 0 3 4 a6 8 red3 3 w6 7 3 0 i. . t8 0 hthe5 5 0 0 o. . 5 6 pera3 3 2 1 t. . i0 2 ng6 5 s0 8 y. . 0 6 stem6 6 8 7 . . 3 1 an4 4 d2 3 . . 7 7 other4 4 5 3 a. . 9 2 p- 4 4 0 1. . 5 3 sc 5 5 6 5a . . 9 4les e 4 4f 9 8f . .e 6 9ctively to larger models, with results for
+596 12 22 1408 362.3 50.3 31.9 57.8 67.4 43.7 45.4 42.5 M5o5.b0ile49L.2LM-600M/1B/1.5BdetailedinAppendixA.
+597 380M p1 1 l5 9 icatio2 1 n0 8 s(M1 1 2 1 8 5 a0 2 llad3 3 i6 5 e8 8 . . t8 9 al.,25 5 3 2 0. . 4 5 12).3 3 2 2 T. . 1 7 his6 6 m1 0 . . 9 0 oti6 6 v8 8 a. . 0 7 tes4 4 3 3 d. . 5 8 eploy4 4 6 6 i. . n6 8 g 4 4 1 2 . . 5 9 5 5 4 7 . . 9 6 5 5 0 0 . . 2 6
+598 su24b-bil1li6on1p02a4ram3e5t6e.5r LL5M0.7s. 3A1.d1dit5i9o.2nal6l9y.1, fa4c2.t7orin4g6.4in 40.9 53.7 49.2
+599 L 2 3L 8 2Men 1 1 5 4ergy 9 8 6 9c 0 6onsu 3 3 5 6m 3 2 . .p 9 7tion 4 5( 9 10 . . 1 5.1J 3 3/ 0 2t . .o 9 0ken 5 6 8 0p . . 7 9er 6 6b 8 8i . .l 2 7lio 4 4n 4 3 . . 3 6inm 4 4o 6 6d . . 0 7el 4 4 0 2 . .2 5 1.Im 5 5p 4 5 . . 9 3rovi 4 5n 9 0 . . 1 1gSub-billionScaleLLMDesign
+600 46 12 768 357.4 51.9 31.6 60.4 69.2 43.7 47.2 43.8 54.0 50.2
+601 parameters(Hanetal.,2016;Malladietal.,2012)),a7B-
+602 parameter LLM consumes 0.7 J/token. A fully charged In this section, we present the evolutionary path from a
+603 baseline sub-billion parameter model to the new state-of-
+604 iPhone,withapproximately50kJofenergy,cansustainthis
+the-artmodels(Figure3). Weexploreboth125Mand350M
+modelinconversationforlessthan2hoursatarateof10
+11
+modelsanddemonstrateconsistentimprovementsinboth
+tokens/s,withevery64tokensdraining0.2%ofthebattery.
+cases. Foron-deviceusecaseswheremodelsizeisamajor
+Thesedemandsconvergeonasingularimperative:theadop- constraint, how toallocate the limited weightparameters
+tion of compact models for on-device execution. By uti- effectivelybecomesmorecriticalthanever.Wefirstpropose
+lizing a sub-billion model, such as a 350M 8-bit model astrongbaselinemodelnamedMobileLLMbytestingout
+consumingonly0.035J/token,aniPhonecansupportcon- four model design techniques that are beneficial for sub-
+versationaluseanentireday. Moreover,thedecodingspeed billionscaleLLMs,including(1)adoptingSwiGLUFFN
+canbesignificantlyenhanced,asexemplifiedbythebench- (Dauphinetal.,2017);(2)forcinglanky(deepandthin)ar-
+markresultsofthe125Mmodel,capableofoperatingat50 chitectures(3)revisitingembeddingsharingmethod(Zhang
+tokens/s,comparedtothestate-of-the-artiPhoneAppMLC etal.,2022)(4)utilizinggroupedqueryattention(Chowdh-
+ChatutilizingtheLLaMA7Bmodelat3∼6tokens/second5. eryetal.,2023). Thenwedevelopanimmediateblock-wise
+Inlightoftheseconsiderations,ourpaperismotivatedby layer-sharingmethodthatfurtherboostsaccuracywithout
+thedesignandimplementationofLLMswithparameters incurringanyadditionalmemoryoverheadandwithonly
+4https://twitter.com/soumithchintala/status/1748074223187173724 6Our pre-training code is available at https://github.
+5https://llm.mlc.ai com/facebookresearch/MobileLLM.
+2
+
+[PAGE 3]
+MobileLLM
+for small models. By changing the vanilla FFN (FC →
+ReLU → FC)toSwiGLU,Theaverageperformanceon
+zero-shotreasoningtasksisboostedfrom42.6to43.9for
+the125Mmodel. Therefore,weuseSwiGLUinFFNfor
+theexperimentsafterward.
+2.2.2.ARCHITECTUREDEPTHVSWIDTH
+Aprevalentbelief(Kaplanetal.,2020)inthefieldsuggests
+that the performance of transformer models is primarily
+determined by the number of parameters, the size of the
+trainingdataset,andthenumberoftrainingiterations. This
+beliefpositsthatarchitecturaldesignshavenegligibleim-
+pact on the transformer model’s performance. However,
+ourfindingsindicatethatthismaynotholdtrueforsmaller
+models.
+Ourexperimentalresults,specificallyforsmallmodelswith
+Figure3: Designroadmapofsub-billionsizedtransformer
+limitedmodelcapacity,revealsthatgoingdeeperismore
+models. The foreground and background bars represent
+crucialthangoingwiderforperformanceimprovement. We
+theaveragedaccuracyonzero-shotcommonsensereason-
+conductedanextensivestudyinvolvingthetrainingof19
+ing tasks for 125M and 350M models, respectively. The
+models,including9modelswith∼125Mparametersand
+125Mmodel,initiallya12-layer768-dimensionstructure,
+10 models with ∼350M parameters. Each model is de-
+is enhanced via improving feed-forward network design,
+signedwithasimilarsizebutvariedintermsofdepthand
+networkdepthadjustments,andweight-sharingstrategies.
+width. We experiment on eight zero-shot common sense
+Thedetailedaccuracyofeachmodificationcanbefoundin
+reasoning tasks, as well as question answering and read-
+theappendix.
+ingcomprehensionbenchmarks. Ourfindingsconsistently
+demonstrate that deeper and thinner models outperform
+their shallower and wider counterparts. Figure 4 (a) and
+slightlatencyoverheadinthememory-boundedLMdecod- (b)illustratethesuperiorperformanceofdeepernetworks
+ing process. We denote our model with layer sharing as acrossmostzero-shotreasoningtasks,includingARC-easy,
+MobileLLM-LS. ARC-challenge,PIQA,HellaSwag,OBQA,WinoGrande.
+Particularly,thistrendisevenmorepronouncedontheTQA
+2.1.TrainingSetup andRACEdatasets,asshowninFigure4(c)-(f). Detailed
+modelconfigurationsandresultscanbeseenintheappendix.
+Our experiments are conducted on 32 A100 GPUs, with
+Ourfindingssuggestthatmodelswith30oreven42layers
+each GPU having a batch size of 32. We performed ex-
+perform significantly better than those with 12 layers for
+ploratoryexperimentswith120kiterationson0.25Ttokens.
+transformermodelssizedaround125M.Thisfindingissur-
+Subsequently,thetopmodelsreportedinTable3andTable
+prisingconsideringthenumberoflayersinmostprevious
+4,aretrainedwith480kiterationson1Ttokens.
+125M models (Zhang et al., 2022; Black et al., 2022) is
+We evaluate the pre-trained model on zero-shot com- limitedto12.
+mon sense reasoning tasks, including ARC-easy, ARC-
+challenge(Clarketal.,2018),BoolQ(Clarketal.,2019), 2.2.3.EMBEDDINGSHARING
+PIQA (Bisk et al., 2020), SIQA (Sap et al., 2019), Hel-
+Insub-billionscalelanguagemodels, theembeddinglay-
+laSwag(Zellersetal.,2019),OBQA(Mihaylovetal.,2018),
+ersconstituteasignificantportionoftheparametercount.
+WinoGrande(Sakaguchietal.,2021),aswellasquestionan-
+Forinstance,withanembeddingdimensionof512anda
+sweringandreadingcomprehensiontasksusingTQA(Joshi
+vocabulary size of 32k, the input and output embedding
+etal.,2017)andRACEdataset(Laietal.,2017).
+layerseachcomprise16millionparameters. Together,these
+embeddinglayersaccountformorethan20%ofthetotal
+2.2.BuildingaStrongBaseline
+parametersofa125M-parametermodel. Contrastingly,this
+2.2.1.FEED-FORWARDNETWORKCHOICE proportionisconsiderablylowerinlargerlanguagemodels.
+Forexample,theinputandoutputembeddingsonlyaccount
+Wefirstinvestigateactivationfunctionscommonlyusedin for3.7%ofthetotalnumberofparametersintheLLaMA-
+feed-forward networks (FFNs) and find that the state-of- 7Bmodel(Touvronetal.,2023a)andamere0.7%inthe
+the-art SwiGLU (Dauphin et al., 2017) is also beneficial
+3
+
+[PAGE 4]
+MobileLLM
+(c) 125M model, TQA (d) 350M model, TQA
+(a) 125M model, Zero-shot reasoning (b) 350M model, Zero-shot reasoning
+(e) 125M model, RACE (f) 350M model, RACE
+Figure4: Undercomparablemodelsizes,deeperandthinnermodelsgenerallyoutperformtheirwiderandshallowercoun-
+terpartsacrossvarioustaskssuchaszero-shotcommonsensereasoning,questionanswering,andreadingcomprehension.
+Table1: Ablationstudyoninput-outputembeddingsharingwitha30-layermodelwith512embeddingdimension, on
+zero-shotcommon-sensereasoningtasks. Theincreaseddepth(↑depth)modelhas32layers.
+Model #Params ARC-e ARC-c BoolQ PIQA SIQA HS OBQA WinoGrande Avg.
+Withoutemb-share 135M 43.6 26.1 58.0 62.5 42.6 36.5 37.5 51.5 44.8
++emb-share 119M 44.4 26.0 56.2 62.8 43.1 35.9 36.0 52.6 44.6
++emb-share,↑depth 125M 43.3 26.4 54.4 64.7 43.5 36.9 38.5 52.6 45.0
+LLaMA-70B model. This disparity might elucidate why
+embeddingsharingwasinitiallyproposedandimplemented
+inOPTmodels(Zhangetal.,2022)butwassubsequently
+disregardedinrecentdesignsofLLMs.
+Inthedevelopmentofsub-billionscalelanguagemodels,we
+revisittheconceptofinput-outputembeddingsharing. The
+inputembeddinginLLMmodelsmapsthetokenIDinthe (a)125M (b)350M
+vocabularytothecorrespondingtokenembeddingandhasa
+dimensionof(vocab_size,embedding_dim). Conversely, Figure5: Ablationstudyonnumberofheadsandkv-heads.
+theoutputfully-connectedlayermapstheembeddingdimen- Here, the ratio denotes the number of heads divided by
+sionbacktothelogitspredictionacrossthevocabulary,with thenumberofkv-heads. Averagedaccuracyonzero-shot
+aweightsizeof(vocab_size,embedding_dim). Byshar- reasoningtasksisreported.
+ingtheembedding,wereusetheinputembeddingweights
+astheoutputfullyconnectedlayerweights,resultingina
+moreefficientandcompactmodelarchitecture. nique for maximizing weight utilization and optimizing
+modelperformancegivenalimitedmodelstoragebudget.
+Weexperimentona30-layer125Mmodel. InTable1,we
+demonstratethatsharingtheinputandoutputembeddings
+2.2.4.NUMBEROFHEADSANDKV-HEADS
+reducesthenumberofparametersby16M,approximately
+11.8% of total parameters with a 0.2 points drop in aver- Wenowinvestigatetheoptimalheadsizeforsmalltrans-
+ageaccuracy. Themarginalaccuracydropcanbereadily formermodels. Thetrade-offbetweenmoresemanticsper
+restoredbyreallocatingthesavedparameterstoaddmore headdimensionandmorenon-linearcombinationsofmulti-
+layers. Increasing the depth to 32 layers produces a 0.4 pleheadsisakeyconsiderationinchoosingtheheadsize.
+pointsaccuracygainwhilestillmaintaining10Mfewerpa- In addition, most previous studies have typically used an
+rameters compared to the original 135M model. Similar identicalnumberofkey-valueheadstoqueryheadsinsub-
+resultsarealsoobservedin350Mmodels. Thesefindings billionparameterlanguagemodels. Instead,wefoundthat
+furthersuggestthatembeddingsharingisavaluabletech- groupedqueryattention,whichisinitiallydesignedforre-
+4
+
+[PAGE 5]
+MobileLLM
+ducing key-value cache size in LLMs (Chowdhery et al., Input Input Input
+2023;Ainslieetal.,2023),canalsoeffectivelyreducere- Block Block Block
+dundancyinkey-valueheadsinsmallLMs. Groupedquery
+Block Block Block attentioncanbeviewedasanotherformofweight-sharing
+for weight re-utilization, where the number of key-value Block Block Block
+headsis1/nthatofqueryheads,andthekv-headsarere-
+Block
+peated n times in computing attention scores and output Block Block
+togetherwiththequery. Here,n ∈ Z+ denotesapositive Block
+Block Block
+integerthatthenumberofqueryheadsaredivisibleby.
+Block
+Block Block
+Toestablishasolidfoundationforastate-of-the-artsmall
+transformermodel,weconductedexperimentstodetermine Output Output Output
+thedesirableheadsizeon125Mand350Mmodels. Results (b) (c) (d)
+inFigure5showthatusing16queryheadsproducesthebest
+results. Additionally,reducingthenumberofkv-headsfrom
+16to4resultedincomparableaccuracyforthe125Mmodel
+andonly0.2pointsaccuracydropinthe350Mmodelwith
+almost10%modelsizereduction. Theseresultsserveasa
+guidelineinourmodelarchitecturedesign. Byadoptingthe
+groupedqueryattention(GQA)andmeanwhileincreasing
+theembeddingdimensiontomaintainthemodelsize,the
+accuracyof125Mfurtherincreasesby0.4points,indicating
+GQA as a favorable method to further squeeze out small
+model’spotential.
+Insummary,wetestedoutfourstate-of-the-arttechniques
+beneficial to small model designs, including FFN with
+SwiGLU, deep and thin architecture, embedding sharing,
+andgroupedqueryattention. Combiningthesetechniques,
+we build a strong baseline small LLM and we name it
+MobileLLM.
+2.3.LayerSharing
+ThefindingsinSection2.2.2ontheimpactoflayerdepth
+versuswidthsuggestdeeperlayersarefavorableforsmall
+transformermodels. Thismotivatesustoinvestigatelayer
+sharingasastrategytoincreasethenumberofhiddenlayers
+without additional model storage cost. This approach is
+particularlyhelpfulinon-devicescenarioswheremodelsize
+isamajorconstraint.
+Surprisingly,theexperimentalfindingsshowthataccuracy
+enhancementcanbeachievedbysimplyreplicatingtrans-
+formerblocks, withoutnecessitatingarchitecturalmodifi-
+cations or an enlargement of the model size. We further
+examined three different weight-sharing strategies, illus-
+tratedinFigure6. ResultsinTable2indicatethattherepeat-
+overlayer-sharingstrategyproducesthebestperformance
+amongimmediateblock-wiserepeat,repeatall-over,andre-
+versesharingstrategies. However,consideringthehardware
+memoryhierarchy(Figure2),theSRAMforcomputingis
+typicallylimitedtoaround20MB.Thiscapacityisusually
+onlysufficienttoholdasingletransformerblock.Therefore,
+placing sharedweights inthe cacheand computingthem
+twiceimmediatelycanavoidtheneedtotransferweightsbe-
+…
+… …
+Block
+Block
+Block
+Output
+(a)
+…
+Block
+MHSA+FFN
+Input
+=
+Figure 6: (a) Baseline model without layer sharing; (b)
+Immediateblock-wisesharing;(c)Repeat-all-oversharing;
+(d)Reversesharing. Atransformerblockcontainsthemulti-
+headself-attention(MHSA)andthefeed-forwardnetwork
+(FFN). While repeat-all-over sharing has slightly higher
+performance,immediateblock-wisesharingbestutilizesthe
+cachebecausethesharedweightscanstayinthecacheand
+beimmediatelycomputedtwice.
+tweentheSRAMandDRAM,resultinginimprovedoverall
+executionspeedforauto-regressiveinference.Consequently,
+wehaveoptedfortheimmediateblock-wisesharingstrategy
+inourmodeldesign. Wedenotetheproposedmodelwith
+layersharingasMobileLLM-LS.
+3.Experiments
+3.1.ExperimentalSettings
+WetrainMobileLLMfromscratchusingAdamoptimizer
+(Kingma & Ba, 2014) with a weight decay of 0.1. The
+experiments are conducted using 32 A100 GPUs, with a
+batchsizeof32oneachGPU.Theinitiallearningrateisset
+to2e-3andfollowsacosinelearning-ratedecaystrategy.We
+performquickexplorationexperimentswith120kiterations
+on0.25TtokensandtrainthebestmodelsreportedinTables
+3and4with480kiterationson1Ttokens.
+3.2.MainResults
+Wecomparethefinalperformanceonzero-shotcommon
+sensereasoningtasks,questionanswering,andreadingcom-
+prehension tasks. The results of baseline methods were
+evaluatedusingtheiropen-sourceHuggingFacemodelsto
+ensureconsistentevaluationprocedures.
+Zero-shot Common Sense Reasoning Table 3 presents
+acomparisonbetweenourproposedmodel,MobileLLM,
+andstate-of-the-artsub-billionparametermodels,including
+the early open-sourced LLMs, OPT (Zhang et al., 2022),
+BLOOM (Scao et al., 2022), and recent releases such as
+5
+
+[PAGE 6]
+MobileLLM
+Table2: Ablationstudyoflayer-sharingstrategyonzero-shotcommonsensereasoningtasks.
+Model Sharingmethod ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+baseline 41.6 25.7 61.1 62.4 43.1 34.4 36.9 51.6 44.6
+125M Immediateblock-wiseshare 43.9 27.9 61.5 64.3 41.5 35.5 35.1 50.2 45.0
+Repeat-all-overshare 43.6 27.1 60.7 63.4 42.6 35.5 36.9 51.7 45.2
+Reverseshare 43.8 26.0 58.9 62.9 42.2 35.2 36.8 52.2 44.8
+baseline 50.8 30.6 62.3 68.6 43.5 45.1 43.8 52.4 49.6
+350M Immediateblock-wiseshare 51.5 30.8 59.6 68.2 43.9 47.7 44.7 55.0 50.2
+Repeat-all-overshare 53.5 33.0 61.2 69.4 43.2 48.3 42.2 54.6 50.7
+Reverseshare 50.7 32.2 61.0 68.8 43.8 47.4 43.1 53.8 50.1
+Table3: Zero-shotperformanceonCommonSenseReasoningtasks. MobileLLMdenotestheproposedbaselinemodel
+andMobileLLM-LSisintegratedwithlayersharingwiththe#layercountinglayerswithdistinctweights.
+Model #Layers #Params ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+Cerebras-GPT-111M 10 111M 35.8 20.2 62.0 58.0 39.8 26.7 29.0 48.8 40.0
+LaMini-GPT-124M 12 124M 43.6 26.0 51.8 62.7 42.1 30.2 29.6 49.2 41.9
+Galactica-125M 12 125M 44.0 26.2 54.9 55.4 38.9 29.6 28.2 49.6 40.9
+OPT-125M 12 125M 41.3 25.2 57.5 62.0 41.9 31.1 31.2 50.8 42.6
+GPT-neo-125M 12 125M 40.7 24.8 61.3 62.5 41.9 29.7 31.6 50.7 42.9
+Pythia-160M 12 162M 40.0 25.3 59.5 62.0 41.5 29.9 31.2 50.9 42.5
+RWKV-169M 12 169M 42.5 25.3 59.1 63.9 40.7 31.9 33.8 51.5 43.6
+MobileLLM-125M 30 125M 43.9 27.1 60.2 65.3 42.4 38.9 39.5 53.1 46.3
+MobileLLM-LS-125M 30 125M 45.8 28.7 60.4 65.7 42.9 39.5 41.1 52.1 47.0
+Cerebras-GPT-256M 14 256M 37.9 23.2 60.3 61.4 40.6 28.3 31.8 50.5 41.8
+OPT-350M 24 331M 41.9 25.7 54.0 64.8 42.6 36.2 33.3 52.4 43.9
+Pythia-410M 24 405M 47.1 30.3 55.3 67.2 43.1 40.1 36.2 53.4 46.6
+RWKV-430M 24 430M 48.9 32.0 53.4 68.1 43.6 40.6 37.8 51.6 47.0
+BLOOM-560M 24 559M 43.7 27.5 53.7 65.1 42.5 36.5 32.6 52.2 44.2
+Cerebras-GPT-590M 18 590M 42.6 24.9 57.7 62.8 40.9 32.0 33.2 49.7 43.0
+MobileLLM-350M 32 345M 53.8 33.5 62.4 68.6 44.7 49.6 40.0 57.6 51.3
+MobileLLM-LS-350M 32 345M 54.4 32.5 62.8 69.8 44.1 50.6 45.8 57.2 52.1
+Table4: PerformanceonTriviaQAandRACEdatasetsfor thermore,incorporatinglayer-sharinginMobileLLM-LS-
+questionansweringandreadingcomprehensiontasks. 125M results in an additional 0.7 points improvement in
+accuracy. It is noteworthy that MobileLLM-LS-125M
+TQA(F1score) RACE(Acc) achievescomparableorevenhigherresultsthanmostpre-
+Model 1-shot 5-shot 64-shot middle high
+vious 350M models. In the 350M model size category,
+Cerebras-GPT-111M 1.9 3.8 4.4 29.2 24.3
+OPT-125M 8.7 9.6 8.2 34.7 27.5
+MobileLLMsurpassespreviousstate-of-the-artmodelsby
+GPT-Neo-125M 8.0 7.9 5.0 34.7 27.0 morethan4pointswithcomparableorsmallermodelsizes.
+Pythia-160M 2.1 1.4 2.1 30.2 25.1
+MobileLLM-125M 13.9 14.3 12.5 39.7 28.9 Tofurthervalidateourdesignprinciplesunderawiderrange
+MobileLLM-LS-125M 14.2 14.8 14.6 40.7 29.6
+of memory constraints, we extend our model to include
+Cerebras-GPT-256M 5.2 6.8 3.3 31.7 26.2
+OPT-350M 11.0 12.3 10.4 37.1 28.0 MobileLLM-600M,1B,and1.5Bconfigurations.Thecom-
+Pythia-410M 12.4 13.8 12.8 39.1 29.7 prehensiveresultsaredetailedintheAppendixA.
+BLOOM-560M 8.8 8.9 5.3 37.6 28.2
+Cerebras-GPT-590M 6.4 9.1 4.9 34.6 27.4
+QuestionAnsweringandReadingComprehensionWe
+MobileLLM-350M 22.0 23.9 24.2 45.6 33.8
+MobileLLM-LS-350M 21.4 22.5 22.6 47.3 33.7 evaluatepre-trainedmodelsontheTQAquestionanswering
+benchmark(Joshietal.,2017)andRACEreadingcompre-
+hensionbenchmark(Laietal.,2017). Wefollowtheevalua-
+tionsetupfrom(Touvronetal.,2023a)andreporttheresults
+Galactica(Tayloretal.,2022),Cerebras(Deyetal.,2023), inTable4. Comparingmodelsof125Msize,MobileLLM-
+GPT-neo(Blacketal.,2022)aswellastheLLManalyzing
+125Mdemonstratesanoteworthyimprovementofover4.3
+suitePythia(Bidermanetal.,2023)andtransformervariants
+pointsontheTQAbenchmarkincontrasttoitspredecessor.
+RWKV(Pengetal.,2023)onzero-shotcommonsenserea- Moreover, the MobileLLM-350M model exhibits a sub-
+soningtasks. Forthe125Mmodelsize,MobileLLMfavor-
+stantialperformanceincreaseofapproximately10points
+ablyoutperformspreviousmodelssuchasOPT,GPT-Neo,
+compared to other 350M-sized models. For the reading
+andGalacticaatthesamemodelsizebyasignificantmargin. comprehensiontasks,MobileLLMmodelfamilyalsoex-
+Additionally,MobileLLM-125Machieves3.8pointsand
+hibitssignificantlyhigherscoresthanprecedingsub-billion
+2.7pointshigheraccuracythanPythia-160MandRWKV-
+parametermodels.
+169Mwhilebeing22%and26%smaller,respectively. Fur-
+6
+
+[PAGE 7]
+MobileLLM
+Table5:BenchmarkresultsonAlpacaEval(Evaluator:GPT- Table6: APIcallingevaluationscore. EM /EM
+intent structure
+4;Referencemodel: text-davinci-001)andMT-Bench. measurestheexactmatchinAPIcalling.R1/RLreferstothe
+Rouge-1/-Lscoremeasuringthequalityofagentresponse.
+Model MT-Bench(score) AlpacaEval(win%)
+numberofparameters<200M Model EM intent EM structure R1 RL
+OPT-125M 1.21 3.91 OPT-350M 56.1 38.6 37.1 35.3
+GPT-Neo-125M 1.06 1.01 Pythia-410M 62.2 44.7 43.1 41.1
+Pythia-160M 1.01 0.63 BLOOM-560M 64.7 37.9 36.9 34.6
+MobileLLM-125M 2.33 24.07 MobileLLM-350M 65.3 48.8 46.8 44.6
+MobileLLM-LS-125M 2.52 23.79 LLaMA-v27B 62.8 50.9 56.5 54.3
+200M<numberofparameters<1B
+OPT-350M 1.37 6.80
+Pythia-410M 1.62 13.87
+tionstoinvokecorrespondingAPIs7.Forinstance,giventhe
+BLOOM-560M 1.73 10.29
+MobileLLM-350M 3.28 47.08 input"Helpmesetanalarmat7:30AM"themodeloutputs
+MobileLLM-LS-350M 3.16 48.20 {API:"alarm(time="7:30am")"}. Additionally,themodel
+numberofparameters>1B generates an agent response: "Sure! Your alarm is set to
+7:30AM."
+Pythia-1B 1.70 16.62
+BLOOM-1.1B 2.37 19.90 ToadaptLLMsforthistask,wecreateasyntheticdataset
+Falcon-1.3B 2.54 30.38
+with5000trainingsamplesand2500testingsamples. Each
+OPT-1.3B 2.24 38.84
+sampleinvolves8conversationturnsonaverage. Detailed
+examplesofthisdatasetareprovidedintheappendix. The
+pre-trainedmodelsundergofine-tuningonthetrainingset
+3.3.DownstreamTasks for 4 epochs, utilizing the Adam optimizer with a linear-
+decaylearningratestartingat2e-5andaweightdecayof
+Tovalidatetheeffectivenessofsub-billionscalemodelsfor
+0.01.
+on-deviceapplications,weassesstheirperformanceintwo
+crucialon-devicetasks: ChatandAPIcalling. Table6showsthatMobileLLM-350Mdemonstratescom-
+parableintentandstructureexactmatchscorestoLLaMA-
+3.3.1.CHAT v2 7B, where high intent scores indicate the correct pre-
+We fine-tune MobileLLM models, as well as previous diction of the API user intends to call, while structural
+exactmatchscoresreflecttheproficiencyinpredictingcon-
+state-of-the-art(SoTA)modelssourcedfromHuggingFace
+tentwithinAPIfunctions. DespitelowerRougescoresin
+checkpoints for chat-based tasks, and evaluate them un-
+MobileLLM-350Mcomparedto7Bmodels,itiscrucialto
+der identical settings to ensure consistency. We evaluate
+notethatAPIcallingprioritizescorrectAPIinvocation. The
+two benchmarks: AlpacaEval (Li et al., 2023), a single-
+resultssuggestthatcertaincommonscenariosinon-device
+runchatbenchmark, andMT-Bench(Zhengetal.,2023),
+applications are not particularly challenging, and smaller
+a multi-run chatbenchmark. Theresultspresented inTa-
+ble5showcasethatMobileLLMmodelssignificantlyout-
+modelslikeMobileLLM-350Mcanadeptlyhandleit.
+performpreviousstate-of-the-artsub-billionscalemodels,
+surpassingevenmodelswith1billionparameters. Notably, 3.4.CompatibilitywithQuantization
+MobileLLM-LS-350M achieves a remarkable win rate
+Wefurtherconductper-tokenmin-maxpost-trainingquan-
+of 48.2% when compared to the baseline GPT-3 model tization (PTQ) experiments on both MobileLLM and
+(text-davinci-001). Consideringtheself-winrateofGPT-3 MobileLLM-LS models with 125M and 350M model
+is 50%, it is noteworthy that MobileLLM-LS-350M ob-
+sizes trained on 0.25T tokens. Figure 7 shows that em-
+tainscomparablechatperformanceasthisbaselinemodel.
+ploying W8A8 PTQ yields a modest accuracy reduction
+Visualizations of chat examples in the appendix also un-
+oflessthan0.5pointsandremainscompatiblewithlayer
+derscoretheimpressivequalityofresponsesgeneratedby
+sharing.
+MobileLLMmodels.
+3.5.KnowledgeDistillation
+3.3.2.APICALLING
+Sofar,wetrainedcompactmodelsfromscratchusingnext
+APIcallingisacommonon-deviceapplication,particularly
+tokensashardlabels. WeexploredKnowledgeDistillation
+incollaborationwithaudio-to-textmodelsforassistantfunc-
+(KD)of125Mand350MmodelswithLLAMA-v27Bas
+tionalities. LeveragingLLMsforAPIcallinginvolvesthe
+conversionofnaturallanguageinputsintoJSONconfigura- 7https://platform.openai.com/docs/guides/function-calling
+7
+
+[PAGE 8]
+MobileLLM
+51
+50
+49
+48
+47
+46
+45
+125M Layer share 125M 350M Layer share 350M
+ycaruccA
+consumptionofLLMs,anewstreamofresearchdirection
+BF16
+haveemergedtodownsizeLLMstoenableon-deviceinfer-
+W8A8
+ence. Thesemethodsinclude:
+ModelCompression. Numerousmodelcompressionmeth-
+odsaredevelopedforLLMs,includingpruning(Xiaetal.,
+2023b),sparsity(Sunetal.,2023;Xiaetal.,2023a;Fran-
+tar&Alistarh,2023),andquantization(Liuetal.,2023a;
+Dettmersetal.,2022;Kimetal.,2023;Frantaretal.,2022;
+Xiaoetal.,2023;Yaoetal.,2022;Liuetal.,2023c;b;Fran-
+tar et al., 2022). Our research is complementary to these
+techniques.AsalsosubstantiatedinSection3.4,ourmethod-
+Figure7: ComparisonbetweenBFloat16modeland8-bit
+ologyiscompatiblewithquantization.
+weight8-bitactivationpost-trainingquantizedmodel.
+Small Model Design. A limited number of studies have
+exploredcompactmodelarchitectures,suchasTinyLLaMA
+Table 7: Latency analysis of MobileLLM-125M (30
+(Timiryasov&Tastet,2023). However,eventhesmallest
+layers), MobileLLM-LS-125M (2×30 layers, adjacent
+TinyLLaMA exceeds 1 billion parameters, making them
+blockssharingweights),anda60-layernon-sharedweight
+still prohibitive for many on-device applications. Some
+model,withconsistentconfigurationsinallotheraspects.
+researchproposeslargemodelarchitecturesalongsidetheir
+smallerLLMvariantsinamodelfamily(Zhangetal.,2022;
+Load Init Execute
+Scaoetal.,2022;Blacketal.,2022;Deyetal.,2023)oran
+MobileLLM 39.2ms 1361.7ms 15.6ms
+analyticalsuitecontainingsmallLLMvariants(Biderman
+MobileLLM-LS 43.6ms 1388.2ms 16.0ms
+et al., 2023). However, these models are not optimized
+60-layernon-shared 68.6ms 3347.7ms 29.0ms
+undertheconstraintofsub-billionparametersandtherefore
+maynotbeoptimal.
+ateacher. Unfortunately,KDincreasestrainingtime(slow- NeuralArchitectureSearch. NAShasgarneredsubstan-
+downof2.6−3.2×)andexhibitscomparableorinferior tialattentionintherealmofconvolutionalneuralnetworks,
+accuracytolabel-basedtraining(detailsinappendix). particularlyinthecontextofvisiontasks(Tan&Le,2019;
+Zoph & Le, 2016; Wu et al., 2019; Guo et al., 2020). In
+contrast,withinthetransformerdomain,theprevailingcon-
+3.6.On-deviceProfiling
+sensus posits that the model architecture exerts minimal
+We measure the latency for MobileLLM-125M and influence on accuracy, provided the total number of pa-
+MobileLLM-LS-125MFP16modelsviaExecuTorch8on
+rametersremainsconsistent(Kaplanetal.,2020). Onlya
+iPhone13(iOS17.2.1),withMetalPerformanceShaders limitednumberofstudieshavedevelopedNASalgorithms
+(MPS)backend9. Modelloading,initialization,andexecu- forlanguagetransformers,targetingatBERTmodels(Xu
+tion time are reported in Table 7. Specifically, execution et al., 2021; Jawahar et al., 2023; Ganesan et al., 2021).
+timeisaveragedover50iterations. Ourcurrentinvestigation,focusingontheinterplaybetween
+depth and width, can be conceptualized as a meticulous
+ResultsinTable7reflectsthatthroughweightsharingand
+gridsearchwithinthedepthspace. Theoutcomesofthat
+doubling the number of layers, MobileLLM-LS incurs
+studychallengetheprevalentorthodoxysurroundingscaling
+onlya2.2%increaseinloadingandinitializationtimecom-
+laws,proposingthatdeepandthinarchitecturesdemonstrate
+paredtoMobileLLM, attributabletotheirsimilarmodel
+higherperformanceforcompactLLMs.
+sizes. Executiontimealsoexperiencesamere2.6%over-
+head, benefitting from data locality. In contrast, a model WeightSharing. Weightsharingisanintuitivestrategyfor
+with a doubled number of layers without weight sharing optimizingmodelweightutilizationwithinfixedparame-
+exhibitsasubstantial143%riseinloadingandinitialization terconstraints. WhiletheOPTfamily(Zhangetal.,2022)
+timeandan86%increaseinexecutiontime. andsubsequentworks(Blacketal.,2022)leverageweight
+sharingbetweeninputandoutputembeddings,limitedre-
+4.RelatedWork searchhasexploredweightsharingforintermediatelayers
+intransformers(Shenetal.,2022;Reidetal.,2021). Prior
+TheexcellentperformanceofLLMshasfostereditswide effortsoftenentailspecializeddesignsforsharedlayers. In
+applications.Consideringthecomputationalcostandenergy contrast,ourcontributionhighlightsamorestraightforward
+yeteffectivewayofsimplyrepeatingtransformerblocks,
+8https://pytorch.org/executorch-overview
+yielding improved accuracy with a fixed model size and
+9https://pytorch.org/executorch/stable/build-run-mps.html
+8
+
+[PAGE 9]
+MobileLLM
+minimallatencyincrease. nay,J.,Malartic,Q.,etal. Thefalconseriesofopenlan-
+guagemodels. arXivpreprintarXiv:2311.16867,2023.
+EfficientAttentionandImplementation. Intherealmof
+efficienttransformerdesign,muchresearchhasfocusedon Bai,J.,Bai,S.,Chu,Y.,Cui,Z.,Dang,K.,Deng,X.,Fan,
+optimizingattentioncomputationthroughmethodslikelow- Y., Ge, W., Han, Y., Huang, F., et al. Qwen technical
+rankapproximation(Wangetal.,2020;Katharopoulosetal., report. arXivpreprintarXiv:2309.16609,2023.
+2020;Xiongetal.,2021)andsparseattention(Kitaevetal.,
+2020; Roy et al., 2021). Another line of work explores Biderman, S., Schoelkopf, H., Anthony, Q. G., Bradley,
+hardware scheduling and weight movement, exemplified H.,O’Brien,K.,Hallahan,E.,Khan,M.A.,Purohit,S.,
+by works such as FlashAttention (Dao et al., 2022) and Prashanth,U.S.,Raff,E.,etal. Pythia: Asuiteforana-
+FlexGen(Shengetal.,2023). Incontrast,ourprimarygoal lyzinglargelanguagemodelsacrosstrainingandscaling.
+istooptimizemodelsizewithoutintroducingnewattention In International Conference on Machine Learning, pp.
+computationorefficienthardwareimplementationmethods. 2397–2430.PMLR,2023.
+Bisk,Y.,Zellers,R.,Gao,J.,Choi,Y.,etal.Piqa:Reasoning
+5.Conclusion aboutphysicalcommonsenseinnaturallanguage. InPro-
+ceedingsoftheAAAIconferenceonartificialintelligence,
+This study focuses on optimizing sub-billion scale mod-
+volume34,pp.7432–7439,2020.
+elsforon-deviceapplications. Ourfindingsindicatethat,
+forsmallermodels,prioritizingdepthoverwidthenhances Black, S., Biderman, S., Hallahan, E., Anthony, Q., Gao,
+modelperformance. Furthermore,byleveragingadvanced L.,Golding,L.,He,H.,Leahy,C.,McDonell,K.,Phang,
+weight-sharing techniques, including embedding sharing, J.,etal. Gpt-neox-20b: Anopen-sourceautoregressive
+grouped query attention, and block-wise weight sharing, languagemodel. arXivpreprintarXiv:2204.06745,2022.
+weachievesignificantenhancementsinweightutilization
+withinstorage-constrainedscenarios. Theresultingmodels Chowdhery,A.,Narang,S.,Devlin,J.,Bosma,M.,Mishra,
+denotedasMobileLLMexhibitsubstantialadvancements G., Roberts, A., Barham, P., Chung, H.W., Sutton, C.,
+inzero-shotcommonsensereasoning,questionanswering, Gehrmann,S.,etal. Palm: Scalinglanguagemodeling
+and reading comprehension tasks compared to previous withpathways. JournalofMachineLearningResearch,
+SoTAmethods. Lastbutnotleast,wedemonstratetheef- 24(240):1–113,2023.
+fectivenessofthefine-tunedMobileLLMmodelsintwo
+Clark,C.,Lee,K.,Chang,M.-W.,Kwiatkowski,T.,Collins,
+prevalenton-deviceusecases: chatandAPIcalling,under-
+M.,andToutanova,K. Boolq: Exploringthesurprising
+scoringtheiradeptnessinhandlingsuchtasks.
+difficulty of natural yes/no questions. arXiv preprint
+arXiv:1905.10044,2019.
+Acknowledgment
+Clark,P.,Cowhey,I.,Etzioni,O.,Khot,T.,Sabharwal,A.,
+WethankHansongZhangforhisvaluablecontributionto Schoenick, C., andTafjord, O. Thinkyouhavesolved
+setting up the latency measurement environment on iOS, questionanswering? tryarc,theai2reasoningchallenge.
+andthefullsupportfromthePyTorchedgeteam. arXivpreprintarXiv:1803.05457,2018.
+Dao,T.,Fu,D.,Ermon,S.,Rudra,A.,andRé,C. Flashat-
+ImpactStatement
+tention: Fastandmemory-efficientexactattentionwith
+Thispaperadvocatesfortheadoptionofsub-billionscale io-awareness. AdvancesinNeuralInformationProcess-
+largelanguagemodelsinon-deviceapplications,aimingto ingSystems,35:16344–16359,2022.
+mitigateenergyconsumptionduringLLMinference. The
+Dauphin,Y.N.,Fan,A.,Auli,M.,andGrangier,D. Lan-
+proposedapproachispromisinginalleviatingcomputational
+guagemodelingwithgatedconvolutionalnetworks. In
+costsassociatedwithLLMdeployment.
+Internationalconferenceonmachinelearning,pp.933–
+941.PMLR,2017.
+References
+Dettmers,T.,Lewis,M.,Belkada,Y.,andZettlemoyer,L.
+Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y.,
+Llm.int8(): 8-bitmatrixmultiplicationfortransformers
+Lebron,F.,andSanghai,S. GQA:Traininggeneralized atscale. arXivpreprintarXiv:2208.07339,2022.
+multi-querytransformermodelsfrommulti-headcheck-
+points. InEMNLP,2023. Dey,N.,Gosal,G.,Khachane,H.,Marshall,W.,Pathria,R.,
+Tom,M.,Hestness,J.,etal.Cerebras-gpt:Opencompute-
+Almazrouei,E.,Alobeidli,H.,Alshamsi,A.,Cappelli,A., optimallanguagemodelstrainedonthecerebraswafer-
+Cojocaru,R.,Debbah,M.,Goffinet,É.,Hesslow,D.,Lau- scalecluster. arXivpreprintarXiv:2304.03208,2023.
+9
+
+[PAGE 10]
+MobileLLM
+Frantar,E.andAlistarh,D. Sparsegpt: Massivelanguage Katharopoulos, A., Vyas, A., Pappas, N., and Fleuret, F.
+modelscanbeaccuratelyprunedinone-shot. InInter- Transformersarernns: Fastautoregressivetransformers
+nationalConferenceonMachineLearning,pp.10323– withlinearattention. InInternationalconferenceonma-
+10337.PMLR,2023. chinelearning,pp.5156–5165.PMLR,2020.
+Frantar,E.,Ashkboos,S.,Hoefler,T.,andAlistarh,D. Gptq: Kim, S., Hooper, C., Gholami, A., Dong, Z., Li,
+Accurate post-training quantization for generative pre- X., Shen, S., Mahoney, M. W., and Keutzer, K.
+trainedtransformers. arXivpreprintarXiv:2210.17323, Squeezellm: Dense-and-sparse quantization. arXiv
+2022. preprintarXiv:2306.07629,2023.
+Ganesan,V.,Ramesh,G.,andKumar,P. Supershaper: Task- Kingma,D.P.andBa,J. Adam: Amethodforstochastic
+agnosticsuperpre-trainingofbertmodelswithvariable optimization. arXivpreprintarXiv:1412.6980,2014.
+hidden dimensions. arXiv preprint arXiv:2110.04711,
+2021. Kitaev, N., Kaiser, Ł., and Levskaya, A. Reformer: The
+efficienttransformer. arXivpreprintarXiv:2001.04451,
+Google. Pixel 8 pro tech specs. https: 2020.
+//store.google.com/gb/product/pixel_
+8_pro_specs,2023. Lai, G., Xie, Q., Liu, H., Yang, Y., and Hovy, E. Race:
+Large-scalereadingcomprehensiondatasetfromexami-
+Guo,Z.,Zhang,X.,Mu,H.,Heng,W.,Liu,Z.,Wei,Y.,and nations. arXivpreprintarXiv:1704.04683,2017.
+Sun,J. Singlepathone-shotneuralarchitecturesearch
+withuniformsampling. InComputerVision–ECCV2020: Li, X., Zhang, T., Dubois, Y., Taori, R., Gulrajani, I.,
+16thEuropeanConference,Glasgow,UK,August23–28, Guestrin,C.,Liang,P.,andHashimoto,T.B. Alpacae-
+2020,Proceedings,PartXVI16,pp.544–560.Springer, val: An automatic evaluator of instruction-following
+2020. models. https://github.com/tatsu-lab/
+alpaca_eval,2023.
+Han, S., Liu, X., Mao, H., Pu, J., Pedram, A., Horowitz,
+M.A.,andDally,W.J. Eie: Efficientinferenceengine Liu,J.,Gong,R.,Wei,X.,Dong,Z.,Cai,J.,andZhuang,
+on compressed deep neural network. ACM SIGARCH B. Qllm: Accurate and efficient low-bitwidth quan-
+ComputerArchitectureNews,44(3):243–254,2016. tization for large language models. arXiv preprint
+arXiv:2310.08041,2023a.
+Hinton, G., Vinyals, O., Dean, J., et al. Distilling
+the knowledge in a neural network. arXiv preprint Liu, S.-y., Liu, Z., Huang, X., Dong, P., and Cheng, K.-
+arXiv:1503.02531,2(7),2015. T. Llm-fp4: 4-bitfloating-pointquantizedtransformers.
+arXivpreprintarXiv:2310.16836,2023b.
+Hristov, V. A16 bionic explained: what’s
+new in apple’s pro-grade mobile chip? Liu,Z.,Oguz,B.,Zhao,C.,Chang,E.,Stock,P.,Mehdad,
+https://www.phonearena.com/news/ Y.,Shi,Y.,Krishnamoorthi,R.,andChandra,V. Llm-qat:
+A16-Bionic-explained-whats-new_ Data-freequantizationawaretrainingforlargelanguage
+id142438,2022. models. arXivpreprintarXiv:2305.17888,2023c.
+Jawahar,G.,Yang,H.,Xiong,Y.,Liu,Z.,Wang,D.,Sun, Malladi, K. T., Lee, B. C., Nothaft, F. A., Kozyrakis, C.,
+F.,Li,M.,Pappu,A.,Oguz,B.,Abdul-Mageed,M.,etal. Periyathambi, K., and Horowitz, M. Towards energy-
+Mixture-of-supernets: Improvingweight-sharingsuper- proportionaldatacentermemorywithmobiledram. ACM
+nettrainingwitharchitecture-routedmixture-of-experts. SIGARCH Computer Architecture News, 40(3):37–48,
+arXivpreprintarXiv:2306.04845,2023. 2012.
+Joshi, M., Choi, E., Weld, D. S., and Zettlemoyer, L. Mihaylov,T.,Clark,P.,Khot,T.,andSabharwal,A. Can
+Triviaqa: A large scale distantly supervised challenge a suit of armor conduct electricity? a new dataset
+dataset for reading comprehension. arXiv preprint for open book question answering. arXiv preprint
+arXiv:1705.03551,2017. arXiv:1809.02789,2018.
+Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Peng,B.,Alcaide,E.,Anthony,Q.,Albalak,A.,Arcadinho,
+Chess,B.,Child,R.,Gray,S.,Radford,A.,Wu,J.,and S.,Cao,H.,Cheng,X.,Chung,M.,Grella,M.,GV,K.K.,
+Amodei, D. Scaling laws for neural language models. et al. Rwkv: Reinventing rnns for the transformer era.
+arXivpreprintarXiv:2001.08361,2020. arXivpreprintarXiv:2305.13048,2023.
+10
+
+[PAGE 11]
+MobileLLM
+Reid,M.,Marrese-Taylor,E.,andMatsuo,Y. Subformer: Touvron,H.,Lavril,T.,Izacard,G.,Martinet,X.,Lachaux,
+Exploringweightsharingforparameterefficiencyingen- M.-A.,Lacroix,T.,Rozière,B.,Goyal,N.,Hambro,E.,
+erativetransformers. arXivpreprintarXiv:2101.00234, Azhar,F.,etal. Llama:Openandefficientfoundationlan-
+2021. guagemodels. arXivpreprintarXiv:2302.13971,2023a.
+Roy,A.,Saffar,M.,Vaswani,A.,andGrangier,D. Efficient Touvron, H., Martin, L., Stone, K., Albert, P., Almahairi,
+content-based sparse attention with routing transform- A., Babaei, Y., Bashlykov, N., Batra, S., Bhargava, P.,
+ers. TransactionsoftheAssociationforComputational Bhosale,S.,Bikel,D.,Blecher,L.,Ferrer,C.C.,Chen,
+Linguistics,9:53–68,2021. M.,Cucurull,G.,Esiobu,D.,Fernandes,J.,Fu,J.,Fu,W.,
+Fuller,B.,Gao,C.,Goswami,V.,Goyal,N.,Hartshorn,
+Sakaguchi,K.,Bras,R.L.,Bhagavatula,C.,andChoi,Y.
+A.,Hosseini,S.,Hou,R.,Inan,H.,Kardas,M.,Kerkez,
+Winogrande: Anadversarialwinogradschemachallenge
+V.,Khabsa,M.,Kloumann,I.,Korenev,A.,Koura,P.S.,
+at scale. Communications of the ACM, 64(9):99–106,
+Lachaux,M.-A.,Lavril,T.,Lee,J.,Liskovich,D.,Lu,Y.,
+2021.
+Mao,Y.,Martinet,X.,Mihaylov,T.,Mishra,P.,Molybog,
+I.,Nie,Y.,Poulton,A.,Reizenstein,J.,Rungta,R.,Saladi,
+Sap,M.,Rashkin,H.,Chen,D.,LeBras,R.,andChoi,Y.
+K.,Schelten,A.,Silva,R.,Smith,E.M.,Subramanian,R.,
+Socialiqa: Commonsensereasoningaboutsocialinterac-
+Tan,X.E.,Tang,B.,Taylor,R.,Williams,A.,Kuan,J.X.,
+tions. arXivpreprintarXiv:1904.09728,2019.
+Xu,P.,Yan,Z.,Zarov,I.,Zhang,Y.,Fan,A.,Kambadur,
+Scao,T.L.,Fan,A.,Akiki,C.,Pavlick,E.,Ilic´,S.,Hesslow, M.,Narang,S.,Rodriguez,A.,Stojnic,R.,Edunov,S.,
+D., Castagné, R., Luccioni, A. S., Yvon, F., Gallé, M., andScialom,T.Llama2:Openfoundationandfine-tuned
+etal.Bloom:A176b-parameteropen-accessmultilingual chatmodels,2023b.
+languagemodel. arXivpreprintarXiv:2211.05100,2022.
+Wang, S., Li, B. Z., Khabsa, M., Fang, H., and Ma, H.
+Shen,Z.,Liu,Z.,andXing,E. Slicedrecursivetransformer. Linformer: Self-attentionwithlinearcomplexity. arXiv
+InEuropeanConferenceonComputerVision,pp.727– preprintarXiv:2006.04768,2020.
+744.Springer,2022.
+Wu,B.,Dai,X.,Zhang,P.,Wang,Y.,Sun,F.,Wu,Y.,Tian,
+Sheng,Y.,Zheng,L.,Yuan,B.,Li,Z.,Ryabinin,M.,Chen, Y.,Vajda,P.,Jia,Y.,andKeutzer,K. Fbnet: Hardware-
+B.,Liang,P.,Ré,C.,Stoica,I.,andZhang,C. Flexgen: awareefficientconvnetdesignviadifferentiableneural
+High-throughputgenerativeinferenceoflargelanguage architecture search. In Proceedings of the IEEE/CVF
+modelswithasinglegpu. InInternationalConference conferenceoncomputervisionandpatternrecognition,
+onMachineLearning,pp.31094–31116.PMLR,2023. pp.10734–10742,2019.
+Sun,M.,Liu,Z.,Bair,A.,andKolter,J.Z. Asimpleand Wu, M., Waheed, A., Zhang, C., Abdul-Mageed, M.,
+effective pruning approach for large language models. and Aji, A. F. Lamini-lm: A diverse herd of distilled
+arXivpreprintarXiv:2306.11695,2023. models from large-scale instructions. arXiv preprint
+arXiv:2304.14402,2023.
+Tan, M. and Le, Q. Efficientnet: Rethinking model scal-
+ingforconvolutionalneuralnetworks. InInternational Xia, H., Zheng, Z., Li, Y., Zhuang, D., Zhou, Z., Qiu,
+conferenceonmachinelearning,pp.6105–6114.PMLR, X., Li, Y., Lin, W., and Song, S. L. Flash-llm: En-
+2019. abling cost-effective and highly-efficient large genera-
+tive model inference with unstructured sparsity. arXiv
+Taylor,R.,Kardas,M.,Cucurull,G.,Scialom,T.,Hartshorn, preprintarXiv:2309.10285,2023a.
+A.,Saravia,E.,Poulton,A.,Kerkez,V.,andStojnic,R.
+Galactica: A large language model for science. arXiv Xia, M., Gao, T., Zeng, Z., andChen, D. Shearedllama:
+preprintarXiv:2211.09085,2022. Acceleratinglanguagemodelpre-trainingviastructured
+pruning. arXivpreprintarXiv:2310.06694,2023b.
+Thawakar,O.,Vayani,A.,Khan,S.,Cholakal,H.,Anwer,
+R.M.,Felsberg,M.,Baldwin,T.,Xing,E.P.,andKhan, Xiao,G.,Lin,J.,Seznec,M.,Wu,H.,Demouth,J.,andHan,
+F.S. Mobillama: Towardsaccurateandlightweightfully S. Smoothquant: Accurate and efficient post-training
+transparentgpt. arXivpreprintarXiv:2402.16840,2024. quantizationforlargelanguagemodels. InInternational
+Conference on Machine Learning, pp. 38087–38099.
+Timiryasov, I. and Tastet, J.-L. Baby llama: knowledge PMLR,2023.
+distillation from an ensemble of teachers trained on a
+smalldatasetwithnoperformancepenalty.arXivpreprint Xiong, Y., Zeng, Z., Chakraborty, R., Tan, M., Fung, G.,
+arXiv:2308.02019,2023. Li,Y.,andSingh,V. Nyströmformer: Anyström-based
+11
+
+[PAGE 12]
+MobileLLM
+algorithmforapproximatingself-attention. InProceed-
+ings of the AAAI Conference on Artificial Intelligence,
+volume35,pp.14138–14148,2021.
+Xu,J.,Tan,X.,Luo,R.,Song,K.,Li,J.,Qin,T.,andLiu,
+T.-Y. Nas-bert: task-agnosticandadaptive-sizebertcom-
+pressionwithneuralarchitecturesearch. InProceedings
+of the 27th ACM SIGKDD Conference on Knowledge
+Discovery&DataMining,pp.1933–1943,2021.
+Yao, Z., Yazdani Aminabadi, R., Zhang, M., Wu, X., Li,
+C.,andHe,Y. Zeroquant: Efficientandaffordablepost-
+training quantization for large-scale transformers. Ad-
+vances in Neural Information Processing Systems, 35:
+27168–27183,2022.
+Zellers,R.,Holtzman,A.,Bisk,Y.,Farhadi,A.,andChoi,
+Y. Hellaswag:Canamachinereallyfinishyoursentence?
+arXivpreprintarXiv:1905.07830,2019.
+Zhang, P., Zeng, G., Wang, T., and Lu, W. Tinyllama:
+Anopen-sourcesmalllanguagemodel. arXivpreprint
+arXiv:2401.02385,2024.
+Zhang, S., Roller, S., Goyal, N., Artetxe, M., Chen, M.,
+Chen, S., Dewan, C., Diab, M., Li, X., Lin, X. V.,
+etal.Opt:Openpre-trainedtransformerlanguagemodels.
+arXivpreprintarXiv:2205.01068,2022.
+Zheng,L.,Chiang,W.-L.,Sheng,Y.,Zhuang,S.,Wu,Z.,
+Zhuang,Y.,Lin,Z.,Li,Z.,Li,D.,Xing,E.,etal. Judging
+llm-as-a-judgewithmt-benchandchatbotarena. arXiv
+preprintarXiv:2306.05685,2023.
+Zoph, B. and Le, Q. V. Neural architecture search with
+reinforcementlearning.arXivpreprintarXiv:1611.01578,
+2016.
+12
+
+[PAGE 13]
+MobileLLM
+Appendix
+A.ScalingUptoLargerModelArchitectures
+Inthispaper,weprimarilyinvestigatedtwomodelsizes,MobileLLM-125MandMobileLLM-350M.Inthissection,we
+extendedourdesignprinciples—SwiGLU,deeperarchitecture,grouped-queryattention,andembeddingsharing—tolarger
+models,pre-trainingMobileLLM-600M,1B,and1.5Bvariants. Thisexpansionfacilitatesabroaderrangeofapplications
+acrossdifferentmemoryconstraints. Table8comparesMobileLLMwithvariousgeneral-purpose10pre-trainedmodels,
+includingi.e. OPT(Zhangetal.,2022),BLOOM(Scaoetal.,2022),GPT-neo(Blacketal.,2022),Pythia(Bidermanetal.,
+2023),Falcon(Almazroueietal.,2023),TinyLlama(Zhangetal.,2024),Cerebras-GPT(Deyetal.,2023),Galactica(Taylor
+etal.,2022),RWKV(Pengetal.,2023),LaMini-GPT(Wuetal.,2023),Qwen(Baietal.,2023)aswellasarecentmodel
+MobiLlama(Thawakaretal.,2024)releasedafterMobileLLM.
+TheresultsinTable8demonstratethatMobileLLMconsistentlysurpassespreviousmodelsofsimilarscale. Notably,
+MobileLLM-1.5Bachievesanaverageaccuracyof59.4pointsonzero-shotcommonsensereasoningtasks,outperforming
+thepreviousstate-of-the-artmodel,Qwen1.5-1.8B,by2.9pointsdespitethelatterhavingmoreparameters. Thedetailed
+architecturespecificationsofMobileLLMcanbefoundinTable9.
+Table8: Zero-shotperformanceonCommonSenseReasoningtasksforMobileLLM-600M,1Band1.5B.Thehighestand
+second-highestaveragescoreswithineachmodel-sizecategoryarehighlighted.
+Model ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+Qwen1.5-500M 54.7 32.1 46.9 68.9 46.0 48.8 37.7 55.0 48.8
+BLOOM-560M 43.7 27.5 53.7 65.1 42.5 36.5 32.6 52.2 44.2
+Cerebras-GPT-590M 42.6 24.9 57.7 62.8 40.9 32.0 33.2 49.7 43.0
+MobiLlama-800M 52.0 31.7 54.6 73.0 43.3 52.3 42.5 56.3 50.7
+MobileLLM-600M 58.1 35.8 61.0 72.3 44.9 55.9 47.9 58.6 54.3
+Pythia-1B 49.9 30.4 58.7 69.2 43.3 47.4 38.6 52.2 48.7
+MobiLlama-1B 59.7 38.4 59.2 74.5 44.9 62.0 43.7 59.0 55.2
+Falcon-1B 59.5 38.4 63.9 74.6 44.6 62.9 45.6 60.9 56.3
+BLOOM-1.1B 47.6 27.3 58.6 67.0 42.4 42.2 36.6 53.8 46.9
+TinyLlama-1.1B 59.2 37.1 58.1 72.9 43.9 59.1 44.7 58.8 54.2
+MobileLLM-1B 63.0 39.0 66.7 74.4 45.0 61.4 46.8 62.3 57.3
+Cerebras-GPT-1.3B 47.4 28.3 57.3 66.9 43.1 38.2 38.4 52.1 46.5
+Galactica-1.3B 59.8 34.3 61.4 63.9 42.0 40.9 33.8 54.9 48.9
+GPT-neo-1.3B 51.3 33.0 61.8 70.9 43.7 48.6 41.2 54.5 50.6
+OPT-1.3B 54.4 31.7 58.4 71.5 44.7 53.7 44.6 59.1 52.3
+LaMini-GPT-1.5B 59.9 39.1 77.0 71.9 45.9 50.9 44.4 57.5 55.8
+RWKV-1.5B 56.2 33.8 61.8 72.3 44.7 52.8 41.8 54.7 52.3
+BLOOM-1.7B 50.9 31.2 61.7 70.0 43.2 47.2 36.2 56.1 49.6
+Qwen1.5-1.8B 61.1 36.5 68.3 74.1 47.2 60.4 42.9 61.2 56.5
+Cerebras-GPT-2.7B 53.8 32.3 55.0 71.0 43.3 48.9 40.6 55.7 50.1
+GPT-neo-2.7B 55.8 34.3 62.4 72.9 43.6 55.6 40.0 57.9 52.8
+OPT-2.7B 56.6 34.6 61.8 74.5 45.6 60.2 48.2 59.6 55.1
+Pythia-2.8B 59.4 38.9 66.1 73.8 44.5 59.6 45.0 59.4 55.8
+BLOOM-3B 55.1 33.6 62.1 70.5 43.2 53.9 41.6 58.2 52.3
+RWKV-3B 60.1 39.1 58.6 74.5 45.1 59.8 44.6 59.1 55.1
+MobileLLM-1.5B 67.5 40.9 65.7 74.8 46.4 64.5 50.5 64.7 59.4
+Table9: DetailedarchitecturespecificationsofMobileLLM."EmbDim"denotestheembeddingdimensionand"Hidden
+Dim"representsthedimensioninsidethefeed-forwardnetwork.
+Model #Layer #Head #KV-Head EmbDim HiddenDim #Params
+MobileLLM-125M 30 9 3 576 1536 124.6M
+MobileLLM-350M 32 15 5 960 2560 345.3M
+MobileLLM-600M 40 18 6 1152 3072 603.1M
+MobileLLM-1B 54 20 5 1280 3584 1.0B
+MobileLLM-1.5B 54 25 5 1600 4352 1.5B
+10Modelspre-trainedforspecificdownstreamtaskswereexcludedtoensureafaircomparison.
+13
+
+[PAGE 14]
+MobileLLM
+B.ImpactofEachDesignChoice
+Thissectionpresentscomprehensivetabulatedresultsfortheimprovingsub-billionscaleLLMdesignexperiments,atthe
+modelsizesof125Mand350M.LookingattheresultsinTable10,transitioningfromthetraditionalFeedforwardNetwork
+(FC →ReLU →FC)toSwiGLUyieldsanaccuracyimprovementof1.3%forbothmodelsizes. Furtherincreasingthe
+modeldepthenhancesaccuracyby0.9%/1.1%for125M/350Mmodels,respectively. Then,introducinginputandoutput
+embeddingsharingachievesaparameterreductionofapproximately10%,whilewithonlymarginalaccuracydropsof
+0.2%for125Mand0.6%for350Mmodels. Additionally,followinginfindingsinSectionD,weincorporategroupedquery
+attentionwithaheaddimensionequalto64,andaheadnumbertonear4×tothekv-headnumber,whileincreasingthe
+embeddingdimensiontopreservemodelsize. Thismodificationfurtherresultsinaperformanceboostof0.4%/0.7%for
+125M/350Mmodels. CombiningthesetechniquesestablishesastrongbaselinenetworkdenotedasMobileLLM. Finally,
+theimmediateblock-wiseweight-sharingtechniquecontributesanadditionalaccuracygainof1.1%formodelstrainedon
+0.25trilliontokens,resultinginthemodelMobileLLM-LS. FinalmodelsincludingMobileLLMandMobileLLM-LS
+aretrainedwith1trilliontokens.
+Table10: Ablationstudyontheimpactofeachdesignchoiceonthemodelaccuracyonzero-shotcommonsensereasoning
+tasks. Corresponding to the bar chart in Figure 3. Here, L, H, H denotes the number of layers, heads, kv-heads,
+KV
+respectively,anddimdenotestheembeddingdimension.
+Techniques L H HKV Dim #Params(M) ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+125M
+Baselinemodel 12 12 12 768 134.1 41.3 25.2 57.5 62.0 41.9 31.1 31.2 50.8 42.6
++SwiGLUinFFN 12 12 12 768 134.1 43.1 28.9 58.1 62.3 42.3 34.6 31.5 50.1 43.9
++Usedeep-thinstructure 30 8 8 512 135.0 43.6 26.1 58.0 62.5 42.6 36.5 37.5 51.5 44.8
++Embeddingshare 30 8 8 512 118.6 44.4 26.0 56.2 62.8 43.1 35.9 36.0 52.6 44.6
++Grouped-queryattention 30 9 3 576 124.6 45.5 27.7 58.3 64.6 41.9 36.4 35.4 50.4 45.0
+(Trainon1Ttoken) 30 9 3 576 124.6 43.9 27.1 60.2 65.3 42.4 38.9 39.5 53.1 46.3
++Layersharing 30 9 3 576 124.6 44.4 27.0 61.5 65.1 43.0 37.6 37.8 52.0 46.1
+(Trainon1Ttoken) 30 9 3 576 124.6 45.8 28.7 60.4 65.7 42.9 39.5 41.1 52.1 47.0
+350M
+Baselinemodel 15 20 20 1280 376.8 50.3 27.6 53.8 68.1 44.1 42.6 40.1 52.4 47.4
++SwiGLUinFFN 15 20 20 1280 386.7 49.2 30.6 59.1 67.7 44.3 43.2 41.0 54.2 48.7
++Usedeep-thinstructure 32 14 14 896 380.3 50.7 31.4 59.4 67.8 43.3 46.2 43.8 56.2 49.8
++Embeddingshare 32 14 14 896 351.6 49.9 32.0 60.3 67.9 43.2 47.0 38.9 54.8 49.2
++Grouped-queryattention 32 15 5 960 345.3 51.4 31.3 61.0 68.1 43.6 47.2 41.6 55.4 49.9
+(Trainon1Ttoken) 32 15 5 960 345.3 53.8 33.5 62.4 68.6 44.7 49.6 40.0 57.6 51.3
++Layersharing 32 15 5 960 345.3 51.9 35.2 59.6 68.9 43.4 47.2 43.3 58.4 51.0
+(Trainon1Ttoken) 32 15 5 960 345.3 54.4 32.5 62.8 69.8 44.1 50.6 45.8 57.2 52.1
+C.DepthvsWidth
+Weprovidenetworkdepthversuswidthexplorationresultsonzero-shotreasoningtasksinTable11,aswellasresultson
+questionansweringandreadingcomprehensiontasksinTable12. Thefindingsindicatethatshallowarchitectureswithfewer
+than10layersperformpoorlyinreasoningorhandlingcomprehensiontasks. Modelswith10-20layersexhibitimproved
+accuracy,whilefurtherincreasingdepthcontinuestoprovidesignificantbenefitsacrossallthreetasks. Notably,theoptimal
+depthisfoundtobenear30layersforsub-billionscalemodels.
+D.NumberofHeadsandKey-ValueHeads
+Weprovidedetailedexperimentalresultsassessingtheimpactofthenumberofattentionheadsandkey-valueheadson
+zero-shotreasoningaccuracyinTable13. Ourstudyinvolvestwobaselinearchitectures: an8-layer125Mmodelwithan
+embeddingdimensionof896,anda15-layer350Mmodelwithanembeddingdimensionof1280. Weconductheadsize
+sweepsin{8,16,32}. ThefindingsshowninTable13indicatethatusing16heads,withaheaddimensioncloseto64,and
+4key-valueheads,yieldsthebestaccuracyandmemorytrade-off. Thissettingservesasaguidingprincipleinourmodel
+architecturedesign.
+E.Layer-SharingNumberAblation
+Weextendedourinvestigationtodeterminetheoptimalnumberoflayerrepetitions. Theexperimentinvolvedthe8-layer
+125Mmodelwithanembeddingdimensionof896andthe15-layer350Mmodelwithanembeddingdimensionof1280.
+14
+
+[PAGE 15]
+MobileLLM
+Table11: Ablationstudyondepthversuswidthinarchitecturedesign,illustratedinFigure4(a)(b). Forcompactmodels,
+prioritizingdepthoverwidthyieldssuperiorperformance,assessedthroughzero-shotcommonsensereasoningtasks.
+#Layer #Heads Dim #Params(M) ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+4 20 1280 163.2 42.0 26.1 61.0 61.5 41.3 32.9 31.4 49.8 43.3
+6 16 1024 142.6 42.2 25.5 51.0 62.6 41.6 33.5 32.1 50.0 42.3
+8 14 896 138.1 43.6 25.5 48.6 61.8 40.9 34.0 37.5 52.0 43.0
+12 12 768 134.1 43.1 28.9 58.1 62.3 42.3 34.6 31.5 50.1 43.9
+18 10 640 132.4 41.0 25.5 59.3 62.6 41.6 34.2 36.7 50.1 43.9
+24 9 576 132.4 43.6 27.0 59.7 63.8 42.0 36.2 33.7 52.2 44.8
+30 8 512 135.0 43.6 26.1 58.0 62.5 42.6 36.5 37.5 51.5 44.8
+42 7 448 134.6 43.3 26.1 57.8 63.3 41.7 36.3 35.9 52.0 44.5
+62 6 384 134.3 44.1 26.7 59.0 64.7 42.4 36.2 33.1 51.3 44.7
+5 32 2048 388.0 47.9 28.8 62.2 65.2 42.8 38.1 39.0 52.6 47.1
+10 24 1536 381.4 49.1 29.6 60.6 67.1 44.0 42.7 41.2 54.4 48.6
+12 22 1408 379.9 49.9 31.6 59.1 68.2 42.6 44.0 43.7 53.8 49.1
+15 20 1280 386.7 49.2 30.6 59.1 67.7 44.3 43.2 41.0 54.2 48.7
+19 18 1152 376.3 50.8 30.9 56.3 69.1 43.8 45.2 39.6 54.5 48.8
+24 16 1024 373.8 50.7 33.8 58.8 68.6 43.5 45.0 40.0 54.9 49.4
+28 15 960 371.1 51.7 33.2 57.6 67.9 42.9 46.0 37.7 53.9 48.9
+32 14 896 380.3 50.7 31.4 59.4 67.8 43.3 46.2 43.8 56.2 49.8
+46 12 768 374.7 49.7 30.5 59.5 68.1 45.1 44.9 43.4 55.5 49.6
+66 10 640 376.2 50.5 31.8 61.0 67.4 43.8 46.0 40.1 55.6 49.5
+Table12: Ablationstudyondepthvs. widthinarchitecturedesignonTQAandRACEdatasets,depictedinFigure4(c-f).
+TQA(F1score) RACE(Acc)
+#Layer #Heads Dim #Params(M) 1-shot 5-shot 64-shot middle high
+4 20 1280 163.2 2.0 3.9 3.9 33.2 26.0
+6 16 1024 142.6 3.5 4.9 4.6 29.2 25.5
+8 14 896 138.1 4.2 5.2 4.7 29.2 24.3
+12 12 768 134.1 5.1 6.1 6.3 35.6 27.3
+18 10 640 132.4 4.7 6.8 5.2 34.3 27.4
+24 9 576 132.4 5.9 7.2 7.3 35.3 28.6
+30 8 512 135.0 6.2 6.8 6.9 34.2 27.9
+42 7 448 134.6 6.1 7.2 7.2 34.4 28.6
+62 6 384 134.3 6.0 7.0 7.3 38.9 28.9
+5 32 2048 388.0 5.6 7.8 8.6 38.1 29.0
+10 24 1536 381.4 9.0 11.8 12.7 40.6 30.0
+12 22 1408 379.9 11.7 12.9 13.3 42.4 31.5
+15 20 1280 386.7 10.7 13.1 14.2 42.6 30.6
+19 18 1152 376.3 11.3 13.3 13.5 42.6 32.4
+24 16 1024 373.8 11.8 13.5 14.4 43.0 31.9
+28 15 960 371.1 12.5 13.6 14.9 42.8 32.3
+32 14 896 380.3 12.6 14.5 15.3 44.2 32.2
+46 12 768 374.7 13.0 15.4 15.6 44.7 31.4
+66 10 640 376.2 12.5 15.1 15.7 44.0 32.5
+TheresultsinTable14demonstratethatwhenwedoublethelayernumberandwitheachtwotransformerblockssharing
+weights,theaccuracyisenhancedby0.4-0.6%. However,aswefurthertripleorquadruplethelayerrepetitiontimes,this
+accuracyenhancementeffectdiminishes. Consequently,inourexperiments,weadoptaconfigurationwhereeverytwo
+blocksshareweights,effectivelydoublingthetotalnumberoflayers.
+F.CompatibilitywithQuantization
+Thissectionexploresthecompatibilityofquantizationwiththeproposedmodelarchitectureandlayersharing. Weemploy
+a straightforward per-token min-max quantization, quantizing both weight and activation to 8-bit using post-training
+quantization(PTQ).ExperimentsareconductedonbothMobileLLMandMobileLLM-LSwithmodelsizesof125M
+and350M,trainedon0.25Ttokens. ResultsinTable15demonstratethatW8A8PTQresultsinamodestaccuracydropof
+within0.5%andiscompatiblewiththeproposedlayer-sharingmethod.
+G.KnowledgeDistillation
+Theresultsofintegratingknowledgedistillation(KD)(Hintonetal.,2015)intosmallmodelpre-trainingarepresentedin
+Table16. LLaMA-v27Bmodelsserveastheteacher,andtheKDlossiscomputedusingcross-entropybetweenthelogits
+15
+
+[PAGE 16]
+MobileLLM
+Table13: Ablationstudyinvestigatingtheimpactofthenumberofattentionheadsandkey-valueheads.
+Model #Heads #KV-Heads #Params(M) ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+32 32 138.1 42.1 26.9 58.4 62.2 42.1 33.8 36.7 52.4 44.3
+32 16 131.7 41.2 26.4 57.7 62.5 42.3 33.3 34.2 52.9 43.8
+32 8 128.5 42.6 27.3 61.1 61.9 41.9 32.2 35.0 52.0 44.2
+32 4 126.8 43.1 26.8 59.8 62.7 41.4 32.5 34.4 51.1 44.0
+32 2 126.0 39.8 26.7 59.4 59.4 42.0 31.3 32.6 52.9 43.0
+32 1 125.6 41.0 24.3 59.1 60.8 41.2 31.4 35.4 52.0 43.1
+125M 16 16 138.1 41.6 25.7 61.1 62.4 43.1 34.4 36.9 51.6 44.6
+#layers=8 16 8 131.7 42.4 26.4 60.7 63.4 41.9 33.5 34.7 51.5 44.3
+dim=896 16 4 128.5 42.5 25.6 62.3 62.4 41.8 33.0 35.9 54.5 44.7
+16 2 126.8 41.7 25.3 56.9 61.7 42.0 32.9 32.6 54.5 43.5
+16 1 126.0 40.4 26.3 61.8 63.2 41.7 32.0 34.0 50.4 43.7
+8 8 138.1 41.4 25.0 58.3 61.7 41.7 33.3 35.9 53.2 43.8
+8 4 131.7 43.3 28.2 58.3 61.8 42.8 33.8 30.9 53.0 44.0
+8 2 128.5 40.7 26.2 58.1 61.2 41.6 32.8 34.8 51.5 43.4
+8 1 126.8 42.5 24.8 59.4 62.3 42.0 32.0 36.3 51.3 43.8
+32 32 386.7 48.6 30.4 59.7 67.2 43.9 44.0 40.9 53.9 48.6
+32 16 362.1 48.9 31.6 57.6 68.4 43.4 43.8 38.6 54.9 48.4
+32 8 349.8 48.3 33.1 61.0 67.2 42.6 42.1 39.0 53.9 48.4
+32 4 343.7 47.2 29.8 59.4 67.2 43.5 42.5 42.5 54.1 48.3
+32 2 340.6 47.6 30.3 62.4 66.9 42.6 41.6 38.6 52.0 47.7
+32 1 339.0 48.5 27.3 56.3 67.1 42.9 40.9 36.7 53.3 46.6
+350M 16 16 386.7 50.8 30.6 62.3 68.6 43.5 45.1 43.8 52.4 49.6
+#layers=15 16 8 362.1 48.5 30.7 59.4 67.3 43.8 43.8 41.3 53.3 48.5
+dim=1280 16 4 349.8 49.9 30.6 60.0 69.2 43.5 44.2 41.8 55.8 49.4
+16 2 343.7 49.3 28.4 55.0 67.3 42.7 42.6 40.3 54.5 47.5
+16 1 340.6 49.2 29.3 58.8 67.4 43.5 42.1 39.9 52.8 47.9
+8 8 386.7 51.0 33.2 58.2 67.0 43.9 43.9 42.6 54.7 49.3
+8 4 362.1 50.0 31.3 60.2 66.0 42.7 43.7 40.9 53.7 48.6
+8 2 349.8 49.3 30.4 59.9 67.9 42.8 43.5 38.9 53.8 48.3
+8 1 343.7 48.0 27.7 61.5 67.1 43.1 42.5 37.3 54.7 47.8
+Table14: Ablationstudyontheimpactofvaryinglayerrepetitionnumbers.
+ModelSize RepeatTimes ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+baseline 41.6 25.7 61.1 62.4 43.1 34.4 36.9 51.6 44.6
+125M block-wisesharerepeat×2 43.9 27.9 61.5 64.3 41.5 35.5 35.1 50.2 45.0
+block-wisesharerepeat×3 43.3 27.6 60.9 63.0 42.3 35.6 34.1 52.9 45.0
+block-wisesharerepeat×4 42.0 26.6 62.3 64.4 41.5 36.2 35.8 53.9 45.3
+baseline 50.8 30.6 62.3 68.6 43.5 45.1 43.8 52.4 49.6
+350M block-wisesharerepeat×2 51.5 30.8 59.6 68.2 43.9 47.7 44.7 55.0 50.2
+block-wisesharerepeat×3 49.6 32.0 57.3 68.4 43.9 47.0 40.6 56.2 49.4
+block-wisesharerepeat×4 52.2 32.6 60.0 69.0 44.5 47.6 41.8 55.2 50.4
+fromthelargepre-trainedteachermodel(i.e.,LLaMA-v27B)andthesmallstudentnetwork(i.e.,125Mor350Mmodels):
+n
+1 (cid:88)(cid:88)
+L =− pT(X )log(pS(X )), (1)
+CE n c i c i
+c i=1
+Here,idenotestheithsampleinthecurrentbatchwithntotalsamplesinthebatch,andcrepresentsthenumberofclasses,
+which,inourcase,equalsthesizeofthevocabulary. T andS aretheteacherandstudentnetworks,respectively.
+TheresultsinTable16indicatethataddingKDlossiscomparabletoorevenlowerthansolelyusingthenexttokenaslabels.
+However,it’snoteworthythatthetrainingtimeusingKDis2.6−3.2×slowerthantrainingfromscratchusinglabels. All
+modelsaretrainedon32A10080GGPUswithabatchsizeof32for120kiterations. Consequently,weopttouselabelsin
+ourexperiments.
+H.DatasetsandBenchmarks
+MobileLLMisassessedonzero-shotcommonsensereasoning(BoolQ,PIQA,SIQA,HellaSwag, Winogrande, ARC,
+OBQA),questionanswering(TriviaQA),andreadingcomprehension(RACE)tasks. Additionally,weevaluateourchat
+modelsonMT-BenchandAlpacaEvalbenchmarks. WealsogeneratedanAPIcallingdatasettofine-tuneandevaluate
+modelsforthisparticulartask.
+16
+
+[PAGE 17]
+MobileLLM
+Table 15: Ablation study: 8-bit weight, 8-bit activation post-training quantization results on zero-shot common sense
+reasoningtasks. Quantizedmodelsachieveaccuracygapofwithin0.5%comparedtothefull-precisionBF16counterpart.
+Model Precision ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg. Gap
+MobileLLM-125M BF16 45.5 27.7 58.3 64.6 41.9 36.4 35.4 50.4 45.0 –
+MobileLLM-125M W8A8 45.2 27.1 58.3 65.0 41.7 36.2 33.6 51.0 44.8 0.2
+MobileLLM-LS-125M BF16 44.4 27.0 61.5 65.1 43.0 37.6 37.8 52.0 46.1 –
+MobileLLM-LS-125M W8A8 44.0 27.5 60.9 64.6 43.1 37.7 37.7 51.0 45.8 0.3
+MobileLLM-350M BF16 51.4 31.3 61.0 68.1 43.6 47.2 41.6 55.4 49.9 –
+MobileLLM-350M W8A8 51.4 32.1 61.1 68.8 43.1 47.1 40.6 55.1 49.9 0.0
+MobileLLM-LS-350M BF16 51.9 35.2 59.6 68.9 43.4 47.2 43.3 58.4 51.0 –
+MobileLLM-LS-350M W8A8 51.3 33.8 59.5 69.1 43.7 47.2 43.0 57.0 50.6 0.4
+Table 16: Ablation study on employing LLaMA-v2 7B teacher’s output as soft labels for knowledge distillation (KD).
+ResultsindicateaslightdegradationinperformancewhenincorporatingKDlosscomparedtoonlyusinghardlabels.
+Model TrainingLoss TrainingTime ARC-e ARC-c BoolQ PIQA SIQA HellaSwag OBQA WinoGrande Avg.
+125Mmodel Label 29h 43.1 28.9 58.1 62.3 42.3 34.6 31.5 50.1 43.9
+125Mmodel Label+KD 93h 41.8 28.5 58.5 61.6 41.1 34.5 32.7 51.6 43.8
+350Mmodel Label 42h 50.2 31.8 56.9 67.7 44.3 45.8 40.8 55.5 49.1
+350Mmodel Label+KD 109h 48.7 31.8 60.7 67.4 43.2 45.9 38.9 53.7 48.8
+H.1.Zero-shotCommonSenseReasoningtasks
+BoolQ (Clark et al., 2019) is a reading comprehension dataset focused on naturally occurring yes/no questions. Each
+instanceincludesaquestion(Q),anexcerptfromapassage(P),andananswer(A),withanaddedexplanationforenhanced
+clarity.
+PIQA(Bisketal.,2020),abbreviatedforPhysicalInteraction: QuestionAnswering,servesasabenchmarkforevaluating
+andstudyingthecapacityofnaturallanguagemodelsincomprehendingphysicalcommonsenseunderstanding.
+SIQA(Sapetal.,2019),abbreviatedforSocialInteractionQuestionAnswering,isdesignedtomeasurethesocialand
+emotionalintelligenceofcomputationalmodelsthroughmultiple-choicequestionanswering.
+HellaSwag(Zellersetal.,2019)servesasabenchmarkforphysicallysituatedcommonsensenaturallanguageinference. It
+comprisesfour-waymultiple-choiceproblemsthatareconsideredtrivialforhumans(>95%accuracy)butposeachallenge
+forlanguagemodels.
+WinoGrande(Sakaguchietal.,2021)isabenchmarkforcommonsensereasoning. Itconsistsofasetof273expert-crafted
+pronounresolutionproblems,deliberatelydesignedtobeunsolvableforstatisticalmodelsrelyingonselectionalpreferences
+orwordassociations.
+ARC(Clarketal.,2018),theAI2ReasoningChallenge,isacompilationof7787naturalsciencequestions. Itisdividedinto
+aChallengeSetandanEasySet,withtheChallengeSetexclusivelycomprisingquestionsthatwereansweredincorrectlyby
+botharetrieval-basedalgorithmandawordco-occurrencealgorithm.
+OBQA(Mihaylovetal.,2018)isadatasetconsistingofapproximately6000questionsdesignedforopen-bookquestion
+answering. The task involves integrating a corpus of provided science facts (open book) with external broad common
+knowledge. Providingcorrectanswersnecessitatesleveragingsimplecommonknowledgebeyondthecorefactsprovided.
+H.2.QuestionAnsweringTasks
+TriviaQA(Joshietal.,2017)isaclosed-bookquestionansweringbenchmark.Itencompassesover650,000question-answer
+evidence triples derived by combining 95,000 question-answer pairs authored by Trivia enthusiasts. Each question is
+supportedbyanaverageofsixevidencedocuments.
+17
+
+[PAGE 18]
+MobileLLM
+H.3.ReadingComprehensionTasks
+RACE(Laietal.,2017)isalarge-scalereadingcomprehensiondatasetwithmorethan28,000passagesandnearly100,000
+questions. ThedatasetiscollectedfromEnglishexaminationsinChina,whicharedesignedformiddleschoolandhigh
+schoolstudents.
+H.4.ChatBenchmarks
+AlpacaEval(Lietal.,2023)isasingle-turnbenchmarkfeaturing805questionsacrossvarioustopics. Intheevaluationof
+thispaper,modelsgenerateresponsesandarescoredbyGPT-4,withtheultimatemetricbeingthepairwisewinrateagainst
+abaselinemodel(text-davinci-001).
+MT-Bench(Zhengetal.,2023)isamulti-turnbenchmarkcomprising160questionsspanningeightdiverseknowledge
+domains. Inthisevaluation,modelsaretaskedwithansweringaninitialquestionandsubsequentlyprovidingasecond
+responsetoapredefinedfollow-upquestion. EachmodelresponseisratedbyGPT-4onascalefrom1to10,andthefinal
+scoreisdeterminedbythemeanoverthetwoturns.
+H.5.APICallingDataset
+TheAPIcallingdatasetisgeneratedbyinstructingalanguagemodeltosimulateaconversationbetweenahumanandan
+agent. ThisprocessinstructsthelanguagemodeltoexplicitlymentiontasksthatshouldbeperformedusingdesignatedAPIs
+throughoutthesimulatedconversation. Examplesofaconversationturninthegenerateddatasetareshowninthefollowing
+boxes.
+{"role": "USER","message": "CanyouhelpmesendaSMSmessage: Wearelookingforwardtoseeing
+you"},
+{"role": "PARSER","message": "style_transfer(text="Wearelookingforwardtoseeingyou",style=
+["sms"],contact=None)"},
+{"role": "AGENT", "message": "Sure! Here’s a possible SMS message: Hey [name], we are looking
+forwardtoseeingyou! Wishingyouallwell."},
+{"role": "USER","message": "HowdidtheS&P500performlastmonth?"},
+{"role": "PARSER","message": "get_stock_information(company_name="S&P500",ticker_symbol=
+"GSPC",date_time="lastmonth",financial_metrics="price")"},
+{"role": "AGENT","message": "TheS&P500closedat$2,977.94lastmonth,withamonthlyreturnof
+2.5%."},
+{"role": "USER","message": "IstheSanDiegoZooopenduringthewintermonths?"},
+{"role": "PARSER","message": "get_local_information(point_of_interest="SanDiegoZoo",attributes=
+"hoursofoperation")"},
+{"role": "AGENT","message": "TheSanDiegoZooisopenyear-round,butthehoursofoperationvary
+dependingonthetimeofyear. Duringthewintermonths,thezooisopenfrom9:00AMto5:00PM."},
+18
+
+[PAGE 19]
+MobileLLM
+{"role": "USER","message": "Whatisthemostrecentnewsconcerningaliens?"},
+{"role": "PARSER","message": "news(query="latestaliennews")"},
+{"role": "AGENT","message": "Accordingtorecentnewsarticles,NASAhasannouncedthediscoveryofa
+newplanetoutsideofoursolarsystemthathasthepotentialtosupportalienlife. Theplanet,namedKepler-
+186f,islocatedintheconstellationCygnusandisthefirstknownEarth-sizedplanettobefoundinthe
+habitablezoneofastar. Whilethisnewsdoesnotnecessarilyprovetheexistenceofaliens,itdoesprovide
+hopeforthepossibilityoffindinglifebeyondEarth. Additionally,arecentstudypublishedinthejournal
+Naturehassuggestedthattheuniversemaybeteemingwithaliencivilizations,withestimatessuggesting
+thattherecouldbetensofbillionsofintelligentcivilizationsintheobservableuniverse. However, it’s
+importanttonotethatthesefindingsarestillbeingresearchedanddebatedinthescientificcommunity."},
+{"role": "USER","message": "WhowonthelastSuperBowl?"},
+{"role": "PARSER", "message": "get_sports_information(match = "", sport_type = "NFL", metric =
+"winner")"},
+{"role": "AGENT","message": "ThelastSuperBowlwaswonbytheKansasCityChiefs."},
+19
+
+[PAGE 20]
+MobileLLM
+I.ApproximatecalculationofenvisionedfutureGPUconsumption
+#GPUs=7.88×109(populationsize)×5%(individualtime11)×220×109(approximatingFLOPs/tokenfor220BGPT-4
+modelwithoneexpertactivated12)×50(token/s)×24(h)×3600(s)/(60×1012(FLOPs/s,H100computationcapacity)
+×24(h)×3600(s))≈1×108
+This assumes short sequence lengths (i.e. hundreds of tokens, not tens of thousands of tokens), where the compute is
+dominated by linear layers. For very long sequences, the self-attention computation would dominate, and this would
+necessitateamorecomplicatedformula.
+J.ChatGenerationsfromMobileLLM
+WeshowseveralexamplesofchatoutputgeneratedwithMobileLLMwhilerespondingtovariousquestions.
+Input:
+Arethereanyparticularphysicalbenefitstomindfulwalking,suchasimprovedpostureorincreasedphysical
+fitness?
+Output(MobileLLM-125M):
+Yes,thereareseveralphysicalbenefitstomindfulwalking. Hereareafew:
+1. ImprovedPosture: Mindfulwalkingcanhelpimproveyourposturebypromotinggoodalignmentandreducing
+stressonthejoints. Thiscanleadtobetterpostureandreducedbackpain.
+2. IncreasedFlexibility: Mindfulwalkingcanalsohelpincreaseflexibilityinyourbody,whichcanreducethe
+riskofinjuryandimproveoverallhealth.
+3. BetterSleep: Mindfulwalkingcanhelpyoufallasleepmoreeasilyandstayasleeplonger,whichcanimprove
+yoursleepquality.
+4. ReducedStress: Mindfulwalkingcanhelpreducestresslevelsbypromotingrelaxationandreducingtension
+inthebody.
+5. EnhancedMentalHealth: Mindfulwalkinghasbeenshowntohavepositiveeffectsonmentalhealth,including
+reducingsymptomsofdepressionandanxiety.
+Overall,mindfulwalkingisanexcellentwaytoimproveyourphysicalhealthandwell-being. It’sasimpleand
+effectivewaytogetmovingandenjoythebenefitsitoffers. Ifyou’reinterestedintryingmindfulwalking,I
+wouldrecommendstartingwithshorterwalksandgraduallyincreasingthedurationovertime. Youmayalso
+wanttoconsiderincorporatingmindfulnessintoyourdailyroutinetofurtherenhanceyourexperience.
+Inconclusion,mindfulwalkingisagreatwaytoimproveyourphysicalhealthandwell-being. Withitsnumerous
+physicalbenefits,it’seasytoseewhyit’sbecomingincreasinglypopularamongpeoplelookingforafunand
+sustainablewaytogetmoving. Sogoaheadandgiveitatry!
+11AccordingtothestatisticsthatYouTubeusersspendanaverageof23hourspermonth(source)andInstagramusersdedicating12
+hoursmonthlytotheapp(source),wehavereasontobelievetheinteractionwithLLMcaneasilysurpassthecumulativeengagementof
+theseplatformsinthefuture.
+12https://the-decoder.com/gpt-4-has-a-trillion-parameters/
+20
+
+[PAGE 21]
+MobileLLM
+Output(MobileLLM-350M):
+Yes,thereareseveralphysicalbenefitsofmindfulwalking. Firstly,itcanimproveyourposturebyreducingthe
+amountoftensioninyourmusclesandjoints. Secondly,itcanincreaseyourphysicalfitnessbyimprovingyour
+cardiovascularhealth,strengtheningyourcoremuscles,andincreasingyourflexibility. Additionally,mindful
+walkingcanhelpyoutostaymorefocusedonthepresentmoment,whichcanleadtobettersleepqualityand
+reducedstresslevels. Finally,itcanalsohelpyoutodevelopagreatersenseofawarenessandappreciationfor
+theworldaroundyou,whichcanenhanceyouroverallwell-being.
+Overall,mindfulwalkingisagreatwaytoimproveyourphysicalhealthandwell-being,whilealsopromoting
+relaxationandmindfulness. Whetheryou’relookingtoreducestress,improveyourposture,orsimplyenjoya
+peacefulwalk,mindfulwalkingcanbearewardingandfulfillingexperience.
+Ifyou’reinterestedintryingoutmindfulwalking,therearemanyresourcesavailablethatcanguideyouthrough
+theprocess. Somepopularoptionsincludeguidedmeditations,appsthatoffermindfulwalkingexercises,and
+classesthatteachyouhowtopracticemindfulwalking. Withalittlebitofeffortanddedication,anyonecanstart
+incorporatingmindfulwalkingintotheirdailyroutineandreapthemanybenefitsitoffers.
+Inconclusion,mindfulwalkingisasimpleyetpowerfultoolthatcanhelpyoutoimproveyourphysicalhealth,
+reducestress,andcultivateadeepersenseofawarenessandappreciationfortheworldaroundyou. Sowhynot
+giveitatryandseewhatkindofbenefitsyoucanachieve? Yourbodyandmindwillthankyou!
+Output(llama-v2-7b-chat):
+Mindfulwalkingcanhavearangeofphysicalbenefits,including:
+1. Improvedposture: Byfocusingonthesensationofeachstepandthemovementofthebody,mindfulwalking
+canhelpimprovepostureandreduceslouchingorhunching.
+2. Increasedphysicalfitness: Mindfulwalkingcanhelpimprovecardiovascularfitness,increasemusclestrength
+andendurance,andboostoverallphysicalfitness.
+3. Betterbalanceandcoordination: Bypayingattentiontothebody’spositioninspaceandthemovementofthe
+legsandfeet,mindfulwalkingcanhelpimprovebalanceandcoordination.
+4. Reducedstressandtension: Mindfulwalkingcanhelpreducestressandtensioninthebody,whichcanleadto
+improvedphysicalrelaxationandwell-being.
+5.Improvedflexibility:Byfocusingonthemovementofthebodyandthesensationofeachstep,mindfulwalking
+canhelpimproveflexibilityandrangeofmotion.
+6. Boostedimmunesystem: Studieshaveshownthatmindfulnesspractices,includingmindfulwalking,canhelp
+boosttheimmunesystemandreduceinflammation.
+7.Improvedsleep:Mindfulwalkingcanhelpimprovesleepqualityanddurationbyreducingstressandpromoting
+relaxation. 8. Reducedpain: Mindfulwalkingcanhelpreducepainbyfocusingonthesensationofeachstepand
+themovementofthebody,ratherthanthepainitself.
+9. Improvedmood: Mindfulwalkingcanhelpimprovemoodandreducesymptomsofdepressionandanxietyby
+promotingrelaxationandreducingstress.
+It’simportanttonotethatthephysicalbenefitsofmindfulwalkingmayvarydependingontheindividualandthe
+frequencyanddurationofthepractice. However,withregularpractice,mindfulwalkingcanhavearangeof
+positiveeffectsonphysicalhealthandwell-being.
+Input:
+HowdoIwrapapresentneatly?
+21
+
+[PAGE 22]
+MobileLLM
+Output(MobileLLM-125M):
+1. Choosetherightsizegift: Thesizeofthepresentyouwanttogivewilldependonyourbudgetandpersonal
+preference. Ifyouarelookingforasmallgift,considerbuyingasmallboxorcardwithasingle-useplasticbag.
+2. Preparethepresent: Makesurealltheitemsinthepresentarecleanandtidy. Youcanuseacleaningkitora
+tissuepapertoremoveanydirtordebrisfromthepresent.
+3. Arrangethepresents: Placethepresentinaplacewhereitiseasytoseeandtouch. Useapenciltodrawaline
+aroundthepresentandarrangeitinawaythatmakessensetoyou.
+4. Adddecorations: Decoratethepresentwithstickers,ribbons,orotherdecorativeitems. Thiswilladdsome
+personalitytothepresentandmakeitmorevisuallyappealing.
+5. Enjoythepresent: Taketimetoenjoythepresentandletyourselffeelthewarmthandcomfortofthepresent.
+Smileatyourselfandtakeamomenttoappreciatethepresent.
+Remember,themostimportantthingistohavefunandenjoythepresent! Happygift-giving!
+Ifyou’refeelingadventurous,trymakingasurprisegiftforsomeonespecialbywrappingthepresentinacute
+andcolorfulgiftbasket. Or,ifyou’refeelingadventurous,trymakingagiftforafriendwhoneedsalittleextra
+helpwiththeirhomework. Whateveryouchoose,remembertobecreativeandhavefunwithyourpresent!
+Withthesetips,you’llbeabletocreateabeautifulandthoughtfulpresentthatwilllastforyearstocome. Happy
+gift-giving!
+Output(MobileLLM-350M):
+1. Startbywrappingthepresentinadecorativegiftwraporribbon.
+2. Useasmallamountofglueortapetosecurethegiftwraporribbontothesurfaceofthepresent.
+3. Placethegiftwraporribbonaroundthepresent,makingsureitiscenteredandevenlydistributed.
+4. Useasmallamountofglueortapetosecurethegiftwraporribbontothesurfaceofthepresent.
+5. Oncethegiftwraporribbonissecurelyattached,youcanaddanyadditionaldecorationsorembellishmentsto
+thepresent.
+6. Ifyouwanttoaddapersonaltouch,youcanwriteamessageoraspecialmessageonthegiftwraporribbon.
+7. Finally,enjoyyourbeautifullywrappedpresent!
+Remember,wrappingagiftisafunandcreativewaytoshowyourlovedonehowmuchyoucare. Havefunand
+enjoytheprocess!
+Output(llama-v2-7b-chat):
+Wrappingapresentneatlycanbeabitofachallenge,butwithafewsimpletipsandtricks,youcancreatea
+beautifullywrappedgiftthatyourrecipientwilllove. Herearesometipstohelpyouwrapapresentneatly:
+1. Usetherightwrappingpaper: Chooseawrappingpaperthatcomplementsthegiftandistherightsizeforthe
+present. Youcanalsouseapatternedpaperorasolidcolor,dependingonyourpreference.
+2. Measurethegift: Beforeyoustartwrapping,measurethegifttomakesureyouhaveenoughwrappingpaper.
+Youcanalsouseapieceofscrappapertomeasurethegiftandmarktheedgeswithapencil.
+3. Useaflatsurface: Makesureyouhaveaflatsurfacetoworkon,suchasatableorcountertop. Thiswillhelp
+youkeepthewrappingpaperflatandpreventitfromwrinkling.
+4. Startwiththeedges: Beginbyfoldingtheedgesofthewrappingpaperoverthegift,makingsuretheyareeven
+andsmooth. Youcanusetapetosecuretheedgesifneeded.
+5. Rollthegift: Onceyouhavetheedgesinplace,rollthegiftintothecenterofthewrappingpaper. Makesure
+thegiftissecurelyinplacebeforemovingontothenextstep.
+6. Tuckintheedges: Asyouwrapthegift,tucktheedgesofthewrappingpaperunderthegift,smoothingthem
+outasyougo. Makesuretheedgesareevenandsmooth,andusetapetosecurethemifneeded.
+7. Addaribbonorbow: Onceyouhavethegiftwrapped,addaribbonorbowtothetop. Thiswillnotonlymake
+thegiftlookmorefestive,butitwillalsohelptokeepthewrappingpaperinplace.
+8. Practicemakesperfect: Wrappingapresentneatlytakesabitofpractice,sodon’tbediscouragedifitdoesn’t
+comeoutperfectlythefirsttime. Keeppracticing,andyou’llgetthehangofitinnotime!
+By following these tips, you can create a beautifully wrapped present that your recipient will love. Happy
+wrapping!
+22
+
+[PAGE 23]
+MobileLLM
+Input:
+Whatarethebestexercisesforbeginners?
+Output(MobileLLM-125M):
+1. Push-ups: This is a classic exercise that can be done anywhere, anytime. It’s easy to do and requires no
+equipment.
+2. DumbbellRows: Theserowsaregreatforbuildingstrengthinyourlegsandcore.
+3. Squats: Squatsareagreatwaytobuildstrengthinyourlegsandcore.
+4. Lunges: Lungesareagreatwaytoimprovebalanceandstability.
+5. Plank: Aplankisagreatwaytobuildstrengthinyourbackandcore.
+6. JumpingJacks: Jumpingjacksareafunandeffectivewaytobuildstrengthinyourlegsandcore.
+7. Burpees: Burpeesareagreatwaytobuildstrengthinyourlegsandcore.
+8. MountainClimbers: Mountainclimbersareagreatwaytobuildstrengthinyourlegsandcore.
+9. Deadlifts: Deadliftsareagreatwaytobuildstrengthinyourlegsandcore.
+10. TricepDips: Tricepdipsareagreatwaytobuildstrengthinyourtriceps.
+Remember,it’simportanttostartwithsimpleexercisesandgraduallyincreasetheintensityasyougetstronger.
+Don’tpushyourselftoohardoryoumayfinditdifficulttomaintainproperform. Withconsistentpractice,you
+willseeimprovementsinyourstrengthandoverallfitness.
+Ifyouhaveanyquestionsaboutexercisesorhealthyliving,don’thesitatetotalktoadoctororphysicaltherapist.
+Theycanhelpyoudevelopapersonalizedplanthatworksbestforyou.
+Inconclusion,therearemanyexercisesthatcanbedoneathome,butit’simportanttostartslowlyandgradually
+increasetheintensityovertime. Remembertolistentoyourbodyandtakebreakswhenneeded. Andmost
+importantly,enjoytheprocess!
+Output(MobileLLM-350M):
+Beginnersshouldstartwithexercisesthatareeasytodoanddon’trequirealotofstrengthorendurance. Hereare
+someexercisesthataregreatforbeginners:
+1. Push-ups: Thisisagreatexerciseforbeginnersbecauseit’sasimpleexercisethatcanbedoneanywhere. Start
+withapush-uponyourkneesandthenloweryourselfdowntotheground.
+2. Squats: Squatsareagreatexerciseforbuildinglegstrengthandendurance. Startwithasquatonyourknees
+andthenloweryourselfdowntotheground.
+3. Lunges: Lungesareagreatexerciseforbuildinglegstrengthandendurance. Startwithalungeonyourfront
+footandthenloweryourselfdowntotheground.
+4. Plank: Planksareagreatexerciseforbuildingcorestrengthandstability. Startwithaplankonyourforearms
+andthenloweryourselfdowntotheground.
+5. Bicyclecrunches: Bicyclecrunchesareagreatexerciseforbuildingupperbodystrengthandstability. Start
+withabicyclecrunchonyourupperbackandthenloweryourselfdowntotheground.
+6. Plankwithleglifts: Thisexerciseisgreatforbuildinglegstrengthandstability. Startwithaplankonyour
+forearmsandthenliftyourlegsoffthegroundandholdforafewsecondsbeforeloweringthembackdown.
+7. Jumpingjacks: Jumpingjacksareagreatexerciseforbuildingcardiovascularenduranceandstrength. Start
+withajumpingjackonyourfeetandthenjumpupandspreadyourlegs.
+Remembertostartwithaweightthatiscomfortableforyouandgraduallyincreasetheweightasyougetstronger.
+It’salsoimportanttowarmupbeforeexercisingandtostretchafteryourworkouttopreventinjury.
+In conclusion, beginners should start with exercises that are easy to do and don’t require a lot of strength
+orendurance. Theseexercisesaregreatforbuildinglegstrengthandendurance, andcanbedoneanywhere.
+Remembertostartwithaweightthatiscomfortableforyouandgraduallyincreasetheweightasyougetstronger.
+Warmingupandstretchingafteryourworkoutarealsoimportanttopreventinjury.
+Following these exercises can help you build strength, endurance, and improve your overall fitness level.
+Remembertoalwaysconsultwithahealthcareprofessionalbeforestartinganynewexerciseprogram.
+23
+
+[PAGE 24]
+MobileLLM
+Output(llama-v2-7b-chat):
+Exerciseisanessentialpartofahealthylifestyle,butforbeginners,itcanbeintimidatingandoverwhelming.
+Herearesomeofthebestexercisesforbeginners:
+1. Bodyweightexercises: Theseexercisesaregreatforbeginnersbecausetheydon’trequireanyequipment.
+Examplesincludepush-ups,squats,lunges,andplanks.
+2. Yoga: Yogaisalow-impactexercisethatcanhelpimproveflexibility,balance,andstrength. It’salsogreatfor
+reducingstressandimprovingoverallwell-being.
+3. Briskwalking: Walkingisasimpleandaccessibleformofexercisethatcanbedoneanywhere. It’sagreat
+waytogetyourheartrateupandimprovecardiovascularhealth.
+4. Swimming: Swimmingisalow-impactexercisethatcanhelpimprovecardiovascularhealthandstrengthen
+muscles. It’salsoeasyonthejoints,makingitagreatoptionforbeginners.
+5. Cycling: Cyclingisanotherlow-impactexercisethatcanbedoneindoorsoroutdoors. It’sagreatwayto
+improvecardiovascularhealthandbuildlegstrength.
+6. Resistancebandexercises: Resistancebandsarelightweightandportable,makingthemeasytouseathomeor
+onthego. Theycanhelpimprovestrengthandflexibilityintheupperbody,lowerbody,andcore.
+7. Pilates: Pilatesisaformofexercisethatfocusesoncorestrength,flexibility,andbodycontrol. It’sagreat
+optionforbeginnersbecauseit’slow-impactandcanhelpimprovepostureandbalance.
+8. Dance-basedworkouts: Dance-basedworkouts,suchasZumbaorHipHopAbs,arefunandenergeticwaysto
+getinshape. Theyofteninvolveaerobicexerciseandstrengthtraining,makingthemagreatoptionforbeginners.
+9. Jumpingrope: Jumpingropeisahigh-intensityexercisethatcanhelpimprovecardiovascularhealthandburn
+calories. It’salsoeasytodoathomewithasimplejumprope.
+10. Kettlebellexercises: Kettlebellsaresmallweightsthatcanbeusedtoperformavarietyofexercises,including
+swings,squats,andpresses. They’reagreatwaytoimprovestrengthandcardiovascularhealth.
+Remember to always consult with a doctor before starting any new exercise program, especially if you’re a
+beginner. It’salsoimportanttostartslowlyandgraduallyincreasetheintensityanddurationofyourworkoutsas
+youbecomemorecomfortable.
+24

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한글 번역 - 단어와 구문의 분산 표현과 그 합성 가능성</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f7f9fc; color: #2d3748; line-height: 1.9; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #134e4a 0%, #0d9488 60%, #14b8a6 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.1rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #0d9488; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+  .paper-section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #0d9488; }
+  .paper-section h2 { font-size: 1.5rem; color: #134e4a; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .paper-section h3 { font-size: 1.15rem; color: #0d9488; margin: 24px 0 12px 0; border-left: 4px solid #0d9488; padding-left: 12px; }
+  .paper-section h4 { font-size: 1rem; color: #134e4a; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  /* 사용 안내 배너 */
+  .usage-banner { background: linear-gradient(90deg, #fef3c7, #fde68a); border: 1px solid #f59e0b; border-radius: 10px; padding: 14px 20px; margin: 20px 0 8px; font-size: 0.92rem; color: #78350f; display: flex; align-items: center; gap: 10px; }
+  .usage-banner b { color: #92400e; }
+
+  /* 전문용어 박스 */
+  .term-box { background: #f0fdfa; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .term-box .term-header { font-weight: 700; color: #065f46; font-size: 0.9rem; margin-bottom: 6px; }
+  .term-box .term-body { font-size: 0.88rem; color: #1f2937; }
+  .term-badge { display: inline-block; background: #0d9488; color: white; border-radius: 4px; padding: 1px 7px; font-size: 0.78rem; margin-right: 6px; }
+
+  /* 수식 박스 */
+  .formula-box { background: #f8faff; border: 2px solid #bfdbfe; border-radius: 10px; padding: 20px; margin: 18px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #1e40af; font-size: 0.95rem; margin-bottom: 10px; }
+  .formula-content { text-align: center; padding: 12px 0; font-size: 1.1rem; }
+  .formula-explain { background: #eff6ff; border-radius: 6px; padding: 12px 14px; margin-top: 12px; }
+  .formula-explain .fe-title { font-weight: 700; font-size: 0.85rem; color: #1e40af; margin-bottom: 6px; }
+  .formula-explain ul { padding-left: 18px; font-size: 0.87rem; color: #374151; }
+  .formula-explain ul li { margin-bottom: 5px; }
+  .formula-simple { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px 14px; margin-top: 10px; border-radius: 0 6px 6px 0; font-size: 0.88rem; color: #78350f; }
+
+  /* 쉬운 설명 박스 */
+  .easy-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+  .easy-box .easy-header { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .easy-box .easy-body { font-size: 0.88rem; color: #451a03; line-height: 1.7; }
+
+  /* 원문 인용 (정적) */
+  .original { background: #f1f5f9; border-left: 4px solid #94a3b8; padding: 10px 14px; margin: 10px 0; font-style: italic; font-size: 0.85rem; color: #475569; border-radius: 0 6px 6px 0; }
+
+  /* 클릭 가능한 번역 단락 */
+  .tr { cursor: pointer; position: relative; padding: 4px 10px 4px 14px; border-left: 3px solid transparent; border-radius: 0 6px 6px 0; transition: background 0.15s, border-color 0.15s; }
+  .tr:hover { background: #f0fdfa; border-left-color: #14b8a6; }
+  .tr.active { background: #ecfdf5; border-left-color: #0d9488; }
+  .tr::after { content: "📖"; position: absolute; right: 8px; top: 6px; font-size: 0.75rem; opacity: 0; transition: opacity 0.15s; }
+  .tr:hover::after, .tr.active::after { opacity: 0.65; }
+  li.tr { display: list-item; margin-left: 8px; }
+
+  /* 토글로 나오는 원문 박스 */
+  .orig-hidden { display: none; background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; margin: 8px 0 16px 14px; font-style: italic; font-size: 0.85rem; color: #78350f; border-radius: 0 8px 8px 0; line-height: 1.65; }
+  .orig-hidden.show { display: block; }
+  .orig-hidden::before { content: "📖 원문 (Original): "; font-weight: 700; font-style: normal; color: #92400e; display: block; margin-bottom: 4px; font-size: 0.78rem; letter-spacing: 0.4px; }
+
+  /* 표 */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+  th { background: #0d9488; color: white; padding: 10px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  /* 테이블 안에서는 .tr 호버효과 무력화 */
+  table tr.tr, table tr.tr:hover { cursor: auto; background: inherit; border-left: 0; }
+  table tr.tr::after { display: none; }
+
+  .highlight { background: #fef3c7; padding: 2px 5px; border-radius: 3px; font-weight: 600; }
+  .authors-block { text-align: center; margin: 20px 0; line-height: 2; }
+  .authors-block .author { font-size: 0.95rem; color: #0d9488; }
+  .authors-block .affiliation { font-size: 0.85rem; color: #6b7280; }
+  .figure-desc { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px; margin: 14px 0; font-size: 0.88rem; }
+  .figure-desc strong { color: #0c4a6e; }
+
+  /* 전체 토글 컨트롤 */
+  .toggle-controls { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
+  .toggle-controls button { background: #0d9488; color: white; border: 0; border-radius: 24px; padding: 10px 16px; font-size: 0.82rem; cursor: pointer; box-shadow: 0 4px 12px rgba(13,148,136,0.35); font-family: inherit; }
+  .toggle-controls button:hover { background: #0f766e; }
+
+  footer { text-align: center; padding: 30px; color: #94a3b8; font-size: 0.82rem; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🌐 단어와 구문의 분산 표현과 그 합성 가능성</h1>
+  <div class="subtitle">Distributed Representations of Words and Phrases and their Compositionality</div>
+  <div>
+    <span class="badge">한글 번역본</span>
+    <span class="badge">Mikolov et al. (2013)</span>
+    <span class="badge">NeurIPS 2013</span>
+    <span class="badge">전문용어 해설 포함</span>
+    <span class="badge">수식 해설 포함</span>
+    <span class="badge">원문 토글 지원</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#abstract">초록</a>
+  <a href="#intro">1. 서론</a>
+  <a href="#skipgram">2. 스킵-그램 모델</a>
+  <a href="#hs">2.1 계층적 소프트맥스</a>
+  <a href="#ns">2.2 네거티브 샘플링</a>
+  <a href="#sub">2.3 서브샘플링</a>
+  <a href="#empirical">3. 실험 결과</a>
+  <a href="#phrases">4. 구문 학습</a>
+  <a href="#compositionality">5. 덧셈 합성성</a>
+  <a href="#comparison">6. 기존 연구 비교</a>
+  <a href="#conclusion">7. 결론</a>
+  <a href="#references">참고문헌</a>
+</nav>
+
+<div class="container">
+
+  <div class="usage-banner">
+    <span style="font-size:1.4rem;">💡</span>
+    <span><b>사용법:</b> 청록색 테두리가 표시된 번역 단락을 <b>클릭</b>하면 해당 부분의 영어 <b>원문</b>이 펼쳐집니다. 다시 클릭하면 닫힙니다. 우측 하단 버튼으로 전체 펼침/접기도 가능합니다. <span style="color:#92400e; font-size:0.85rem;">(모든 원문 스니펫을 이어붙이면 원본 PDF 본문이 그대로 재구성됩니다.)</span></span>
+  </div>
+
+  <!-- 논문 헤더 -->
+  <div class="paper-section" id="header">
+    <h2>📌 논문 기본 정보</h2>
+    <div class="authors-block">
+      <p style="font-size:1.3rem; font-weight:700; color:#134e4a; margin-bottom:12px;">단어와 구문의 분산 표현과 그 합성 가능성</p>
+      <p class="author">Tomas Mikolov &nbsp;·&nbsp; Ilya Sutskever &nbsp;·&nbsp; Kai Chen &nbsp;·&nbsp; Greg Corrado &nbsp;·&nbsp; Jeffrey Dean</p>
+      <p class="affiliation">Google Inc., Mountain View</p>
+      <p class="affiliation" style="margin-top:6px;">arXiv:1310.4546 | NeurIPS 2013</p>
+    </div>
+  </div>
+
+  <!-- 초록 -->
+  <div class="paper-section" id="abstract">
+    <h2>📄 초록 (Abstract)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">이 논문은 컴퓨터가 단어의 의미를 숫자로 표현하는 방법(Word2Vec)을 개선한 연구입니다. 마치 "왕 - 남자 + 여자 = 여왕"처럼, 단어들을 숫자 벡터로 바꾸면 수학으로 단어 관계를 계산할 수 있어요!</div>
+    </div>
+
+    <p class="tr" data-tr="1">최근 소개된 연속형 스킵-그램(Skip-gram) 모델은 정밀한 통사론적(문법적) 및 의미론적 단어 관계를 대량으로 포착하는 고품질 분산 벡터 표현을 학습하는 효율적인 방법입니다. 본 논문에서는 벡터의 품질과 학습 속도를 모두 향상시키는 여러 확장 방법을 제시합니다. <span class="highlight">빈번한 단어의 서브샘플링(하위 표집)</span>을 통해 상당한 속도 향상과 함께 더 규칙적인 단어 표현을 학습할 수 있습니다. 또한 계층적 소프트맥스(hierarchical softmax)의 간단한 대안인 <span class="highlight">네거티브 샘플링(negative sampling)</span>을 설명합니다.</p>
+
+    <p class="tr" data-tr="2">단어 표현의 본질적인 한계는 단어 순서에 무관심하고 관용적 구문(idiom)을 표현하지 못한다는 것입니다. 예를 들어, "Canada(캐나다)"와 "Air(항공)"의 의미를 단순히 결합해서 "Air Canada(에어 캐나다 항공사)"를 얻기는 어렵습니다. 이에 착안하여, 본 논문에서는 텍스트에서 구문을 찾는 간단한 방법을 제시하고, 수백만 개의 구문에 대한 좋은 벡터 표현을 학습하는 것이 가능함을 보여줍니다.</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 분산 표현 (Distributed Representation)</div>
+      <div class="term-body">단어를 여러 숫자(벡터)로 표현하는 방식. 예: "왕" = [0.3, -0.2, 0.9, ...] 처럼 수백 개의 숫자로 표현. 이렇게 하면 비슷한 단어끼리 비슷한 숫자 패턴을 가져 컴퓨터가 의미를 이해할 수 있습니다.</div>
+    </div>
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 통사론적(Syntactic) vs 의미론적(Semantic)</div>
+      <div class="term-body">통사론적: 문법 관계 (예: "빠른 → 빠르게", "run → running"). 의미론적: 의미 관계 (예: "프랑스 → 파리", "왕 → 여왕"). 이 모델은 두 종류의 관계를 모두 학습합니다.</div>
+    </div>
+  </div>
+
+  <!-- 1. 서론 -->
+  <div class="paper-section" id="intro">
+    <h2>1️⃣ 서론 (Introduction)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">컴퓨터는 원래 단어를 숫자로만 이해했어요. 그런데 단어를 좌표처럼 "위치"로 표현하면, "고양이"와 "강아지"가 비슷한 위치에 있어서 서로 관련 있다는 걸 알 수 있어요. 이게 바로 분산 표현의 핵심 아이디어입니다!</div>
+    </div>
+
+    <p class="tr" data-tr="3">벡터 공간에서의 단어 분산 표현은 유사한 단어들을 그룹화함으로써 학습 알고리즘이 자연어 처리(NLP) 작업에서 더 나은 성능을 달성하도록 도와줍니다. 단어 표현의 가장 초기 사용 중 하나는 Rumelhart, Hinton, Williams[13]에 의해 1986년으로 거슬러 올라갑니다. 이 아이디어는 이후 통계적 언어 모델링에 상당한 성공을 거두며 적용되었으며[1], 자동 음성 인식, 기계 번역[14, 7], 그리고 다양한 NLP 작업[2, 20, 15, 3, 18, 19, 9]에 응용되었습니다.</p>
+
+    <p class="tr" data-tr="4">최근 Mikolov 등[8]은 대규모 비정형 텍스트 데이터로부터 고품질 단어 벡터 표현을 학습하는 효율적인 방법인 <span class="highlight">스킵-그램(Skip-gram) 모델</span>을 소개했습니다. 이전에 사용된 대부분의 신경망 아키텍처와 달리, 스킵-그램 모델(그림 1 참조)의 학습은 조밀 행렬 곱셈(dense matrix multiplication)을 포함하지 않습니다. 이로 인해 학습이 극도로 효율적입니다: 최적화된 단일 기계 구현으로 하루에 1,000억 단어 이상을 학습할 수 있습니다.</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 스킵-그램 (Skip-gram) 모델</div>
+      <div class="term-body">주어진 단어 하나를 보고 주변 단어들을 예측하는 방식으로 학습하는 모델. 예: "나는 [?]를 먹었다"에서 [?]를 예측하는 대신, "먹었다"라는 단어를 보고 "밥", "나는", "오늘" 같은 주변 단어를 예측합니다.</div>
+    </div>
+
+    <p class="tr" data-tr="5">신경망을 사용하여 계산된 단어 표현은 학습된 벡터들이 많은 언어적 규칙과 패턴을 명시적으로 인코딩하기 때문에 매우 흥미롭습니다. 놀랍게도, 이 패턴들 중 많은 것들이 선형 변환으로 표현될 수 있습니다. 예를 들어, vec("Madrid") - vec("Spain") + vec("France")의 벡터 계산 결과는 다른 어떤 단어 벡터보다 vec("Paris")에 더 가깝습니다[9, 8].</p>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 벡터 연산의 의미</div>
+      <div class="easy-body">"마드리드(스페인의 수도) - 스페인 + 프랑스 = 파리(프랑스의 수도)"<br>단어를 숫자로 표현하면 이런 수학 계산이 실제로 올바른 답을 냅니다! 이것이 Word2Vec의 마법 같은 특성입니다.</div>
+    </div>
+
+    <div class="figure-desc">
+      <strong>그림 1 설명 - 스킵-그램 모델 구조:</strong> 중심 단어(가운데)를 입력으로 받아 주변 단어들을 출력으로 예측하는 신경망 구조. 예를 들어 "The quick brown fox"라는 문장에서 "brown"이 중심 단어라면, "The", "quick", "fox" 등의 주변 단어들을 예측하도록 학습합니다.
+    </div>
+
+    <p class="tr" data-tr="6">본 논문에서는 원래의 스킵-그램 모델의 여러 확장 방안을 제시합니다. 학습 중 빈번한 단어들의 서브샘플링(subsampling)이 상당한 속도 향상(약 2~10배)을 가져오며, 덜 빈번한 단어들의 표현 정확도도 향상시킨다는 것을 보입니다. 또한, 스킵-그램 모델 학습을 위한 노이즈 대조 추정(NCE)[4]의 단순화된 변형(즉 네거티브 샘플링)을 제시하며, 이는 기존 연구[8]에서 사용된 더 복잡한 계층적 소프트맥스에 비해 더 빠른 학습과 빈번한 단어들에 대한 더 좋은 벡터 표현을 가져옵니다.</p>
+
+    <p class="tr" data-tr="7">단어 표현은 개별 단어들의 합성이 아닌 관용적 구문(idiomatic phrases)을 표현하지 못한다는 한계가 있습니다. 예를 들어 "Boston Globe"는 신문 이름이며, 따라서 "Boston"과 "Globe"의 의미가 자연스럽게 결합된 것이 아닙니다. 그러므로 전체 구문을 표현하기 위해 벡터를 사용하면 스킵-그램 모델의 표현력이 크게 증가합니다. 단어 벡터를 합성하여 문장의 의미를 표현하려는 다른 기법들, 예를 들어 재귀 자동인코더(recursive autoencoders)[15] 또한 단어 벡터 대신 구문 벡터를 사용함으로써 이득을 볼 수 있습니다.</p>
+
+    <p class="tr" data-tr="8">단어 기반에서 구문 기반 모델로의 확장은 비교적 간단합니다. 먼저 데이터 기반 접근법을 사용해 다수의 구문을 식별한 뒤, 학습 시 해당 구문들을 개별 토큰으로 취급합니다. 구문 벡터의 품질을 평가하기 위해 단어와 구문이 모두 포함된 유추 추론(analogical reasoning) 작업의 테스트셋을 구성했습니다. 예시 유추 쌍은 "Montreal" : "Montreal Canadiens" :: "Toronto" : "Toronto Maple Leafs"이며, vec("Montreal Canadiens") - vec("Montreal") + vec("Toronto")에 가장 가까운 표현이 vec("Toronto Maple Leafs")라면 정답으로 간주됩니다.</p>
+
+    <p class="tr" data-tr="9">마지막으로, 스킵-그램 모델의 또 다른 흥미로운 성질을 설명합니다. 단순한 벡터 덧셈만으로 의미 있는 결과를 자주 얻을 수 있다는 것입니다. 예를 들어 vec("Russia") + vec("river")는 vec("Volga River")에 가깝고, vec("Germany") + vec("capital")은 vec("Berlin")에 가깝습니다. 이러한 합성성(compositionality)은, 단어 벡터 표현에 기본적인 수학 연산을 적용하는 것만으로도 비자명한 수준의 언어 이해를 얻을 수 있음을 시사합니다.</p>
+
+    <div class="figure-desc" style="border-color:#bbf7d0; background:#f0fdf4;">
+      <strong>그림 2 설명 - 국가 및 수도 벡터의 PCA 2차원 투영:</strong>
+      1000차원 스킵-그램 벡터를 PCA로 2차원으로 압축한 시각화. 그림에서 주목할 점은 <strong>각 나라(Russia, Japan, China 등)와 그 수도(Moscow, Tokyo, Beijing 등)가 공간상 일정한 방향과 거리로 배치</strong>된다는 것입니다. 이는 모델이 학습 시 "수도"라는 개념을 어떤 지도 감독 없이 스스로 학습했음을 의미합니다. 예를 들어 vec("Beijing") - vec("China") ≈ vec("Moscow") - vec("Russia")가 성립합니다.
+      <br><br>
+      <span style="font-size:0.82rem; color:#4a5568;">※ PCA(주성분 분석): 고차원 데이터(1000차원)를 정보 손실을 최소화하면서 낮은 차원(2차원)으로 압축하는 통계 기법. 마치 3D 물체의 그림자를 2D 평면에 투영하는 것과 유사합니다.</span>
+    </div>
+  </div>
+
+  <!-- 2. 스킵-그램 모델 -->
+  <div class="paper-section" id="skipgram">
+    <h2>2️⃣ 스킵-그램 모델 (The Skip-gram Model)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">스킵-그램 모델의 목표는 "이 단어를 보면 주변에 어떤 단어들이 있을지 잘 예측하는 표현"을 찾는 것입니다. 많이 같이 나오는 단어들은 비슷한 벡터값을 갖게 됩니다.</div>
+    </div>
+
+    <p class="tr" data-tr="10">스킵-그램 모델의 학습 목표는 문장이나 문서 내의 주변 단어들을 예측하는 데 유용한 단어 표현을 찾는 것입니다. 더 형식적으로, 학습 단어 $w_1, w_2, w_3, ..., w_T$의 시퀀스가 주어질 때, 스킵-그램 모델의 목표는 평균 로그 확률을 최대화하는 것입니다:</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 1 - 스킵-그램 학습 목표 함수 (Objective Function)</div>
+      <div class="formula-content">
+        $$\frac{1}{T} \sum_{t=1}^{T} \sum_{\substack{-c \leq j \leq c \\ j \neq 0}} \log p(w_{t+j} | w_t) \tag{1}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$T$: 전체 학습 단어 수 (예: 책 한 권에 있는 모든 단어의 총 개수)</li>
+          <li>$t$: 현재 중심 단어의 위치 (1번째, 2번째, ... 순서)</li>
+          <li>$w_t$: 현재 중심 단어 (예: "먹었다")</li>
+          <li>$w_{t+j}$: 중심 단어 주변의 단어 (j=1이면 바로 오른쪽 단어)</li>
+          <li>$c$: 문맥 창 크기 - 중심 단어 좌우로 몇 칸까지 볼지 결정 (예: c=2이면 좌우 2단어씩 총 4단어)</li>
+          <li>$p(w_{t+j} | w_t)$: 중심 단어 $w_t$가 주어졌을 때 주변 단어 $w_{t+j}$가 나올 확률</li>
+          <li>$\log$: 로그 함수 - 작은 확률도 안정적으로 다루기 위해 사용</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: "모든 단어에 대해, 그 단어를 보고 주변 단어들의 확률을 최대한 높게 예측하도록 학습하라"는 의미입니다. $c$가 클수록 더 많은 주변 단어를 고려해 더 정확해지지만, 학습 시간이 오래 걸립니다.
+      </div>
+    </div>
+
+    <p class="tr" data-tr="11">여기서 $c$는 학습 문맥의 크기입니다(중심 단어 $w_t$의 함수가 될 수 있음). $c$가 클수록 더 많은 학습 예제를 생성하여 더 높은 정확도를 얻을 수 있지만, 학습 시간이 늘어납니다. 기본 스킵-그램 공식은 소프트맥스(softmax) 함수를 사용하여 $p(w_{t+j} | w_t)$를 정의합니다:</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 2 - 소프트맥스 함수 (Softmax for Skip-gram)</div>
+      <div class="formula-content">
+        $$p(w_O | w_I) = \frac{\exp\!\left(v'^{\!\top}_{w_O} \cdot v_{w_I}\right)}{\sum_{w=1}^{W} \exp\!\left(v'^{\!\top}_w \cdot v_{w_I}\right)} \tag{2}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$w_O$: 출력 단어 (예측하려는 주변 단어)</li>
+          <li>$w_I$: 입력 단어 (중심 단어)</li>
+          <li>$v_{w}$: 단어 $w$의 "입력" 벡터 표현 (단어를 숫자 배열로 표현)</li>
+          <li>$v'_{w}$: 단어 $w$의 "출력" 벡터 표현 (입력 벡터와 별개의 표현)</li>
+          <li>$v'^{\top}_{w_O} \cdot v_{w_I}$: 두 벡터의 내적(dot product) - 두 단어가 얼마나 관련 있는지 계산</li>
+          <li>$\exp(\cdot)$: 지수 함수 (음수를 양수로, 큰 수를 더 크게 변환)</li>
+          <li>$W$: 전체 어휘(vocabulary) 크기 (모든 단어의 수, 보통 10만~1000만)</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: "입력 단어 벡터와 출력 단어 벡터가 비슷할수록(내적이 클수록) 확률이 높아진다." 그런데 분모에서 전체 어휘(W개)를 계산해야 해서 매우 느립니다. (W = 10만이면 10만 번 계산!)<br><br>
+        🔢 내적(dot product)이란? 두 벡터를 성분별로 곱한 후 다 더한 값. 두 벡터의 방향이 같을수록 값이 커집니다.
+      </div>
+    </div>
+
+    <p class="tr" data-tr="12">여기서 $v_w$와 $v'_w$는 각각 단어 $w$의 "입력" 및 "출력" 벡터 표현이고, $W$는 어휘의 단어 수입니다. 이 공식은 $\nabla\log p(w_O|w_I)$를 계산하는 비용이 $W$(통상 $10^5$~$10^7$)에 비례하기 때문에 비실용적입니다.</p>
+
+    <!-- 2.1 계층적 소프트맥스 -->
+    <h3 id="hs">2.1 계층적 소프트맥스 (Hierarchical Softmax)</h3>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">10만 개 단어 중 하나를 고르려면 원래 10만 번 계산해야 합니다. 하지만 "스무고개" 방식으로 이진 트리를 사용하면 약 17번(log₂(100,000) ≈ 17)의 계산만으로 단어를 찾을 수 있습니다!</div>
+    </div>
+
+    <p class="tr" data-tr="13">전체 소프트맥스의 계산 효율적인 근사는 <span class="highlight">계층적 소프트맥스(hierarchical softmax)</span>입니다. 신경망 언어 모델의 맥락에서, 이것은 Morin과 Bengio[12]에 의해 처음 소개되었습니다. 주요 장점은 확률 분포를 얻기 위해 신경망의 $W$개 출력 노드를 평가하는 대신, 약 $\log_2(W)$개의 노드만 평가하면 된다는 것입니다.</p>
+
+    <p class="tr" data-tr="14">계층적 소프트맥스는 $W$개의 단어를 잎(leaf)으로 하는 출력 층의 이진 트리 표현을 사용하며, 각 노드는 자식 노드들의 상대적 확률을 명시적으로 표현합니다. 이는 단어에 확률을 할당하는 무작위 보행(random walk)을 정의합니다.</p>
+
+    <p class="tr" data-tr="15">더 정확히 말하자면, 각 단어 $w$는 트리의 루트(root)에서 적절한 경로를 통해 도달할 수 있습니다. $n(w,j)$를 루트에서 $w$까지의 경로 중 $j$번째 노드, $L(w)$를 이 경로의 길이라고 하면 $n(w,1) = \text{root}$이고 $n(w,L(w)) = w$입니다. 또한 임의의 내부 노드 $n$에 대해 $ch(n)$을 $n$의 임의로 고정된 자식 노드라 하고, $[\![x]\!]$를 $x$가 참이면 1, 그렇지 않으면 -1이라고 합시다. 그러면 계층적 소프트맥스는 $p(w_O|w_I)$를 다음과 같이 정의합니다:</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 허프만 트리 (Huffman Tree)</div>
+      <div class="term-body">빈도가 높은 단어에는 짧은 경로, 드문 단어에는 긴 경로를 배정하는 이진 트리. 예: "the"(매우 자주 등장) → 짧은 경로, "ephemeral"(드물게 등장) → 긴 경로. 이를 통해 자주 사용되는 단어를 더 빨리 처리합니다.</div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 3 - 계층적 소프트맥스</div>
+      <div class="formula-content">
+        $$p(w | w_I) = \prod_{j=1}^{L(w)-1} \sigma\!\left([\![n(w,j+1) = ch(n(w,j))]\!] \cdot v'^{\!\top}_{n(w,j)} \cdot v_{w_I}\right) \tag{3}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$L(w)$: 루트(root)에서 단어 $w$까지의 경로 길이 (트리의 깊이)</li>
+          <li>$n(w,j)$: 루트에서 $w$까지의 경로 중 $j$번째 노드</li>
+          <li>$ch(n)$: 내부 노드 $n$의 임의로 고정된 자식 노드</li>
+          <li>$\sigma(x) = 1/(1+\exp(-x))$: 시그모이드 함수 (0~1 사이 값 출력)</li>
+          <li>$[\![x]\!]$: $x$가 참이면 1, 거짓이면 -1</li>
+          <li>$\prod$: 곱셈 기호 (모든 경로 노드의 확률을 곱함)</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: 루트부터 단어까지의 경로에서 각 분기(왼쪽/오른쪽)를 선택할 확률들을 모두 곱해서 최종 확률을 계산합니다. 평균 $\log_2 W$ 번만 계산하면 됩니다.<br><br>
+        🔧 시그모이드 함수($\sigma$)란? 어떤 수든 0~1 사이의 값으로 변환하는 함수. "예/아니오"처럼 확률로 바꾸는 역할.
+      </div>
+    </div>
+
+    <p class="tr" data-tr="16">여기서 $\sigma(x) = 1/(1+\exp(-x))$입니다. $\sum_{w=1}^{W} p(w|w_I) = 1$임을 확인할 수 있습니다. 이는 $\log p(w_O|w_I)$와 $\nabla \log p(w_O|w_I)$를 계산하는 비용이 $L(w_O)$에 비례하며, 평균적으로 $\log W$를 초과하지 않음을 의미합니다. 또한, 단어 $w$마다 표현 $v_w$와 $v'_w$ 두 개를 할당하는 표준 스킵-그램 소프트맥스 공식과 달리, 계층적 소프트맥스 공식은 각 단어 $w$마다 하나의 표현 $v_w$를, 이진 트리의 각 내부 노드 $n$마다 하나의 표현 $v'_n$을 가집니다.</p>
+
+    <p class="tr" data-tr="17">계층적 소프트맥스에 사용되는 트리의 구조는 성능에 상당한 영향을 미칩니다. Mnih와 Hinton은 트리 구조 구성을 위한 여러 방법과 학습 시간 및 결과 모델 정확도에 미치는 영향을 탐구했습니다[10]. 본 연구에서는 빈번한 단어들에 짧은 코드를 할당해 빠른 학습을 가능하게 하는 이진 허프만 트리(binary Huffman tree)를 사용합니다. 단어를 빈도별로 묶는 것이 신경망 기반 언어 모델의 단순한 속도 향상 기법으로 잘 작동한다는 것이 이전에도 관찰된 바 있습니다[5, 8].</p>
+
+    <!-- 2.2 네거티브 샘플링 -->
+    <h3 id="ns">2.2 네거티브 샘플링 (Negative Sampling)</h3>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">전체 10만 개 단어를 다 계산하는 대신, "올바른 단어 1개 + 틀린 단어 k개"만 비교합니다. "이 단어가 맞는 거야, 틀린 거야?"라는 더 쉬운 문제로 바꿔 학습 속도를 크게 높입니다.</div>
+    </div>
+
+    <p class="tr" data-tr="18">계층적 소프트맥스의 대안은 Gutmann과 Hyvarinen[4]이 소개하고 Mnih와 Teh[11]가 언어 모델링에 적용한 <span class="highlight">노이즈 대조 추정(NCE: Noise Contrastive Estimation)</span>입니다. NCE는 좋은 모델이 로지스틱 회귀(logistic regression)를 통해 데이터를 노이즈와 구별할 수 있어야 한다고 가정합니다. 이는 Collobert와 Weston[2]이 데이터를 노이즈보다 위에 랭킹하는 방식으로 모델을 학습시킬 때 사용한 힌지 손실(hinge loss)과 유사합니다.</p>
+
+    <p class="tr" data-tr="19">NCE가 소프트맥스의 로그 확률을 근사적으로 최대화하는 것으로 보일 수 있지만, 스킵-그램 모델은 고품질 벡터 표현 학습에만 관심이 있으므로 벡터 표현의 품질이 유지되는 한 NCE를 자유롭게 단순화할 수 있습니다. 다음 목적함수로 <span class="highlight">네거티브 샘플링(NEG)</span>을 정의합니다:</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">비교</span> NCE vs NEG: 무엇이 다른가?</div>
+      <div class="term-body">
+        <table style="width:100%; font-size:0.85rem; margin-top:6px;">
+          <tr style="background:#0d9488; color:white;"><th style="padding:8px;">항목</th><th style="padding:8px;">NCE (Noise Contrastive Estimation)</th><th style="padding:8px;">NEG (Negative Sampling)</th></tr>
+          <tr><td style="padding:8px; background:#f0fdfa;">목적</td><td style="padding:8px;">로그 확률을 정확히 최대화</td><td style="padding:8px;">고품질 표현 학습 (확률 추정 불필요)</td></tr>
+          <tr><td style="padding:8px; background:#f0fdfa;">이론적 근거</td><td style="padding:8px;">수학적 통계 이론에 기반</td><td style="padding:8px;">NCE를 실용적으로 단순화</td></tr>
+          <tr><td style="padding:8px; background:#f0fdfa;">계산 복잡도</td><td style="padding:8px;">더 복잡 (표준화 상수 추정 필요)</td><td style="padding:8px;">더 단순 (이진 분류 문제로 변환)</td></tr>
+          <tr><td style="padding:8px; background:#f0fdfa;">성능</td><td style="padding:8px;">언어 모델링에 우수</td><td style="padding:8px;">단어 벡터 학습에 더 우수(실험 결과)</td></tr>
+          <tr><td style="padding:8px; background:#f0fdfa;">핵심 차이</td><td style="padding:8px;">노이즈 분포 확률값을 실제로 계산</td><td style="padding:8px;">노이즈 분포 확률값 무시 (간소화)</td></tr>
+        </table>
+        <p style="margin-top:8px; font-size:0.83rem; color:#065f46;">🔑 NEG는 NCE보다 수학적으로 덜 엄밀하지만, 실제 단어 임베딩 학습에서는 NEG가 더 좋은 성능을 보였습니다. "이론보다 실용"을 택한 사례입니다.</p>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 4 - 네거티브 샘플링 목적함수 (NEG Objective)</div>
+      <div class="formula-content">
+        $$\log \sigma(v'^{\!\top}_{w_O} v_{w_I}) + \sum_{i=1}^{k} \mathbb{E}_{w_i \sim P_n(w)} \!\left[\log \sigma(-v'^{\!\top}_{w_i} v_{w_I})\right] \tag{4}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$v'^{\top}_{w_O} v_{w_I}$: 정답 단어($w_O$)와 중심 단어($w_I$)의 벡터 내적 → 높을수록 좋음</li>
+          <li>$\sigma(x)$: 시그모이드 함수, 값을 0~1 확률로 변환</li>
+          <li>$k$: 부정 샘플 수 (실제 학습에 쓰이는 "틀린 단어" 수, 보통 5~20개)</li>
+          <li>$P_n(w)$: 노이즈 분포 - 틀린 단어들을 뽑을 확률 분포</li>
+          <li>$w_i \sim P_n(w)$: 노이즈 분포에서 무작위로 뽑은 단어들</li>
+          <li>$\mathbb{E}_{w_i \sim P_n(w)}$: 노이즈 분포에서 기대값(평균)</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: "정답 단어와 중심 단어의 연관성은 높이고($\sigma$ 최대화), 틀린 단어들과의 연관성은 낮춰라($-\sigma$ 최대화 = 낮은 연관성)."<br><br>
+        📝 실제로는: 소규모 데이터에서는 k=5~20, 대규모 데이터에서는 k=2~5가 적합합니다. 노이즈 분포로는 단어 빈도의 3/4 제곱 $U(w)^{3/4}/Z$가 가장 성능이 좋았습니다.
+      </div>
+    </div>
+
+    <p class="tr" data-tr="20">이 식은 스킵-그램 목적함수의 모든 $\log P(w_O|w_I)$ 항을 대체합니다. 따라서 과제는 로지스틱 회귀를 사용해 타깃 단어 $w_O$를 노이즈 분포 $P_n(w)$에서 추출된 단어들과 구별하는 것이며, 각 데이터 샘플마다 $k$개의 네거티브 샘플이 존재합니다. 실험 결과 $k$ 값은 소규모 학습 데이터셋에서는 5–20 범위, 대규모 데이터셋에서는 2–5 정도가 유용함을 확인했습니다. 네거티브 샘플링과 NCE의 주된 차이는, NCE는 샘플과 노이즈 분포의 수치적 확률값이 모두 필요한 반면 네거티브 샘플링은 샘플만 사용한다는 점입니다. 또한 NCE는 소프트맥스의 로그 확률을 근사적으로 최대화하지만, 이 성질은 우리의 응용에서는 중요하지 않습니다.</p>
+
+    <p class="tr" data-tr="21">NCE와 NEG 모두 노이즈 분포 $P_n(w)$를 자유 매개변수로 가집니다. 우리는 $P_n(w)$에 대한 여러 선택지를 조사했고, 유니그램 분포 $U(w)$를 3/4 제곱한 것(즉, $U(w)^{3/4}/Z$)이 시도한 모든 과제(언어 모델링 포함, 여기에는 보고되지 않음)에서 NCE와 NEG 모두에 대해 유니그램 및 균등 분포를 크게 능가함을 발견했습니다.</p>
+
+    <!-- 2.3 서브샘플링 -->
+    <h3 id="sub">2.3 빈번한 단어의 서브샘플링 (Subsampling of Frequent Words)</h3>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">"the", "a", "is" 같은 매우 자주 나오는 단어들은 학습에 별로 도움이 안 됩니다. 이런 단어들을 일정 확률로 건너뛰면 학습이 2~10배 빨라지고 오히려 희귀 단어들을 더 잘 학습할 수 있습니다!</div>
+    </div>
+
+    <p class="tr" data-tr="22">매우 큰 말뭉치(corpus)에서, 가장 빈번한 단어들은 수억 번 쉽게 등장할 수 있습니다(예: "in", "the", "a"). 이러한 단어들은 보통 희귀 단어보다 정보 가치가 적습니다. 예를 들어, 스킵-그램 모델이 "France"와 "Paris"의 공기(co-occurrence)를 관찰하는 것에서 이익을 얻는 반면, "France"와 "the"의 빈번한 공기에서는 거의 이익을 얻지 못합니다. 거의 모든 단어가 한 문장 안에서 "the"와 자주 공기하기 때문입니다. 이 아이디어는 반대 방향으로도 적용될 수 있습니다. 빈번한 단어의 벡터 표현은 수백만 개의 예제로 학습한 뒤에도 크게 변하지 않습니다.</p>
+
+    <p class="tr" data-tr="23">희귀 단어와 빈번 단어 사이의 불균형을 해소하기 위해, 우리는 간단한 서브샘플링 접근법을 사용했습니다: 학습 세트의 각 단어 $w_i$는 다음 공식으로 계산된 확률로 폐기됩니다:</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 5 - 서브샘플링 확률 (Subsampling Probability)</div>
+      <div class="formula-content">
+        $$P(w_i) = 1 - \sqrt{\frac{t}{f(w_i)}} \tag{5}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$P(w_i)$: 단어 $w_i$를 학습에서 제외(버릴)할 확률 (0에 가까울수록 학습에 많이 포함)</li>
+          <li>$f(w_i)$: 전체 말뭉치에서 단어 $w_i$의 등장 빈도 (예: "the" → 0.05, "Paris" → 0.00001)</li>
+          <li>$t$: 임계값(threshold), 보통 $10^{-5}$ (0.00001) 사용</li>
+          <li>$\sqrt{\cdot}$: 제곱근 - 너무 급격히 제외하지 않도록 완화</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: 빈도가 $t$(임계값)보다 훨씬 높은 단어는 높은 확률로 버리고, 임계값 근처이거나 낮은 단어는 거의 버리지 않습니다.<br><br>
+        🎯 예시: f("the")=0.05이면 P("the")=1-√(0.00001/0.05)≈0.986 → 98.6% 확률로 제외<br>f("Paris")=0.0001이면 P("Paris")=1-√(0.00001/0.0001)≈0.684 → 68.4% 확률로 제외
+      </div>
+    </div>
+
+    <p class="tr" data-tr="24">여기서 $f(w_i)$는 단어 $w_i$의 빈도이며, $t$는 선택된 임계값으로 보통 $10^{-5}$ 정도를 사용합니다. 우리는 이 서브샘플링 공식을 선택했는데, 그 이유는 빈도가 $t$보다 큰 단어들을 공격적으로 서브샘플링하면서도 빈도의 순위는 보존하기 때문입니다. 이 서브샘플링 공식은 휴리스틱하게 선택되었지만 실제로 잘 작동함을 발견했습니다. 그것은 학습을 가속화하며, 다음 절들에서 보겠지만 희귀 단어들에 대해 학습된 벡터들의 정확도까지도 크게 향상시킵니다.</p>
+  </div>
+
+  <!-- 3. 실험 결과 -->
+  <div class="paper-section" id="empirical">
+    <h2>3️⃣ 실험 결과 (Empirical Results)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">"독일 : 베를린 = 프랑스 : ?" → 답: 파리. 이런 유추 문제를 얼마나 잘 맞추는지 테스트해서 모델 성능을 비교했습니다. 마치 IQ 테스트 중 "A:B = C:?"를 맞추는 문제와 같습니다!</div>
+    </div>
+
+    <p class="tr" data-tr="25">이 절에서는 계층적 소프트맥스(HS), 노이즈 대조 추정(NCE), 네거티브 샘플링(NEG), 그리고 학습 단어의 서브샘플링을 평가합니다. Mikolov 등[8]이 소개한 유추 추론 작업(analogical reasoning task)을 사용했습니다. 이 작업은 "Germany" : "Berlin" :: "France" : ?와 같은 유추로 구성되며, 코사인 거리에 따라 vec(x)가 vec("Berlin") - vec("Germany") + vec("France")에 가장 가까운 벡터 $x$를 찾음으로써 해결됩니다(입력 단어들은 검색 대상에서 제외). 이 구체적 예시는 $x$가 "Paris"이면 정답으로 간주됩니다. 이 작업에는 두 가지 큰 카테고리가 있습니다: 통사론적 유추(예: "quick" : "quickly" :: "slow" : "slowly")와 의미론적 유추(예: 국가 대 수도 관계).</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 코사인 거리 (Cosine Distance/Similarity)</div>
+      <div class="term-body">두 벡터가 얼마나 같은 방향을 가리키는지 측정. 값 범위: -1(정반대)부터 1(완전 동일). 예: "고양이"와 "강아지" 벡터는 코사인 유사도가 높고 (비슷한 동물), "고양이"와 "자동차"는 낮습니다. 크기(길이)는 무시하고 방향만 비교합니다.</div>
+    </div>
+
+    <p class="tr" data-tr="26">스킵-그램 모델 학습에는 다양한 뉴스 기사로 구성된 대규모 데이터셋(10억 단어 규모의 Google 내부 데이터셋)을 사용했습니다. 학습 데이터에서 5회 미만 등장한 모든 단어를 어휘에서 제외했으며, 그 결과 692K 크기의 어휘가 만들어졌습니다. 단어 유추 테스트셋에서 다양한 스킵-그램 모델의 성능은 표 1에 보고됩니다.</p>
+
+    <h4>▶ 표 1: Skip-gram 300차원 모델의 성능 비교</h4>
+    <table>
+      <tr><th>방법</th><th>학습 시간 (분)</th><th>통사론적 정확도 (%)</th><th>의미론적 정확도 (%)</th><th>전체 정확도 (%)</th></tr>
+      <tr><td>NEG-5</td><td>38</td><td>63</td><td>54</td><td>59</td></tr>
+      <tr><td>NEG-15</td><td>97</td><td>63</td><td>58</td><td>61</td></tr>
+      <tr><td>HS-Huffman</td><td>41</td><td>53</td><td>40</td><td>47</td></tr>
+      <tr><td>NCE-5</td><td>38</td><td>60</td><td>45</td><td>53</td></tr>
+      <tr><td colspan="5" style="background:#f0fff4; font-style:italic; font-size:0.85rem;">서브샘플링(10⁻⁵) 적용 시:</td></tr>
+      <tr><td>NEG-5 + 서브샘플링</td><td>14</td><td>61</td><td>58</td><td>60</td></tr>
+      <tr><td>NEG-15 + 서브샘플링</td><td>36</td><td>61</td><td>61</td><td>61</td></tr>
+      <tr><td>HS-Huffman + 서브샘플링</td><td>21</td><td>52</td><td>59</td><td>55</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#4a5568; margin-top:8px;">※ NEG-k: k개의 네거티브 샘플을 사용하는 네거티브 샘플링, HS: 계층적 소프트맥스, NCE: 노이즈 대조 추정</p>
+
+    <p class="tr" data-tr="27">표는 네거티브 샘플링이 유추 추론 작업에서 계층적 소프트맥스를 능가하며, 노이즈 대조 추정보다도 약간 더 나은 성능을 가짐을 보여줍니다. 빈번한 단어의 서브샘플링은 학습 속도를 여러 배 향상시키고 단어 표현을 상당히 더 정확하게 만듭니다.</p>
+
+    <p class="tr" data-tr="28">스킵-그램 모델의 선형성 덕분에 그 벡터들이 이러한 선형 유추 추론에 더 적합하다고 주장할 수 있지만, Mikolov 등[8]의 결과는 표준 시그모이드 순환 신경망(매우 비선형적임)이 학습한 벡터들 또한 학습 데이터량이 증가함에 따라 이 작업에서 크게 향상됨을 보여주며, 이는 비선형 모델들 또한 단어 표현의 선형 구조를 선호한다는 것을 시사합니다.</p>
+  </div>
+
+  <!-- 4. 구문 학습 -->
+  <div class="paper-section" id="phrases">
+    <h2>4️⃣ 구문 학습 (Learning Phrases)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">"White House(백악관)"는 "하얀 집"이 아니고, "New York Times(뉴욕 타임스)"는 "새 뉴욕의 시간들"이 아닙니다. 이런 구문들을 하나의 단어처럼 처리해야 합니다!</div>
+    </div>
+
+    <p class="tr" data-tr="29">앞서 논의한 바와 같이, 많은 구문들은 개별 단어들의 의미의 단순한 합성이 아닌 의미를 가집니다. 구문에 대한 벡터 표현을 학습하기 위해, 우리는 먼저 빈번하게 함께 등장하고 다른 문맥에서는 드물게 등장하는 단어들을 찾습니다. 예를 들어 "New York Times"와 "Toronto Maple Leafs"는 학습 데이터에서 고유 토큰으로 치환되는 반면, 바이그램 "this is"는 변경되지 않은 채로 남습니다.</p>
+
+    <p class="tr" data-tr="30">이런 방식으로, 어휘 크기를 크게 증가시키지 않고도 많은 합당한 구문을 형성할 수 있습니다. 이론상으로는 모든 n-그램을 사용해 스킵-그램 모델을 학습할 수 있지만, 메모리를 너무 많이 사용하게 됩니다. 텍스트에서 구문을 식별하는 많은 기법들이 이전에 개발되었지만, 그것들을 비교하는 것은 본 연구의 범위를 벗어납니다. 우리는 유니그램과 바이그램 빈도에 기반해 구문을 형성하는 간단한 데이터 기반 접근법을 사용하기로 했으며, 다음 점수를 사용합니다:</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 수식 6 - 구문 점수 (Phrase Scoring Formula)</div>
+      <div class="formula-content">
+        $$\text{score}(w_i, w_j) = \frac{\text{count}(w_i\, w_j) - \delta}{\text{count}(w_i) \times \text{count}(w_j)} \tag{6}$$
+      </div>
+      <div class="formula-explain">
+        <div class="fe-title">각 기호(변수) 설명:</div>
+        <ul>
+          <li>$\text{count}(w_i\, w_j)$: 두 단어 $w_i, w_j$가 함께 등장한 횟수 (바이그램 빈도)</li>
+          <li>$\text{count}(w_i)$: 단어 $w_i$ 단독 등장 횟수 (유니그램 빈도)</li>
+          <li>$\delta$: 할인 계수(discounting coefficient) - 매우 드문 단어 쌍이 구문이 되지 않도록 방지</li>
+        </ul>
+      </div>
+      <div class="formula-simple">
+        💡 한 줄 요약: 두 단어가 따로 나올 때보다 훨씬 자주 함께 나온다면 높은 점수를 받고, 이 점수가 임계값을 넘으면 "구문"으로 처리합니다.<br><br>
+        🎯 예시: "New York"은 항상 함께 나오고 따로는 덜 나오므로 높은 점수 → 구문으로 처리<br>"the city"는 "the"가 너무 자주 나오므로 낮은 점수 → 구문으로 처리하지 않음
+      </div>
+    </div>
+
+    <p class="tr" data-tr="31">$\delta$는 할인 계수(discounting coefficient)로 사용되며, 매우 드문 단어들로 이루어진 구문이 너무 많이 형성되는 것을 막습니다. 선택된 임계값 이상의 점수를 가진 바이그램들이 구문으로 사용됩니다. 일반적으로 학습 데이터에 대해 임계값을 점점 낮추면서 2~4번의 패스(pass)를 수행하여, 여러 단어로 이루어진 더 긴 구문이 형성되도록 합니다. 구문 표현의 품질은 구문이 포함된 새로운 유추 추론 작업으로 평가합니다. 표 2는 이 작업에서 사용된 5가지 유추 카테고리의 예시를 보여줍니다. 이 데이터셋은 웹에서 공개적으로 이용 가능합니다.</p>
+
+    <div class="term-box">
+      <div class="term-header"><span class="term-badge">용어</span> 유니그램(Unigram)과 바이그램(Bigram)</div>
+      <div class="term-body">
+        유니그램: 단어 하나 (예: "New", "York")<br>
+        바이그램: 연속된 두 단어 (예: "New York")<br>
+        트라이그램: 연속된 세 단어 (예: "New York Times")<br>
+        구문 탐지에서는 바이그램이 우연히 같이 나온 건지(독립적) 아니면 항상 같이 쓰이는 구문인지를 빈도로 판단합니다.
+      </div>
+    </div>
+
+    <h4>▶ 표 2: 구문 유추 작업 예시 (전체 3,218개 예제)</h4>
+    <table>
+      <tr><th>카테고리</th><th>예시</th></tr>
+      <tr><td>신문</td><td>New York : New York Times :: Baltimore : Baltimore Sun</td></tr>
+      <tr><td>NHL 팀</td><td>Boston : Boston Bruins :: Montreal : Montreal Canadiens</td></tr>
+      <tr><td>NBA 팀</td><td>Detroit : Detroit Pistons :: Toronto : Toronto Raptors</td></tr>
+      <tr><td>항공사</td><td>Austria : Austrian Airlines :: Spain : Spainair</td></tr>
+      <tr><td>기업 임원</td><td>Steve Ballmer : Microsoft :: Larry Page : Google</td></tr>
+    </table>
+
+    <h3>4.1 구문 스킵-그램 결과 (Phrase Skip-Gram Results)</h3>
+
+    <p class="tr" data-tr="32">이전 실험들과 동일한 뉴스 데이터를 시작점으로, 우리는 먼저 구문 기반 학습 말뭉치를 구성한 뒤 여러 가지 하이퍼파라미터로 스킵-그램 모델을 학습시켰습니다. 이전과 동일하게 벡터 차원 300, 문맥 크기 5를 사용했습니다. 이 설정만으로도 구문 데이터셋에서 좋은 성능을 달성하며, 빈번 토큰의 서브샘플링 유무와 함께 네거티브 샘플링과 계층적 소프트맥스를 빠르게 비교할 수 있었습니다. 결과는 표 3에 요약되어 있습니다.</p>
+
+    <p class="tr" data-tr="33">결과는 네거티브 샘플링이 $k=5$로도 무난한 정확도를 달성하지만, $k=15$를 사용하면 상당히 더 좋은 성능을 얻을 수 있음을 보여줍니다. 놀랍게도, 서브샘플링 없이 학습했을 때 계층적 소프트맥스가 더 낮은 성능을 보였지만, 빈번한 단어들을 다운샘플링했을 때 가장 성능이 좋은 방법이 되었습니다. 이는 서브샘플링이 적어도 일부 경우에는 더 빠른 학습과 정확도 향상을 동시에 가져올 수 있음을 보여줍니다.</p>
+
+    <h4>▶ 표 3: 구문 유추 데이터셋에서의 Skip-gram 모델 정확도</h4>
+    <table>
+      <tr><th>방법</th><th>차원</th><th>서브샘플링 없음 (%)</th><th>10⁻⁵ 서브샘플링 (%)</th></tr>
+      <tr><td>NEG-5</td><td>300</td><td>24</td><td>27</td></tr>
+      <tr><td>NEG-15</td><td>300</td><td>27</td><td>42</td></tr>
+      <tr><td>HS-Huffman</td><td>300</td><td>19</td><td>47</td></tr>
+    </table>
+
+    <p class="tr" data-tr="34">구문 유추 작업의 정확도를 최대화하기 위해, 학습 데이터의 양을 약 330억 단어 규모로 늘렸습니다. 계층적 소프트맥스, 차원 1000, 문맥으로 전체 문장을 사용했습니다. 그 결과 72%의 정확도에 도달한 모델을 얻었습니다. 학습 데이터셋 크기를 60억 단어로 줄였을 때 66%의 더 낮은 정확도를 얻었으며, 이는 <span class="highlight">많은 양의 학습 데이터가 결정적임</span>을 시사합니다.</p>
+
+    <p class="tr" data-tr="35">다양한 모델이 학습한 표현이 서로 얼마나 다른지 더 깊이 통찰하기 위해, 여러 모델을 사용해 드문 구문들의 최근접 이웃을 수작업으로 검사했습니다. 표 4에 그러한 비교의 샘플을 보여줍니다. 이전 결과들과 일관되게, 구문에 대한 최상의 표현은 계층적 소프트맥스와 서브샘플링을 결합한 모델이 학습한 것으로 보입니다.</p>
+
+    <h4>▶ 표 4: 드문 구문에 대한 최근접 이웃 비교 (두 가지 모델)</h4>
+    <div class="easy-box" style="margin-bottom:12px;">
+      <div class="easy-header">🍎 표 4 이해하기</div>
+      <div class="easy-body">어떤 단어나 구문과 벡터 공간에서 가장 "가까운" 다른 단어들이 무엇인지 보여줍니다. 더 관련성 높은 단어들이 주변에 있을수록 좋은 표현입니다.</div>
+    </div>
+    <table>
+      <tr><th>입력 구문</th><th>NEG-15 + 서브샘플링 결과</th><th>HS + 서브샘플링 결과</th></tr>
+      <tr><td>Vasco de Gama (바스코 다 가마)</td><td>Lingsugur</td><td>Italian explorer (이탈리아 탐험가)</td></tr>
+      <tr><td>Lake Baikal (바이칼 호수)</td><td>Great Rift Valley</td><td>Aral Sea (아랄해)</td></tr>
+      <tr><td>Alan Bean (앨런 빈)</td><td>Rebbeca Naomi</td><td>moonwalker (달 탐험가)</td></tr>
+      <tr><td>Ionian Sea (이오니아 해)</td><td>Ruegen</td><td>Ionian Islands (이오니아 제도)</td></tr>
+      <tr><td>chess master (체스 마스터)</td><td>chess grandmaster</td><td>Garry Kasparov (가리 카스파로프)</td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#4a5568; margin-top:8px;">※ 계층적 소프트맥스 + 서브샘플링 조합이 더 의미론적으로 관련성 높은 최근접 이웃을 학습함을 보여줍니다.</p>
+  </div>
+
+  <!-- 5. 덧셈 합성성 -->
+  <div class="paper-section" id="compositionality">
+    <h2>5️⃣ 덧셈 합성성 (Additive Compositionality)</h2>
+
+    <div class="easy-box">
+      <div class="easy-header">🍎 쉽게 말하면...</div>
+      <div class="easy-body">벡터("러시아") + 벡터("강") ≈ 벡터("볼가강")<br>두 단어의 벡터를 더하면 그 조합을 나타내는 새 단어를 찾을 수 있습니다! 마치 레고처럼 단어 벡터를 조립할 수 있습니다.</div>
+    </div>
+
+    <p class="tr" data-tr="36">스킵-그램 모델이 학습한 단어 및 구문 표현은 간단한 벡터 산술을 사용하여 정확한 유추 추론이 가능한 선형 구조를 보입니다. 흥미롭게도, 스킵-그램 표현은 벡터 표현의 요소별 덧셈(element-wise addition)으로 단어를 의미 있게 결합할 수 있는 또 다른 종류의 선형 구조를 보입니다. 이 현상은 표 5에 나타나 있습니다.</p>
+
+    <h4>▶ 표 5: 요소별 덧셈을 사용한 벡터 합성성 예시</h4>
+    <table>
+      <tr><th>입력 조합</th><th>가장 가까운 결과들</th></tr>
+      <tr><td>체코 + 통화</td><td>코루나, 체크 왕관, 폴란드 즐로티, CTK</td></tr>
+      <tr><td>베트남 + 수도</td><td>하노이, 호치민, 베트남</td></tr>
+      <tr><td>독일 + 항공사</td><td>루프트한자, 루프트한자 캐리어</td></tr>
+      <tr><td>러시아 + 강</td><td>모스크바, 볼가강, 강 상류</td></tr>
+      <tr><td>프랑스 + 여배우</td><td>쥘리에뜨 비노쉬, 바네사 파라디스, 샤를로트 갱스부르</td></tr>
+    </table>
+
+    <p class="tr" data-tr="37">벡터의 덧셈 특성은 학습 목적함수를 검사함으로써 설명될 수 있습니다. 단어 벡터들은 소프트맥스 비선형성의 입력과 선형 관계에 있습니다. 단어 벡터가 문장 내 주변 단어들을 예측하도록 학습되므로, 벡터는 단어가 등장하는 문맥의 분포를 표현하는 것으로 볼 수 있습니다. 이 값들은 출력 층에서 계산되는 확률들과 로그적으로 관계되어 있으므로, 두 단어 벡터의 합은 두 문맥 분포의 곱과 관련됩니다. 여기서 곱은 AND 함수처럼 작동합니다: 두 단어 벡터 모두에 의해 높은 확률이 할당된 단어들은 높은 확률을 가지고, 다른 단어들은 낮은 확률을 가집니다. 따라서 "Volga River"가 "Russian", "river"와 같은 문장에 자주 등장한다면, 이 두 단어 벡터의 합은 "Volga River"의 벡터에 가까운 특징 벡터를 만들어냅니다.</p>
+  </div>
+
+  <!-- 6. 비교 -->
+  <div class="paper-section" id="comparison">
+    <h2>6️⃣ 기존 연구와의 비교 (Comparison to Published Word Representations)</h2>
+
+    <p class="tr" data-tr="38">이전에 신경망 기반 단어 표현 연구를 진행한 많은 저자들은 그들의 모델을 추가 사용 및 비교를 위해 공개했습니다. 가장 잘 알려진 저자들로는 Collobert와 Weston[2], Turian 등[17], 그리고 Mnih와 Hinton[10]이 있습니다. 우리는 그들의 단어 벡터를 웹에서 다운로드했습니다. Mikolov 등[8]은 이미 이 단어 표현들을 단어 유추 작업에서 평가했으며, 스킵-그램 모델이 큰 차이로 최고의 성능을 달성했습니다.</p>
+
+    <p class="tr" data-tr="39">학습된 벡터의 품질 차이에 대해 더 깊이 통찰하기 위해, 표 6에서 드문 단어들의 최근접 이웃을 보여줌으로써 경험적 비교를 제공합니다. 이 예시들은 큰 말뭉치로 학습된 대규모 스킵-그램 모델이 학습한 표현의 품질에서 다른 모든 모델을 가시적으로 능가함을 보여줍니다. 이는 부분적으로 이 모델이 약 300억 단어로 학습되었기 때문이며, 이는 이전 연구에서 사용된 일반적인 크기보다 약 2~3 자릿수(orders of magnitude) 더 많은 데이터입니다. 흥미롭게도, 학습 세트는 훨씬 크지만, 스킵-그램 모델의 학습 시간은 이전 모델 아키텍처가 요구한 시간 복잡도의 일부에 불과합니다.</p>
+
+    <h4>▶ 표 6: 다양한 모델의 최근접 토큰 비교</h4>
+    <table>
+      <tr><th>모델 (학습 시간)</th><th>Redmond</th><th>Havel</th><th>ninjutsu</th><th>graffiti</th></tr>
+      <tr><td>Collobert (2개월, 50차원)</td><td>conyers, lubbock</td><td>plauen, dzerzhinsky</td><td>reiki, kohona</td><td>cheesecake, gossip</td></tr>
+      <tr><td>Turian (수 주, 200차원)</td><td>McCarthy, Alston</td><td>Jewell, Arzu</td><td>-</td><td>gunfire, emotion</td></tr>
+      <tr><td>Mnih (7일, 100차원)</td><td>Podhurst, Harlang</td><td>Pontiff, Pinochet</td><td>-</td><td>anaesthetics, monkeys</td></tr>
+      <tr><td><strong>Skip-Phrase (1일, 1000차원)</strong></td><td><strong>Redmond Wash.</strong></td><td><strong>Vaclav Havel</strong></td><td><strong>ninja, martial arts</strong></td><td><strong>spray paint, taggers</strong></td></tr>
+    </table>
+    <p style="font-size:0.85rem; color:#4a5568; margin-top:8px;">※ 스킵-그램(구문 포함) 모델이 300억 단어로 학습하여 1일 만에 훨씬 뛰어난 표현을 학습함</p>
+  </div>
+
+  <!-- 7. 결론 -->
+  <div class="paper-section" id="conclusion">
+    <h2>7️⃣ 결론 (Conclusion)</h2>
+
+    <p class="tr" data-tr="40">이 연구는 여러 핵심 기여를 가지고 있습니다. 우리는 스킵-그램 모델로 단어와 구문의 분산 표현을 학습하는 방법을 보였으며, 이러한 표현들이 정확한 유추 추론을 가능하게 하는 선형 구조를 보임을 입증했습니다. 본 논문에서 소개된 기법들은 [8]에서 소개된 연속 단어 묶음(continuous bag-of-words) 모델 학습에도 사용될 수 있습니다.</p>
+
+    <p class="tr" data-tr="41">우리는 계산적으로 효율적인 모델 아키텍처 덕분에 이전에 발표된 모델들보다 수 자릿수 더 많은 데이터로 모델을 성공적으로 학습시켰습니다. 그 결과 학습된 단어 및 구문 표현의 품질, 특히 희귀 개체들에 대해 큰 개선이 있었습니다. 또한 우리는 빈번한 단어의 서브샘플링이 더 빠른 학습과 함께 흔치 않은 단어들의 표현을 상당히 더 좋게 만든다는 것을 발견했습니다. 본 논문의 또 다른 기여는 네거티브 샘플링(Negative sampling) 알고리즘으로, 이는 매우 간단하면서도 특히 빈번한 단어들에 대해 정확한 표현을 학습하는 학습 방법입니다.</p>
+
+    <p class="tr" data-tr="42">학습 알고리즘과 하이퍼파라미터 선택은 과제에 특화된 결정사항이며, 우리는 서로 다른 문제들이 서로 다른 최적의 하이퍼파라미터 구성을 가짐을 발견했습니다. 우리 실험에서 성능에 영향을 미치는 가장 중요한 결정사항은 모델 아키텍처 선택, 벡터 크기, 서브샘플링 비율, 그리고 학습 윈도우 크기였습니다.</p>
+
+    <p class="tr" data-tr="43">본 연구의 매우 흥미로운 결과는 단어 벡터들이 단순한 벡터 덧셈만으로 어느 정도 의미 있게 결합될 수 있다는 점입니다. 본 논문에서 제시된 구문 표현 학습의 또 다른 접근법은 구문을 단일 토큰으로 표현하는 것입니다. 이 두 접근법의 결합은 더 긴 텍스트 조각을 표현하는 강력하면서도 단순한 방법을 제공하며, 계산 복잡도도 최소입니다. 따라서 우리의 연구는 재귀적 행렬-벡터 연산[16]을 사용해 구문을 표현하려는 기존 접근법을 보완하는 것으로 볼 수 있습니다.</p>
+
+    <p class="tr" data-tr="44">우리는 본 논문에서 설명된 기법들에 기반한 단어 및 구문 벡터 학습 코드를 오픈소스 프로젝트로 공개했습니다.</p>
+  </div>
+
+  <!-- 참고문헌 -->
+  <div class="paper-section" id="references">
+    <h2>📚 참고문헌 (References)</h2>
+    <p style="font-size:0.88rem; color:#4a5568; margin-bottom:16px;">이 논문에서 직접 인용된 20개 참고문헌 목록입니다. 번호는 원문 인용 번호와 일치합니다.</p>
+    <table>
+      <tr><th>#</th><th>저자 (연도)</th><th>제목 / 출처</th></tr>
+      <tr><td>[1]</td><td>Bengio et al., 2003</td><td>A neural probabilistic language model. <em>JMLR</em> 3:1137–1155.</td></tr>
+      <tr><td>[2]</td><td>Collobert &amp; Weston, 2008</td><td>A unified architecture for NLP: deep neural networks with multitask learning. <em>ICML</em> pp.160–167.</td></tr>
+      <tr><td>[3]</td><td>Glorot et al., 2011</td><td>Domain adaptation for large-scale sentiment classification: A deep learning approach. <em>ICML</em> pp.513–520.</td></tr>
+      <tr><td>[4]</td><td>Gutmann &amp; Hyvarinen, 2012</td><td>Noise-contrastive estimation of unnormalized statistical models. <em>JMLR</em> 13:307–361.</td></tr>
+      <tr><td>[5]</td><td>Mikolov et al., 2011</td><td>Extensions of recurrent neural network language model. <em>ICASSP</em>.</td></tr>
+      <tr><td>[6]</td><td>Mikolov et al., 2011</td><td>Strategies for training large scale neural network language models. <em>ASRU Workshop</em>.</td></tr>
+      <tr><td>[7]</td><td>Mikolov, 2012</td><td>Statistical Language Models Based on Neural Networks. <em>PhD Thesis, Brno University of Technology</em>.</td></tr>
+      <tr><td>[8]</td><td>Mikolov et al., 2013</td><td>Efficient estimation of word representations in vector space. <em>ICLR Workshop</em>. (arXiv:1301.3781)</td></tr>
+      <tr><td>[9]</td><td>Mikolov et al., 2013</td><td>Linguistic regularities in continuous space word representations. <em>NAACL HLT</em>.</td></tr>
+      <tr><td>[10]</td><td>Mnih &amp; Hinton, 2009</td><td>A scalable hierarchical distributed language model. <em>NeurIPS</em> 21:1081–1088.</td></tr>
+      <tr><td>[11]</td><td>Mnih &amp; Teh, 2012</td><td>A fast and simple algorithm for training neural probabilistic language models. <em>arXiv:1206.6426</em>.</td></tr>
+      <tr><td>[12]</td><td>Morin &amp; Bengio, 2005</td><td>Hierarchical probabilistic neural network language model. <em>AISTATS</em> 5:246–252.</td></tr>
+      <tr><td>[13]</td><td>Rumelhart et al., 1986</td><td>Learning representations by back-propagating errors. <em>Nature</em> 323:533–536.</td></tr>
+      <tr><td>[14]</td><td>Schwenk, 2007</td><td>Continuous space language models. <em>Computer Speech &amp; Language</em> 21.</td></tr>
+      <tr><td>[15]</td><td>Socher et al., 2011</td><td>Parsing natural scenes and natural language with recursive neural networks. <em>ICML</em>.</td></tr>
+      <tr><td>[16]</td><td>Socher et al., 2012</td><td>Semantic compositionality through recursive matrix-vector spaces. <em>EMNLP</em>.</td></tr>
+      <tr><td>[17]</td><td>Turian et al., 2010</td><td>Word representations: a simple and general method for semi-supervised learning. <em>ACL</em>.</td></tr>
+      <tr><td>[18]</td><td>Turney &amp; Pantel, 2010</td><td>From frequency to meaning: Vector space models of semantics. <em>JAIR</em> 37:141–188.</td></tr>
+      <tr><td>[19]</td><td>Turney, 2013</td><td>Distributional semantics beyond words. <em>TACL</em> 353–366.</td></tr>
+      <tr><td>[20]</td><td>Weston et al., 2011</td><td>Wsabie: Scaling up to large vocabulary image annotation. <em>IJCAI</em>.</td></tr>
+    </table>
+  </div>
+
+</div>
+
+<!-- 전체 토글 컨트롤 -->
+<div class="toggle-controls">
+  <button id="btn-expand-all">📖 모든 원문 펼치기</button>
+  <button id="btn-collapse-all">📕 모두 접기</button>
+</div>
+
+<!-- 원문 데이터 (data-tr ID → 원문 영어 텍스트) -->
+<script type="application/json" id="originals-data">{"1": "3102 tcO 61 ]LC.sc[ 1v6454.0131:viXra Distributed Representations of Words and Phrases and their Compositionality TomasMikolov IlyaSutskever KaiChen GoogleInc. GoogleInc. GoogleInc. MountainView MountainView MountainView mikolov@google.com ilyasu@google.com kai@google.com GregCorrado JeffreyDean GoogleInc. GoogleInc. MountainView MountainView gcorrado@google.com jeff@google.com Abstract The recently introduced continuousSkip-gram model is an efficient method for learninghigh-qualitydistributedvectorrepresentationsthatcapturealargenum- berofprecisesyntacticandsemanticwordrelationships.Inthispaperwepresent several extensions that improve both the quality of the vectors and the training", "2": "speed. By subsamplingofthefrequentwordswe obtainsignificantspeedupand alsolearnmoreregularwordrepresentations. Wealsodescribeasimplealterna- tivetothehierarchicalsoftmaxcallednegativesampling. Aninherentlimitationofwordrepresentationsistheirindifferencetowordorder andtheir inability to representidiomaticphrases. For example,the meaningsof “Canada”and“Air”cannotbeeasilycombinedtoobtain“AirCanada”.Motivated bythisexample,wepresentasimplemethodforfindingphrasesintext,andshow thatlearninggoodvectorrepresentationsformillionsofphrasesispossible. 1 Introduction Distributed representations of words in a vector space help learning algorithms to achieve better", "3": "performanceinnaturallanguageprocessingtasksbygroupingsimilarwords.Oneoftheearliestuse ofwordrepresentationsdatesbackto1986duetoRumelhart,Hinton,andWilliams[13]. Thisidea hassince beenappliedto statistical languagemodelingwith considerablesuccess [1]. Thefollow upworkincludesapplicationstoautomaticspeechrecognitionandmachinetranslation[14,7],and awiderangeofNLPtasks[2,20,15,3,18,19,9]. Recently,Mikolovetal.[8]introducedtheSkip-grammodel,anefficientmethodforlearninghigh- qualityvectorrepresentationsofwordsfromlargeamountsofunstructuredtextdata. Unlikemost ofthepreviouslyusedneuralnetworkarchitecturesforlearningwordvectors,trainingoftheSkip-", "4": "grammodel(see Figure1)doesnotinvolvedensematrixmultiplications. Thismakesthetraining extremelyefficient:anoptimizedsingle-machineimplementationcantrainonmorethan100billion wordsinoneday. Thewordrepresentationscomputedusingneuralnetworksareveryinterestingbecausethelearned", "5": "vectorsexplicitlyencodemanylinguisticregularitiesandpatterns.Somewhatsurprisingly,manyof thesepatternscanberepresentedaslineartranslations. Forexample,theresultofavectorcalcula- tionvec(“Madrid”)-vec(“Spain”)+vec(“France”)isclosertovec(“Paris”)thantoanyotherword vector[9,8]. 1 (cid:5)(cid:6)(cid:7)(cid:8)(cid:3)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:7)(cid:10)(cid:11)(cid:12)(cid:13)(cid:14)(cid:3)(cid:15)(cid:11)(cid:6)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:11)(cid:8)(cid:3)(cid:7)(cid:8)(cid:3)", "6": "(cid:1)(cid:2)(cid:3)(cid:16)(cid:17)(cid:4) (cid:1)(cid:2)(cid:3)(cid:16)(cid:18)(cid:4) (cid:1)(cid:2)(cid:3)(cid:4) (cid:1)(cid:2)(cid:3)(cid:19)(cid:18)(cid:4) (cid:1)(cid:2)(cid:3)(cid:19)(cid:17)(cid:4) Figure 1: TheSkip-grammodel architecture. Thetrainingobjectiveistolearnwordvector representations thataregoodatpredictingthenearbywords. In this paper we present several extensions of the original Skip-gram model. We show that sub- samplingoffrequentwordsduringtrainingresultsina significantspeedup(around2x-10x),and improvesaccuracyoftherepresentationsoflessfrequentwords. Inaddition,wepresenta simpli- fiedvariantofNoiseContrastiveEstimation(NCE)[4]fortrainingtheSkip-grammodelthatresults", "7": "in faster trainingandbetter vectorrepresentationsfor frequentwords, comparedto morecomplex hierarchicalsoftmaxthatwasusedinthepriorwork[8]. Wordrepresentationsarelimitedbytheirinabilitytorepresentidiomaticphrasesthatarenotcom- positionsofthe individualwords. Forexample,“Boston Globe”isa newspaper,andso itis nota naturalcombinationofthe meaningsof“Boston”and“Globe”. Therefore,usingvectorsto repre- sentthewholephrasesmakestheSkip-grammodelconsiderablymoreexpressive.Othertechniques that aim to representmeaning of sentences by composingthe word vectors, such as the recursive autoencoders[15],wouldalsobenefitfromusingphrasevectorsinsteadofthewordvectors.", "8": "Theextensionfromwordbasedtophrasebasedmodelsisrelativelysimple.Firstweidentifyalarge numberofphrasesusingadata-drivenapproach,andthenwetreatthephrasesasindividualtokens duringthetraining.Toevaluatethequalityofthephrasevectors,wedevelopedatestsetofanalogi- calreasoningtasksthatcontainsbothwordsandphrases. Atypicalanalogypairfromourtestsetis “Montreal”:“MontrealCanadiens”::“Toronto”:“TorontoMapleLeafs”.Itisconsideredtohavebeen answeredcorrectlyifthenearestrepresentationtovec(“MontrealCanadiens”)-vec(“Montreal”)+ vec(“Toronto”)isvec(“TorontoMapleLeafs”). Finally, we describe another interesting property of the Skip-gram model.", "9": "We found that simple vectoradditioncanoftenproducemeaningfulresults. Forexample,vec(“Russia”)+vec(“river”)is close to vec(“VolgaRiver”), and vec(“Germany”)+ vec(“capital”)is close to vec(“Berlin”). This compositionalitysuggeststhatanon-obviousdegreeoflanguageunderstandingcanbeobtainedby usingbasicmathematicaloperationsonthewordvectorrepresentations. 2 The Skip-gram Model The training objective of the Skip-gram model is to find word representations that are useful for predictingthesurroundingwordsinasentenceoradocument. Moreformally,givenasequenceof trainingwordsw ,w ,w ,...,w ,theobjectiveoftheSkip-grammodelistomaximizetheaverage", "10": "1 2 3 T logprobability T 1 logp(w |w ) (1) t+j t T t=1−c≤j≤c,j6=0 X X wherecisthesizeofthetrainingcontext(whichcanbeafunctionofthecenterwordw ). Larger t c results in more training examples and thus can lead to a higher accuracy, at the expense of the 2 trainingtime. ThebasicSkip-gramformulationdefinesp(w |w )usingthesoftmaxfunction: t+j t exp v′ ⊤v wO wI p(w |w )= (2) O I W (cid:16) exp v′ ⊤v (cid:17) w=1 w wI (cid:16) (cid:17) where v and v′ are the “input” and “outp P ut” vector representations of w, and W is the num- w w ber of words in the vocabulary. This formulation is impractical because the cost of computing", "11": "∇logp(w |w )isproportionaltoW,whichisoftenlarge(105–107terms). O I 2.1 HierarchicalSoftmax A computationally efficient approximationof the full softmax is the hierarchical softmax. In the contextofneuralnetworklanguagemodels,itwasfirstintroducedbyMorinandBengio[12]. The main advantage is that instead of evaluating W output nodes in the neural network to obtain the probabilitydistribution,itisneededtoevaluateonlyaboutlog (W)nodes. 2 ThehierarchicalsoftmaxusesabinarytreerepresentationoftheoutputlayerwiththeW wordsas itsleavesand,foreachnode,explicitlyrepresentstherelativeprobabilitiesofitschildnodes.These definearandomwalkthatassignsprobabilitiestowords.", "12": "Moreprecisely,eachwordw can bereachedbyan appropriatepathfromtherootofthe tree. Let n(w,j)bethej-thnodeonthepathfromtheroottow,andletL(w)bethelengthofthispath,so n(w,1) = rootandn(w,L(w)) = w. Inaddition,foranyinnernoden, letch(n)beanarbitrary fixedchildofnandlet[[x]]be1ifxistrueand-1otherwise. Thenthehierarchicalsoftmaxdefines p(w |w )asfollows: O I L(w)−1 p(w|w )= σ [[n(w,j+1)=ch(n(w,j))]]·v′ ⊤ v (3) I n(w,j) wI j Y =1 (cid:16) (cid:17) whereσ(x) = 1/(1+exp(−x)). Itcanbeverifiedthat W p(w|w ) = 1. Thisimpliesthatthe w=1 I costofcomputinglogp(w |w )and∇logp(w |w )isproportionaltoL(w ),whichonaverage O I O I O", "13": "is no greater than logW. Also, unlike the standard softPmax formulationof the Skip-gram which assigns two representationsv and v′ to each word w, the hierarchical softmax formulation has w w one representation v for each word w and one representation v′ for every inner node n of the w n binarytree. The structure of the tree used by the hierarchicalsoftmaxhas a considerableeffecton the perfor- mance. MnihandHintonexploredanumberofmethodsforconstructingthetreestructureandthe effectonboththetrainingtimeandtheresultingmodelaccuracy[10]. Inourworkweuseabinary Huffmantree, as it assigns shortcodesto the frequentwordswhich results in fast training.", "14": "Ithas beenobservedbeforethatgroupingwordstogetherbytheirfrequencyworkswellasaverysimple speeduptechniquefortheneuralnetworkbasedlanguagemodels[5,8]. 2.2 NegativeSampling An alternative to the hierarchical softmax is Noise Contrastive Estimation (NCE), which was in- troducedbyGutmannandHyvarinen[4]andappliedtolanguagemodelingbyMnihandTeh[11]. NCEpositsthatagoodmodelshouldbeabletodifferentiatedatafromnoisebymeansoflogistic regression. ThisissimilartohingelossusedbyCollobertandWeston[2]whotrainedthemodels byrankingthedataabovenoise. WhileNCEcanbeshowntoapproximatelymaximizethelogprobabilityofthesoftmax,theSkip-", "15": "grammodelis onlyconcernedwith learninghigh-qualityvectorrepresentations,so we are freeto simplifyNCEaslongasthevectorrepresentationsretaintheirquality.WedefineNegativesampling (NEG)bytheobjective k logσ(v′ ⊤ v )+ E logσ(−v′ ⊤ v ) (4) wO wI wi∼Pn(w) wi wI X i=1 h i 3 Country and Capital Vectors Projected by PCA 2 China Beijing 1.5 Russia Japan Moscow 1 Turkey Ankara Tokyo 0.5 Poland 0 Germany France Warsaw Berlin -0.5 Italy Paris Athens Greece Rome -1 Spain Madrid -1.5 Portugal Lisbon -2 -2 -1.5 -1 -0.5 0 0.5 1 1.5 2 Figure2:Two-dimensionalPCAprojectionofthe1000-dimensionalSkip-gramvectorsofcountriesandtheir capitalcities.Thefigureillustratesabilityofthemodeltoautomaticallyorganizeconceptsandlearnimplicitly", "16": "therelationships between them, as during thetraining wedid not provide any supervised information about whatacapitalcitymeans. whichisusedtoreplaceeverylogP(w |w )termin theSkip-gramobjective. Thusthetaskisto O I distinguishthetargetwordw fromdrawsfromthenoisedistributionP (w)usinglogisticregres- O n sion,wherethereareknegativesamplesforeachdatasample. Ourexperimentsindicatethatvalues ofkintherange5–20areusefulforsmalltrainingdatasets,whileforlargedatasetsthekcanbeas smallas2–5.ThemaindifferencebetweentheNegativesamplingandNCEisthatNCEneedsboth samplesandthenumericalprobabilitiesofthenoisedistribution,whileNegativesamplingusesonly", "17": "samples.AndwhileNCEapproximatelymaximizesthelogprobabilityofthesoftmax,thisproperty isnotimportantforourapplication. BothNCEandNEGhavethenoisedistributionP (w)asafreeparameter.Weinvestigatedanumber n ofchoicesforP (w)andfoundthattheunigramdistributionU(w)raisedtothe3/4rdpower(i.e., n U(w)3/4/Z) outperformedsignificantly the unigram and the uniform distributions, for both NCE andNEGoneverytaskwetriedincludinglanguagemodeling(notreportedhere). 2.3 SubsamplingofFrequentWords Inverylargecorpora,themostfrequentwordscaneasilyoccurhundredsofmillionsoftimes(e.g., “in”, “the”, and“a”). Suchwordsusuallyprovideless informationvaluethantherarewords.", "18": "For example, while the Skip-grammodelbenefits fromobservingthe co-occurrencesof “France” and “Paris”,itbenefitsmuchlessfromobservingthefrequentco-occurrencesof“France”and“the”,as nearlyeverywordco-occursfrequentlywithinasentencewith“the”. Thisideacanalsobeapplied in the opposite direction; the vectorrepresentationsof frequentwordsdo notchangesignificantly aftertrainingonseveralmillionexamples. Tocountertheimbalancebetweentherareandfrequentwords,weusedasimplesubsamplingap- proach:eachwordw inthetrainingsetisdiscardedwithprobabilitycomputedbytheformula i t P(w )=1− (5) i sf(w i ) 4 Method Time[min] Syntactic[%] Semantic[%] Totalaccuracy[%]", "19": "NEG-5 38 63 54 59 NEG-15 97 63 58 61 HS-Huffman 41 53 40 47 NCE-5 38 60 45 53 Thefollowingresultsuse10−5subsampling NEG-5 14 61 58 60 NEG-15 36 61 61 61 HS-Huffman 21 52 59 55 Table1: AccuracyofvariousSkip-gram300-dimensionalmodelsontheanalogicalreasoningtask as definedin [8]. NEG-k standsforNegativeSamplingwith k negativesamplesfor eachpositive sample;NCEstandsforNoiseContrastiveEstimationandHS-HuffmanstandsfortheHierarchical Softmaxwiththefrequency-basedHuffmancodes. where f(w ) is the frequency of word w and t is a chosen threshold, typically around 10−5. i i We chose this subsampling formula because it aggressively subsamples words whose frequency", "20": "is greater than t while preserving the ranking of the frequencies. Although this subsampling for- mulawaschosenheuristically,wefoundittoworkwellinpractice.Itaccelerateslearningandeven significantlyimprovestheaccuracyofthelearnedvectorsoftherarewords,aswillbeshowninthe followingsections. 3 Empirical Results InthissectionweevaluatetheHierarchicalSoftmax(HS),NoiseContrastiveEstimation,Negative Sampling,andsubsamplingofthetrainingwords.Weusedtheanalogicalreasoningtask1introduced byMikolovetal.[8]. Thetaskconsistsofanalogiessuchas“Germany”: “Berlin”:: “France”: ?, whicharesolvedbyfindingavectorxsuchthatvec(x)isclosesttovec(“Berlin”)-vec(“Germany”)", "21": "+vec(“France”)accordingtothecosinedistance(wediscardtheinputwordsfromthesearch).This specific example is considered to have been answered correctly if x is “Paris”. The task has two broadcategories: thesyntacticanalogies(suchas“quick”: “quickly”:: “slow”: “slowly”)andthe semanticanalogies,suchasthecountrytocapitalcityrelationship. FortrainingtheSkip-grammodels,wehaveusedalargedatasetconsistingofvariousnewsarticles (an internalGoogle dataset with one billion words). We discarded from the vocabularyall words that occurred less than 5 times in the training data, which resulted in a vocabulary of size 692K. TheperformanceofvariousSkip-grammodelsonthewordanalogytestsetisreportedinTable1.", "22": "The table shows that Negative Sampling outperforms the Hierarchical Softmax on the analogical reasoningtask,andhasevenslightlybetterperformancethantheNoiseContrastiveEstimation.The subsamplingof the frequentwordsimprovesthe trainingspeed severaltimes and makesthe word representationssignificantlymoreaccurate. Itcanbearguedthatthelinearityoftheskip-grammodelmakesitsvectorsmoresuitableforsuch linearanalogicalreasoning,butthe resultsofMikolovetal. [8]also showthatthevectorslearned bythestandardsigmoidalrecurrentneuralnetworks(whicharehighlynon-linear)improveonthis tasksignificantlyastheamountofthetrainingdataincreases,suggestingthatnon-linearmodelsalso", "23": "haveapreferenceforalinearstructureofthewordrepresentations. 4 Learning Phrases As discussed earlier, many phraseshave a meaningthatis nota simple compositionof the mean- ings of its individual words. To learn vector representation for phrases, we first find words that appearfrequentlytogether,andinfrequentlyinothercontexts.Forexample,“NewYorkTimes”and “TorontoMapleLeafs”arereplacedbyuniquetokensinthetrainingdata,whileabigram“thisis” willremainunchanged. 1code.google.com/p/word2vec/source/browse/trunk/questions-words.txt 5 Newspapers NewYork NewYorkTimes Baltimore BaltimoreSun SanJose SanJoseMercuryNews Cincinnati CincinnatiEnquirer", "24": "NHLTeams Boston BostonBruins Montreal MontrealCanadiens Phoenix PhoenixCoyotes Nashville NashvillePredators NBATeams Detroit DetroitPistons Toronto TorontoRaptors Oakland GoldenStateWarriors Memphis MemphisGrizzlies Airlines Austria AustrianAirlines Spain Spainair Belgium BrusselsAirlines Greece AegeanAirlines Companyexecutives SteveBallmer Microsoft LarryPage Google SamuelJ.Palmisano IBM WernerVogels Amazon Table2: Examplesoftheanalogicalreasoningtaskforphrases(thefulltestsethas3218examples). Thegoalistocomputethefourthphraseusingthefirstthree. Ourbestmodelachievedanaccuracy of72%onthisdataset. Thisway,wecanformmanyreasonablephraseswithoutgreatlyincreasingthesizeofthevocabu-", "25": "lary;intheory,wecantraintheSkip-grammodelusingalln-grams,butthatwouldbetoomemory intensive.Manytechniqueshavebeenpreviouslydevelopedtoidentifyphrasesinthetext;however, itisoutofscopeofourworktocomparethem. Wedecidedtouseasimpledata-drivenapproach, wherephrasesareformedbasedontheunigramandbigramcounts,using count(w w )−δ score(w ,w )= i j . (6) i j count(w )×count(w ) i j The δ is used as a discountingcoefficientandpreventstoomanyphrasesconsistingof veryinfre- quent words to be formed. The bigrams with score above the chosen threshold are then used as phrases. Typically,werun2-4passesoverthetrainingdatawithdecreasingthresholdvalue,allow-", "26": "inglongerphrasesthatconsistsofseveralwordstobeformed.Weevaluatethequalityofthephrase representationsusinganewanalogicalreasoningtaskthatinvolvesphrases.Table2showsexamples ofthefivecategoriesofanalogiesusedinthistask. Thisdatasetispubliclyavailableontheweb2. 4.1 PhraseSkip-GramResults Starting with the same news data as in the previous experiments, we first constructed the phrase based training corpus and then we trained several Skip-gram models using different hyper- parameters. Asbefore,weusedvectordimensionality300andcontextsize5. Thissettingalready achievesgoodperformanceonthephrasedataset,andallowedustoquicklycomparetheNegative", "27": "SamplingandtheHierarchicalSoftmax,bothwithandwithoutsubsamplingofthefrequenttokens. TheresultsaresummarizedinTable3. The resultsshow thatwhile NegativeSamplingachievesa respectableaccuracyeven with k = 5, usingk = 15achievesconsiderablybetterperformance. Surprisingly,whilewe foundtheHierar- chicalSoftmaxtoachievelowerperformancewhentrainedwithoutsubsampling,itbecamethebest performingmethod when we downsampledthe frequentwords. This shows that the subsampling canresultinfastertrainingandcanalsoimproveaccuracy,atleastinsomecases. 2code.google.com/p/word2vec/source/browse/trunk/questions-phrases.txt Method Dimensionality Nosubsampling[%] 10−5subsampling[%]", "28": "NEG-5 300 24 27 NEG-15 300 27 42 HS-Huffman 300 19 47 Table 3: Accuracies of the Skip-gram models on the phrase analogy dataset. The models were trainedonapproximatelyonebillionwordsfromthenewsdataset. 6 NEG-15with10−5subsampling HSwith10−5subsampling VascodeGama Lingsugur Italianexplorer LakeBaikal GreatRiftValley AralSea AlanBean RebbecaNaomi moonwalker IonianSea Ruegen IonianIslands chessmaster chessgrandmaster GarryKasparov Table4:Examplesoftheclosestentitiestothegivenshortphrases,usingtwodifferentmodels. Czech+currency Vietnam+capital German+airlines Russian+river French+actress koruna Hanoi airlineLufthansa Moscow JulietteBinoche", "29": "Checkcrown HoChiMinhCity carrierLufthansa VolgaRiver VanessaParadis Polishzolty VietNam flagcarrierLufthansa upriver CharlotteGainsbourg CTK Vietnamese Lufthansa Russia CecileDe Table5:Vectorcompositionalityusingelement-wiseaddition.Fourclosesttokenstothesumoftwo vectorsareshown,usingthebestSkip-grammodel. Tomaximizetheaccuracyonthephraseanalogytask,weincreasedtheamountofthetrainingdata by using a dataset with about33 billionwords. We used the hierarchicalsoftmax, dimensionality of1000,andtheentiresentenceforthecontext. Thisresultedinamodelthatreachedanaccuracy of72%. Weachievedloweraccuracy66%whenwereducedthesizeofthetrainingdatasetto6B", "30": "words,whichsuggeststhatthelargeamountofthetrainingdataiscrucial. Togainfurtherinsightintohowdifferenttherepresentationslearnedbydifferentmodelsare,wedid inspectmanuallythenearestneighboursofinfrequentphrasesusingvariousmodels. InTable4,we show a sample of such comparison. Consistently with the previousresults, it seems that the best representationsofphrasesarelearnedbyamodelwiththehierarchicalsoftmaxandsubsampling. 5 Additive Compositionality WedemonstratedthatthewordandphraserepresentationslearnedbytheSkip-grammodelexhibit alinearstructurethatmakesitpossibletoperformpreciseanalogicalreasoningusingsimplevector", "31": "arithmetics.Interestingly,wefoundthattheSkip-gramrepresentationsexhibitanotherkindoflinear structurethatmakesitpossibletomeaningfullycombinewordsbyanelement-wiseadditionoftheir vectorrepresentations.ThisphenomenonisillustratedinTable5. Theadditivepropertyofthevectorscanbeexplainedbyinspectingthetrainingobjective.Theword vectorsareinalinearrelationshipwiththeinputstothesoftmaxnonlinearity. Asthewordvectors aretrainedtopredictthesurroundingwordsinthesentence,thevectorscanbeseenasrepresenting the distribution of the context in which a word appears. These values are related logarithmically tothe probabilitiescomputedbytheoutputlayer,so thesumoftwo wordvectorsisrelatedto the", "32": "productofthetwocontextdistributions. TheproductworkshereastheANDfunction: wordsthat areassignedhighprobabilitiesbybothwordvectorswillhavehighprobability,andtheotherwords willhavelowprobability. Thus,if“VolgaRiver”appearsfrequentlyinthesamesentencetogether withthewords“Russian”and“river”,thesumofthesetwowordvectorswillresultinsuchafeature vectorthatisclosetothevectorof“VolgaRiver”. 6 Comparisonto Published WordRepresentations Many authorswho previouslyworked on the neuralnetworkbased representationsof wordshave publishedtheirresultingmodelsforfurtheruseandcomparison: amongstthemostwellknownau- thorsareCollobertandWeston[2],Turianetal.[17], andMnihandHinton[10].", "33": "Wedownloaded theirwordvectorsfromtheweb3. Mikolovetal.[8]havealreadyevaluatedthesewordrepresenta- tionsonthewordanalogytask,wheretheSkip-grammodelsachievedthebestperformancewitha hugemargin. 3http://metaoptimize.com/projects/wordreprs/ 7 Model Redmond Havel ninjutsu graffiti capitulate (trainingtime) Collobert(50d) conyers plauen reiki cheesecake abdicate (2months) lubbock dzerzhinsky kohona gossip accede keene osterreich karate dioramas rearm Turian(200d) McCarthy Jewell - gunfire - (fewweeks) Alston Arzu - emotion - Cousins Ovitz - impunity - Mnih(100d) Podhurst Pontiff - anaesthetics Mavericks (7days) Harlang Pinochet - monkeys planning", "34": "Agarwal Rodionov - Jews hesitated Skip-Phrase RedmondWash. VaclavHavel ninja spraypaint capitulation (1000d,1day) RedmondWashington presidentVaclavHavel martialarts grafitti capitulated Microsoft VelvetRevolution swordsmanship taggers capitulating Table6:ExamplesoftheclosesttokensgivenvariouswellknownmodelsandtheSkip-grammodel trainedonphrasesusingover30billiontrainingwords. Anemptycellmeansthatthewordwasnot inthevocabulary. Togivemoreinsightintothedifferenceofthequalityofthelearnedvectors,weprovideempirical comparisonbyshowingthenearestneighboursofinfrequentwordsinTable6.Theseexamplesshow thatthebigSkip-grammodeltrainedonalargecorpusvisiblyoutperformsalltheothermodelsin", "35": "thequalityofthelearnedrepresentations. Thiscanbeattributedin parttothe factthatthismodel hasbeentrainedonabout30billionwords,whichisabouttwotothreeordersofmagnitudemore data than the typical size used in the prior work. Interestingly, although the training set is much larger,thetrainingtimeoftheSkip-grammodelisjustafractionofthetimecomplexityrequiredby thepreviousmodelarchitectures. 7 Conclusion Thisworkhasseveralkeycontributions.Weshowhowtotraindistributedrepresentationsofwords and phrases with the Skip-gram model and demonstrate that these representations exhibit linear structurethatmakespreciseanalogicalreasoningpossible.", "36": "Thetechniquesintroducedinthispaper canbeusedalsofortrainingthecontinuousbag-of-wordsmodelintroducedin[8]. Wesuccessfullytrainedmodelsonseveralordersofmagnitudemoredatathanthepreviouslypub- lished models, thanks to the computationally efficient model architecture. This results in a great improvementin the qualityof the learnedwordand phraserepresentations,especially forthe rare entities. We also found that the subsampling of the frequent words results in both faster training andsignificantlybetterrepresentationsofuncommonwords. Anothercontributionofourpaperis theNegativesamplingalgorithm,whichisanextremelysimpletrainingmethodthatlearnsaccurate", "37": "representationsespeciallyforfrequentwords. The choice of the trainingalgorithmand the hyper-parameterselection is a task specific decision, as we foundthat differentproblemshave differentoptimalhyperparameterconfigurations. In our experiments, the most crucial decisions that affect the performance are the choice of the model architecture,thesizeofthevectors,thesubsamplingrate,andthesizeofthetrainingwindow. Averyinterestingresultofthisworkisthatthewordvectorscanbesomewhatmeaningfullycom- bined using just simple vector addition. Another approachfor learningrepresentationsof phrases presentedinthispaperistosimplyrepresentthephraseswithasingletoken.", "38": "Combinationofthese twoapproachesgivesapowerfulyetsimplewayhowtorepresentlongerpiecesoftext,whilehav- ingminimalcomputationalcomplexity.Ourworkcanthusbeseenascomplementarytotheexisting approachthatattemptstorepresentphrasesusingrecursivematrix-vectoroperations[16]. Wemadethecodefortrainingthewordandphrasevectorsbasedonthetechniquesdescribedinthis paperavailableasanopen-sourceproject4. 4code.google.com/p/word2vec 8 References [1] YoshuaBengio,Re´jeanDucharme,PascalVincent,andChristianJanvin. Aneuralprobabilisticlanguage model. TheJournalofMachineLearningResearch,3:1137–1155,2003. [2] Ronan Collobertand JasonWeston.", "39": "A unifiedarchitecturefor naturallanguage processing: deepneu- ral networkswithmultitasklearning. InProceedings of the25th international conference on Machine learning,pages160–167.ACM,2008. [3] XavierGlorot,AntoineBordes,andYoshuaBengio. Domainadaptationforlarge-scalesentimentclassi- fication:Adeeplearningapproach. InICML,513–520,2011. [4] MichaelUGutmannandAapoHyva¨rinen. Noise-contrastiveestimationofunnormalizedstatisticalmod- els,withapplicationstonaturalimagestatistics.TheJournalofMachineLearningResearch,13:307–361, 2012. [5] TomasMikolov,StefanKombrink,LukasBurget,JanCernocky,andSanjeevKhudanpur. Extensionsof", "40": "recurrentneuralnetworklanguagemodel. InAcoustics,SpeechandSignalProcessing(ICASSP),2011 IEEEInternationalConferenceon,pages5528–5531.IEEE,2011. [6] TomasMikolov,AnoopDeoras,DanielPovey,LukasBurgetandJanCernocky. StrategiesforTraining LargeScaleNeuralNetworkLanguageModels. InProc.AutomaticSpeechRecognitionandUnderstand- ing,2011. [7] TomasMikolov. StatisticalLanguageModelsBasedonNeuralNetworks. PhDthesis,PhDThesis,Brno UniversityofTechnology,2012. [8] TomasMikolov,KaiChen,GregCorrado,andJeffreyDean. Efficientestimationofwordrepresentations invectorspace. ICLRWorkshop,2013. [9] TomasMikolov, Wen-tauYihandGeoffrey Zweig.", "41": "LinguisticRegularitiesinContinuous SpaceWord Representations. InProceedingsofNAACLHLT,2013. [10] AndriyMnihandGeoffreyEHinton. Ascalablehierarchicaldistributedlanguagemodel. Advancesin neuralinformationprocessingsystems,21:1081–1088,2009. [11] AndriyMnihandYeeWhyeTeh. Afastandsimplealgorithmfortrainingneuralprobabilisticlanguage models. arXivpreprintarXiv:1206.6426,2012. [12] FredericMorinandYoshuaBengio. Hierarchicalprobabilisticneuralnetworklanguagemodel. InPro- ceedingsoftheinternationalworkshoponartificialintelligenceandstatistics,pages246–252,2005. [13] David E Rumelhart, Geoffrey E Hintont, and Ronald J Williams.", "42": "Learning representations by back- propagatingerrors. Nature,323(6088):533–536,1986. [14] HolgerSchwenk. Continuousspacelanguagemodels. ComputerSpeechandLanguage,vol.21,2007. [15] RichardSocher, CliffC.Lin, AndrewY.Ng,andChristopherD.Manning. Parsingnaturalscenesand naturallanguagewithrecursiveneuralnetworks. InProceedingsofthe26thInternationalConferenceon MachineLearning(ICML),volume2,2011. [16] RichardSocher,BrodyHuval,ChristopherD.Manning,andAndrewY.Ng. SemanticCompositionality ThroughRecursiveMatrix-VectorSpaces. InProceedingsofthe2012ConferenceonEmpiricalMethods inNaturalLanguageProcessing(EMNLP),2012. [17] JosephTurian,LevRatinov,andYoshuaBengio.", "43": "Wordrepresentations: asimpleandgeneralmethodfor semi-supervisedlearning. InProceedingsofthe48thAnnualMeetingoftheAssociationforComputa- tionalLinguistics,pages384–394.AssociationforComputationalLinguistics,2010. [18] PeterD.TurneyandPatrickPantel. Fromfrequencytomeaning: Vectorspacemodelsofsemantics. In JournalofArtificialIntelligenceResearch,37:141-188,2010. [19] PeterD.Turney. Distributionalsemanticsbeyondwords:Supervisedlearningofanalogyandparaphrase. InTransactionsoftheAssociationforComputationalLinguistics(TACL),353–366,2013. [20] JasonWeston,SamyBengio,andNicolasUsunier.Wsabie:Scalinguptolargevocabularyimageannota-", "44": "tion.InProceedingsoftheTwenty-SecondinternationaljointconferenceonArtificialIntelligence-Volume VolumeThree,pages2764–2770.AAAIPress,2011. 9"}</script>
+
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById('originals-data').textContent);
+  const items = document.querySelectorAll('.tr[data-tr]');
+
+  function ensureOrigBox(el) {
+    let next = el.nextElementSibling;
+    if (next && next.classList && next.classList.contains('orig-hidden') && next.dataset.for === el.dataset.tr) {
+      return next;
+    }
+    const box = document.createElement('div');
+    box.className = 'orig-hidden';
+    box.dataset.for = el.dataset.tr;
+    const id = el.dataset.tr;
+    box.textContent = data[id] || '(원문 데이터 누락: id=' + id + ')';
+    el.parentNode.insertBefore(box, el.nextSibling);
+    return box;
+  }
+
+  items.forEach(el => {
+    el.addEventListener('click', (e) => {
+      // 사용자 텍스트 선택 중에는 토글 무시
+      const sel = window.getSelection && window.getSelection().toString();
+      if (sel && sel.length > 0) return;
+      const box = ensureOrigBox(el);
+      const showing = box.classList.toggle('show');
+      el.classList.toggle('active', showing);
+    });
+  });
+
+  document.getElementById('btn-expand-all').addEventListener('click', () => {
+    items.forEach(el => {
+      const box = ensureOrigBox(el);
+      box.classList.add('show');
+      el.classList.add('active');
+    });
+  });
+  document.getElementById('btn-collapse-all').addEventListener('click', () => {
+    document.querySelectorAll('.orig-hidden.show').forEach(b => b.classList.remove('show'));
+    document.querySelectorAll('.tr.active').forEach(b => b.classList.remove('active'));
+  });
+})();
+</script>
+
+<footer>
+  <p>번역: 단어와 구문의 분산 표현과 그 합성 가능성 (Mikolov et al., 2013) | 전문용어·수식 해설 + 원문 토글 지원 한글 번역본</p>
+  <p style="margin-top:6px;">저장 위치: c:\_proj\study_for_article_of_ai\w1\01_한글번역.html</p>
+</footer>
+
+
+<style id="noise-folding-css">
+.nf-junk{display:inline;}
+.nf-junk>summary{cursor:pointer;color:#0d9488;font-size:.82em;font-style:normal;
+  background:#ecfeff;border:1px dashed #67e8f9;border-radius:5px;padding:0 6px;margin:0 2px;
+  display:inline-block;list-style:none;}
+.nf-junk>summary::-webkit-details-marker{display:none;}
+.nf-junk[open]>summary{color:#64748b;background:#f1f5f9;border-color:#cbd5e1;}
+.nf-junk .nf-body{display:block;white-space:pre-wrap;word-break:break-all;
+  background:#f8fafc;border-left:3px solid #cbd5e1;padding:6px 10px;margin:4px 0;
+  font-size:.9em;color:#475569;}
+</style>
+<script id="noise-folding-enhancer">
+(function(){
+  // A run of >=24 chars that is dominated by digits/symbols/coordinates with
+  // almost no real words = junk worth collapsing. Tuned for "잡음만 접기".
+  function isJunk(text){
+    var s=text.trim();
+    if(s.length<24) return false;
+    var letters=(s.match(/[A-Za-z가-힣]/g)||[]).length;
+    var digits=(s.match(/[0-9]/g)||[]).length;
+    var symbols=(s.match(/[^0-9A-Za-z가-힣\s]/g)||[]).length;
+    var L=s.length;
+    if(digits/L>0.35) return true;                 // number-dump
+    if((digits+symbols)/L>0.5) return true;         // coord/formula fragment
+    if(letters/L<0.45 && (digits+symbols)>8) return true;
+    // a single absurdly long no-space token (broken ligature run)
+    var longtok=(s.match(/\S{60,}/g)||[]).length>0 && letters/L<0.7;
+    return longtok && (digits+symbols)>6;
+  }
+  // Split a revealed original into prose vs junk chunks, wrapping junk in <details>.
+  function fold(el){
+    if(el.dataset.nfDone) return;
+    el.dataset.nfDone="1";
+    var raw=el.textContent;
+    if(!raw || raw.length<40) return;
+    // chunk by whitespace runs of length>=1, but keep separators
+    var parts=raw.split(/(\s{2,}|\n+)/);
+    // group consecutive tokens; detect junk on sliding windows of ~80 chars
+    var segs=raw.split(/(?<=[\.\)\]])\s+|\n+/);
+    if(segs.length<2){ segs=[raw]; }
+    var anyJunk=segs.some(isJunk);
+    if(!anyJunk) return;                            // nothing to fold
+    var frag=document.createDocumentFragment();
+    segs.forEach(function(seg,i){
+      if(i>0) frag.appendChild(document.createTextNode(" "));
+      if(isJunk(seg)){
+        var d=document.createElement("details");
+        d.className="nf-junk";
+        var sm=document.createElement("summary");
+        sm.textContent="⊕ 원문 일부 더보기";
+        var bd=document.createElement("span");
+        bd.className="nf-body";
+        bd.textContent=seg;
+        d.appendChild(sm); d.appendChild(bd);
+        frag.appendChild(d);
+      } else {
+        frag.appendChild(document.createTextNode(seg));
+      }
+    });
+    el.textContent="";
+    el.appendChild(frag);
+  }
+  function scan(root){
+    var nodes=(root||document).querySelectorAll(
+      ".orig-hidden, [id^='orig-'], .orig-text, .original");
+    nodes.forEach(function(n){
+      // only fold when it actually holds revealed text
+      if(n.textContent && n.textContent.trim().length>0) fold(n);
+    });
+  }
+  // initial pass (covers data-orig pre-filled blocks)
+  if(document.readyState!=="loading") scan(document);
+  else document.addEventListener("DOMContentLoaded",function(){scan(document);});
+  // observe dynamically inserted/revealed originals
+  var mo=new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      m.addedNodes && m.addedNodes.forEach&&m.addedNodes.forEach(function(node){
+        if(node.nodeType===1){
+          if(node.matches&&node.matches(".orig-hidden,[id^='orig-'],.orig-text,.original")) fold(node);
+          scan(node);
+        }
+      });
+      if(m.type==="attributes"&&m.target&&m.target.classList&&
+         m.target.classList.contains("orig-hidden")) fold(m.target);
+    });
+  });
+  mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style"]});
+})();
+</script>
+
+</body>
+</html>

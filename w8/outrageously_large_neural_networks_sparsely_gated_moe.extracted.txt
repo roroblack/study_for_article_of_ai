@@ -1,0 +1,1001 @@
+[PAGE 1]
+UnderreviewasaconferencepaperatICLR2017
+OUTRAGEOUSLY LARGE NEURAL NETWORKS:
+THE SPARSELY-GATED MIXTURE-OF-EXPERTS LAYER
+NoamShazeer1,AzaliaMirhoseini∗†1,KrzysztofMaziarz∗2,AndyDavis1,QuocLe1,Geoffrey
+Hinton1andJeffDean1
+1GoogleBrain,{noam,azalia,andydavis,qvl,geoffhinton,jeff}@google.com
+2JagiellonianUniversity,Cracow,krzysztof.maziarz@student.uj.edu.pl
+ABSTRACT
+Thecapacityofaneuralnetworktoabsorbinformationislimitedbyitsnumberof
+parameters. Conditionalcomputation,wherepartsofthenetworkareactiveona
+per-examplebasis,hasbeenproposedintheoryasawayofdramaticallyincreas-
+ing model capacity without a proportional increase in computation. In practice,
+however, there are significant algorithmic and performance challenges. In this
+work, we address these challenges and finally realize the promise of conditional
+computation,achievinggreaterthan1000ximprovementsinmodelcapacitywith
+only minor losses in computational efficiency on modern GPU clusters. We in-
+troduce a Sparsely-Gated Mixture-of-Experts layer (MoE), consisting of up to
+thousandsoffeed-forwardsub-networks. Atrainablegatingnetworkdetermines
+asparsecombinationoftheseexpertstouseforeachexample. WeapplytheMoE
+tothetasksoflanguagemodelingandmachinetranslation,wheremodelcapacity
+iscriticalforabsorbingthevastquantitiesofknowledgeavailableinthetraining
+corpora. We present model architectures in which a MoE with up to 137 billion
+parameters is applied convolutionally between stacked LSTM layers. On large
+language modeling and machine translation benchmarks, these models achieve
+significantlybetterresultsthanstate-of-the-artatlowercomputationalcost.
+1 INTRODUCTION AND RELATED WORK
+1.1 CONDITIONALCOMPUTATION
+Exploitingscaleinbothtrainingdataandmodelsizehasbeencentraltothesuccessofdeeplearn-
+ing. Whendatasetsaresufficientlylarge,increasingthecapacity(numberofparameters)ofneural
+networks can give much better prediction accuracy. This has been shown in domains such as text
+(Sutskever et al., 2014; Bahdanau et al., 2014; Jozefowicz et al., 2016; Wu et al., 2016), images
+(Krizhevskyetal.,2012;Leetal.,2012),andaudio(Hintonetal.,2012;Amodeietal.,2015). For
+typical deep learning models, where the entire model is activated for every example, this leads to
+a roughly quadratic blow-up in training costs, as both the model size and the number of training
+examples increase. Unfortunately, the advances in computing power and distributed computation
+fallshortofmeetingsuchdemand.
+Variousformsofconditionalcomputationhavebeenproposedasawaytoincreasemodelcapacity
+without a proportional increase in computational costs (Davis & Arel, 2013; Bengio et al., 2013;
+Eigen et al., 2013; Ludovic Denoyer, 2014; Cho & Bengio, 2014; Bengio et al., 2015; Almahairi
+et al., 2015). In these schemes, large parts of a network are active or inactive on a per-example
+basis. The gating decisions may be binary or sparse and continuous, stochastic or deterministic.
+Variousformsofreinforcementlearningandback-propagationareproposedfortrariningthegating
+decisions.
+∗Equallymajorcontributors
+†WorkdoneasamemberoftheGoogleBrainResidencyprogram(g.co/brainresidency)
+1
+7102
+naJ
+32
+]GL.sc[
+1v83560.1071:viXra
+
+[PAGE 2]
+UnderreviewasaconferencepaperatICLR2017
+Figure1: AMixtureofExperts(MoE)layerembeddedwithinarecurrentlanguagemodel. Inthis
+case, the sparse gating function selects two experts to perform computations. Their outputs are
+modulatedbytheoutputsofthegatingnetwork.
+Whiletheseideasarepromisingintheory,noworktodatehasyetdemonstratedmassiveimprove-
+ments in model capacity, training time, or model quality. We blame this on a combination of the
+followingchallenges:
+• Moderncomputingdevices,especiallyGPUs,aremuchfasteratarithmeticthanatbranch-
+ing. Mostoftheworksaboverecognizethisandproposeturningon/offlargechunksofthe
+networkwitheachgatingdecision.
+• Largebatchsizesarecriticalforperformance,astheyamortizethecostsofparametertrans-
+fers and updates. Conditional computation reduces the batch sizes for the conditionally
+activechunksofthenetwork.
+• Networkbandwidthcanbeabottleneck.AclusterofGPUsmayhavecomputationalpower
+thousandsoftimesgreaterthantheaggregateinter-devicenetworkbandwidth. Tobecom-
+putationallyefficient, therelativecomputationalversusnetworkdemandsofanalgorithm
+mustexceedthisratio. Embeddinglayers,whichcanbeseenasaformofconditionalcom-
+putation, are handicapped by this very problem. Since the embeddings generally need to
+besentacrossthenetwork,thenumberof(example,parameter)interactionsislimitedby
+networkbandwidthinsteadofcomputationalcapacity.
+• Depending on the scheme, loss terms may be necessary to achieve the desired level of
+sparsity per-chunk and/or per example. Bengio et al. (2015) use three such terms. These
+issuescanaffectbothmodelqualityandload-balancing.
+• Model capacity is most critical for very large data sets. The existing literature on condi-
+tionalcomputationdealswithrelativelysmallimagerecognitiondatasetsconsistingofup
+to600,000images. Itishardtoimaginethatthelabelsoftheseimagesprovideasufficient
+signaltoadequatelytrainamodelwithmillions,letalonebillionsofparameters.
+Inthiswork,weforthefirsttimeaddressalloftheabovechallengesandfinallyrealizethepromise
+of conditional computation. We obtain greater than 1000x improvements in model capacity with
+only minor losses in computational efficiency and significantly advance the state-of-the-art results
+onpubliclanguagemodelingandtranslationdatasets.
+1.2 OURAPPROACH: THESPARSELY-GATEDMIXTURE-OF-EXPERTSLAYER
+Ourapproachtoconditionalcomputationistointroduceanewtypeofgeneralpurposeneuralnet-
+workcomponent: aSparsely-GatedMixture-of-ExpertsLayer(MoE).TheMoEconsistsofanum-
+ber of experts, each a simple feed-forward neural network, and a trainable gating network which
+selects a sparse combination of the experts to process each input (see Figure 1). All parts of the
+networkaretrainedjointlybyback-propagation.
+2
+
+[PAGE 3]
+UnderreviewasaconferencepaperatICLR2017
+Whiletheintroducedtechniqueisgeneric,inthispaperwefocusonlanguagemodelingandmachine
+translationtasks,whichareknowntobenefitfromverylargemodels. Inparticular,weapplyaMoE
+convolutionallybetween stackedLSTM layers(Hochreiter& Schmidhuber,1997), as inFigure 1.
+The MoE is called once for each position in the text, selecting a potentially different combination
+ofexpertsateachposition. Thedifferentexpertstendtobecomehighlyspecializedbasedonsyntax
+and semantics (see Appendix E Table 9). On both language modeling and machine translation
+benchmarks,weimproveonbestpublishedresultsatafractionofthecomputationalcost.
+1.3 RELATEDWORKONMIXTURESOFEXPERTS
+Since its introduction more than two decades ago (Jacobs et al., 1991; Jordan & Jacobs, 1994),
+the mixture-of-experts approach has been the subject of much research. Different types of expert
+architectureshaebeenproposedsuchasSVMs(Collobertetal.,2002),GaussianProcesses(Tresp,
+2001;Theis&Bethge,2015;Deisenroth&Ng,2015),DirichletProcesses(Shahbaba&Neal,2009),
+anddeepnetworks. Otherworkhasfocusedondifferentexpertconfigurationssuchasahierarchical
+structure (Yao et al., 2009), infinite numbers of experts (Rasmussen & Ghahramani, 2002), and
+adding experts sequentially (Aljundi et al., 2016). Garmash & Monz (2016) suggest an ensemble
+modelintheformatofmixtureofexpertsformachinetranslation. Thegatingnetworkistrainedon
+apre-trainedensembleNMTmodel.
+Theworksaboveconcerntop-levelmixturesofexperts. Themixtureofexpertsisthewholemodel.
+Eigen et al. (2013) introduce the idea of using multiple MoEs with their own gating networks as
+partsofadeepmodel. Itisintuitivethatthelatterapproachismorepowerful,sincecomplexprob-
+lems may contain many sub-problems each requiring different experts. They also allude in their
+conclusion to the potential to introduce sparsity, turning MoEs into a vehicle for computational
+computation.
+OurworkbuildsonthisuseofMoEsasageneralpurposeneuralnetworkcomponent. WhileEigen
+et al. (2013) uses two stacked MoEs allowing for two sets of gating decisions, our convolutional
+application of the MoE allows for different gating decisions at each position in the text. We also
+realizesparsegatinganddemonstrateitsuseasapracticalwaytomassivelyincreasemodelcapacity.
+2 THE STRUCTURE OF THE MIXTURE-OF-EXPERTS LAYER
+The Mixture-of-Experts (MoE) layer consists of a set of n “expert networks" E ,··· ,E , and a
+1 n
+“gating network" G whose output is a sparse n-dimensional vector. Figure 1 shows an overview
+oftheMoEmodule. Theexpertsarethemselvesneuralnetworks,eachwiththeirownparameters.
+Althoughinprincipleweonlyrequirethattheexpertsacceptthesamesizedinputsandproducethe
+same-sizedoutputs,inourinitialinvestigationsinthispaper,werestrictourselvestothecasewhere
+themodelsarefeed-forwardnetworkswithidenticalarchitectures,butwithseparateparameters.
+LetusdenotebyG(x)andE (x)theoutputofthegatingnetworkandtheoutputofthei-thexpert
+i
+networkforagiveninputx. TheoutputyoftheMoEmodulecanbewrittenasfollows:
+n
+(cid:88)
+y = G(x) E (x) (1)
+i i
+i=1
+WesavecomputationbasedonthesparsityoftheoutputofG(x).WhereverG(x) =0,weneednot
+i
+computeE (x). Inourexperiments,wehaveuptothousandsofexperts,butonlyneedtoevaluate
+i
+a handful of them for every example. If the number of experts is very large, we can reduce the
+branching factor by using a two-level hierarchical MoE. In a hierarchical MoE, a primary gating
+network chooses a sparse weighted combination of “experts", each of which is itself a secondary
+mixture-of-expertswithitsowngatingnetwork. InthefollowingwefocusonordinaryMoEs. We
+providemoredetailsonhierarchicalMoEsinAppendixB.
+Ourimplementationisrelatedtoothermodelsofconditionalcomputation.AMoEwhoseexpertsare
+simpleweightmatricesissimilartotheparameterizedweightmatrixproposedin(Cho&Bengio,
+2014). AMoEwhoseexpertshaveonehiddenlayerissimilartotheblock-wisedropoutdescribed
+in(Bengioetal.,2015),wherethedropped-outlayerissandwichedbetweenfully-activatedlayers.
+3
+
+[PAGE 4]
+UnderreviewasaconferencepaperatICLR2017
+2.1 GATINGNETWORK
+Softmax Gating: A simple choice of non-sparse gating function (Jordan & Jacobs, 1994) is to
+multiplytheinputbyatrainableweightmatrixW andthenapplytheSoftmaxfunction.
+g
+G (x)=Softmax(x·W ) (2)
+σ g
+NoisyTop-KGating: WeaddtwocomponentstotheSoftmaxgatingnetwork:sparsityandnoise.
+Beforetakingthesoftmaxfunction,weaddtunableGaussiannoise,thenkeeponlythetopkvalues,
+settingtherestto−∞(whichcausesthecorrespondinggatevaluestoequal0). Thesparsityserves
+to save computation, as described above. While this form of sparsity creates some theoretically
+scarydiscontinuitiesintheoutputofgatingfunction,wehavenotyetobservedthistobeaproblem
+in practice. The noise term helps with load balancing, as will be discussed in Appendix A. The
+amountofnoisepercomponentiscontrolledbyasecondtrainableweightmatrixW .
+noise
+G(x)=Softmax(KeepTopK(H(x),k)) (3)
+H(x) =(x·W ) +StandardNormal()·Softplus((x·W ) ) (4)
+i g i noise i
+(cid:26)
+v ifv isinthetopkelementsofv.
+KeepTopK(v,k) = i i (5)
+i −∞ otherwise.
+Training the Gating Network We train the gating network by simple back-propagation, along
+withtherestofthemodel. Ifwechoosek > 1,thegatevaluesforthetopkexpertshavenonzero
+derivatives with respect to the weights of the gating network. This type of occasionally-sensitive
+behaviorisdescribedin(Bengioetal.,2013)withrespecttonoisyrectifiers. Gradientsalsoback-
+propagate through the gating network to its inputs. Our method differs here from (Bengio et al.,
+2015)whousebooleangatesandaREINFORCE-styleapproachtotrainthegatingnetwork.
+3 ADDRESSING PERFORMANCE CHALLENGES
+3.1 THESHRINKINGBATCHPROBLEM
+On modern CPUs and GPUs, large batch sizes are necessary for computational efficiency, so as
+to amortize the overhead of parameter loads and updates. If the gating network chooses k out of
+n experts for each example, then for a batch of b examples, each expert receives a much smaller
+batch of approximately kb (cid:28) b examples. This causes a naive MoE implementation to become
+n
+veryinefficientasthenumberofexpertsincreases. Thesolutiontothisshrinkingbatchproblemis
+tomaketheoriginalbatchsizeaslargeaspossible. However,batchsizetendstobelimitedbythe
+memorynecessarytostoreactivationsbetweentheforwardsandbackwardspasses. Weproposethe
+followingtechniquesforincreasingthebatchsize:
+MixingDataParallelismandModelParallelism: Inaconventionaldistributedtrainingsetting,
+multiple copies of the model on different devices asynchronously process distinct batches of data,
+andparametersaresynchronizedthroughasetofparameterservers.Inourtechnique,thesedifferent
+batches run synchronously so that they can be combined for the MoE layer. We distribute the
+standardlayersofthemodelandthegatingnetworkaccordingtoconventionaldata-parallelschemes,
+but keep only one shared copy of each expert. Each expert in the MoE layer receives a combined
+batchconsistingoftherelevantexamplesfromallofthedata-parallelinputbatches. Thesameset
+of devices function as data-parallel replicas (for the standard layers and the gating networks) and
+as model-parallel shards (each hosting a subset of the experts). If the model is distributed over d
+devices,andeachdeviceprocessesabatchofsizeb,eachexpertreceivesabatchofapproximately
+kbd examples. Thus,weachieveafactorofdimprovementinexpertbatchsize.
+n
+InthecaseofahierarchicalMoE(SectionB),theprimarygatingnetworkemploysdataparallelism,
+andthesecondaryMoEsemploymodelparallelism. EachsecondaryMoEresidesononedevice.
+4
+
+[PAGE 5]
+UnderreviewasaconferencepaperatICLR2017
+Thistechniqueallowsustoincreasethenumberofexperts(andhencethenumberofparameters)by
+proportionallyincreasingthenumberofdevicesinthetrainingcluster.Thetotalbatchsizeincreases,
+keepingthebatchsizeperexpertconstant.Thememoryandbandwidthrequirementsperdevicealso
+remainconstant,asdothesteptimes,asdoestheamountoftimenecessarytoprocessanumberof
+trainingexamplesequaltothenumberofparametersinthemodel. Itisourgoaltotrainatrillion-
+parametermodelonatrillion-wordcorpus. Wehavenotscaledoursystemsthisfarasofthewriting
+ofthispaper,butitshouldbepossiblebyaddingmorehardware.
+TakingAdvantageofConvolutionality: Inourlanguagemodels,weapplythesameMoEtoeach
+time step of the previous layer. If we wait for the previous layer to finish, we can apply the MoE
+toallthetimestepstogetherasonebigbatch. Doingsoincreasesthesizeoftheinputbatchtothe
+MoElayerbyafactorofthenumberofunrolledtimesteps.
+IncreasingBatchSizeforaRecurrentMoE: Wesuspectthatevenmorepowerfulmodelsmay
+involve applying a MoE recurrently. For example, the weight matrices of a LSTM or other RNN
+could be replaced by a MoE. Sadly, such models break the convolutional trick from the last para-
+graph,sincetheinputtotheMoEatonetimestepdependsontheoutputoftheMoEattheprevious
+timestep. Gruslys et al. (2016) describe a technique for drastically reducing the number of stored
+activations in an unrolled RNN, at the cost of recomputing forward activations. This would allow
+foralargeincreaseinbatchsize.
+3.2 NETWORKBANDWIDTH
+Anothermajorperformanceconcernindistributedcomputingisnetworkbandwidth. Sincetheex-
+pertsarestationary(seeabove)andthenumberofgatingparametersissmall,mostofthecommuni-
+cationinvolvessendingtheinputsandoutputsoftheexpertsacrossthenetwork. Tomaintaincom-
+putationalefficiency,theratioofanexpert’scomputationtothesizeofitsinputandoutputmustex-
+ceedtheratioofcomputationaltonetworkcapacityofthecomputingdevice.ForGPUs,thismaybe
+thousandstoone. Inourexperiments,weuseexpertswithonehiddenlayercontainingthousandsof
+RELU-activatedunits.Sincetheweightmatricesintheexperthavesizesinput_size×hidden_size
+andhidden_size×output_size,theratioofcomputationtoinputandoutputisequaltothesizeof
+thehiddenlayer. Conveniently, wecanincreasecomputationalefficiencysimplybyusingalarger
+hiddenlayer,ormorehiddenlayers.
+4 BALANCING EXPERT UTILIZATION
+We have observed that the gating network tends to converge to a state where it always produces
+large weights for the same few experts. This imbalance is self-reinforcing, as the favored experts
+aretrainedmorerapidlyandthusareselectedevenmorebythegatingnetwork. Eigenetal.(2013)
+describethesamephenomenon,anduseahardconstraintatthebeginningoftrainingtoavoidthis
+local minimum. Bengio et al. (2015) include a soft constraint on the batch-wise average of each
+gate.1
+We take a soft constraint approach. We define the importance of an expert relative to a batch of
+trainingexamplestobethebatchwisesumofthegatevaluesforthatexpert. Wedefineanadditional
+loss L , which is added to the overall loss function for the model. This loss is equal to
+importance
+thesquareofthecoefficientofvariationofthesetofimportancevalues,multipliedbyahand-tuned
+scalingfactorw . Thisadditionallossencouragesallexpertstohaveequalimportance.
+importance
+(cid:88)
+Importance(X)= G(x) (6)
+x∈X
+L (X)=w ·CV(Importance(X))2 (7)
+importance importance
+1Bengioetal.(2015)alsoincludetwoadditionallosses. Onecontrolsper-examplesparsity,whichwedo
+notneedsinceitisenforcedbythefixedvalueofk. Athirdlossencouragesdiversityofgatevalues. Inour
+experiments,wefindthatthegatevaluesnaturallydiversifyastheexpertsspecialize(inavirtuouscycle),and
+wedonotneedtoenforcediversityofgatevalues.
+5
+
+[PAGE 6]
+UnderreviewasaconferencepaperatICLR2017
+Whilethislossfunctioncanensureequalimportance,expertsmaystillreceiveverydifferentnum-
+bers of examples. For example, one expert may receive a few examples with large weights, and
+anothermayreceivemanyexampleswithsmallweights. Thiscancausememoryandperformance
+problems on distributed hardware. To solve this problem, we introduce a second loss function,
+L , which ensures balanced loads. Appendix A contains the definition of this function, along
+load
+withexperimentalresults.
+5 EXPERIMENTS
+5.1 1BILLIONWORDLANGUAGEMODELINGBENCHMARK
+Dataset: This dataset, introduced by (Chelba et al., 2013) consists of shuffled unique sentences
+fromnewsarticles,totalingapproximately829millionwords,withavocabularyof793,471words.
+Previous State-of-the-Art: The best previously published results (Jozefowicz et al., 2016) use
+models consisting of one or more stacked Long Short-Term Memory (LSTM) layers (Hochreiter
+&Schmidhuber,1997;Gersetal.,2000). ThenumberofparametersintheLSTMlayersofthese
+models vary from 2 million to 151 million. Quality increases greatly with parameter count, as do
+computationalcosts. ResultsforthesemodelsformthetoplineofFigure2-right.
+MoEModels: OurmodelsconsistoftwostackedLSTMlayerswithaMoElayerbetweenthem
+(seeFigure1). Wevarythesizesofthelayersandthenumberofexperts. Forfulldetailsonmodel
+architecture,trainingregimen,additionalbaselinesandresults,seeAppendixC.
+Low Computation, Varied Capacity: To investigate the effects of adding capacity, we trained
+aseriesofMoEmodelsallwithroughlyequalcomputationalcosts: about8millionmultiply-and-
+addspertrainingexamplepertimestepintheforwardspass, excludingthesoftmaxlayer. Wecall
+thismetric(ops/timestep). WetrainedmodelswithflatMoEscontaining4,32,and256experts,and
+models with hierarchical MoEs containing 256, 1024, and 4096 experts. Each expert had about 1
+millionparameters. ForalltheMoElayers,4expertswereactiveperinput.
+The results of these models are shown in Figure 2-left. The model with 4 always-active experts
+performed (unsurprisingly) similarly to the computationally-matched baseline models, while the
+largestofthemodels(4096experts)achievedanimpressive24%lowerperplexityonthetestset.
+Figure 2: Model comparison on 1-Billion-Word Language-Modeling Benchmark. On the left, we
+plottestperplexityasafunctionofmodelcapacityformodelswithsimilarcomputationalbudgets
+ofapproximately8-million-ops-per-timestep. Ontheright, weplottestperplexityasafunctionof
+computational budget. The top line represents the LSTM models from (Jozefowicz et al., 2016).
+Thebottomlinerepresents4-billionparameterMoEmodelswithdifferentcomputationalbudgets.
+VariedComputation,HighCapacity: Inadditiontothelargestmodelfromtheprevioussection,
+we trained two more MoE models with similarly high capacity (4 billion parameters), but higher
+computation budgets. These models had larger LSTMs, and fewer but larger and experts. Details
+6
+
+[PAGE 7]
+UnderreviewasaconferencepaperatICLR2017
+Table 1: Summaryof high-capacity MoE-augmentedmodels withvarying computational budgets,
+vs. bestpreviouslypublishedresults(Jozefowiczetal.,2016). DetailsinAppendixC.
+Test Test #Parameters ops/timestep Training TFLOPS
+Perplexity Perplexity excludingembedding Time /GPU
+10epochs 100epochs andsoftmaxlayers 10epochs
+BestPublishedResults 34.7 30.6 151million 151million 59hours,32k40s 1.09
+Low-BudgetMoEModel 34.1 4303million 8.9million 15hours,16k40s 0.74
+Medium-BudgetMoEModel 31.3 4313million 33.8million 17hours,32k40s 1.22
+High-BudgetMoEModel 28.0 4371million 142.7million 47hours,32k40s 1.56
+canbefoundinAppendixC.2. ResultsofthesethreemodelsformthebottomlineofFigure2-right.
+Table1comparestheresultsofthesemodelstothebestpreviously-publishedresultonthisdataset.
+Eventhefastestofthesemodelsbeatsthebestpublishedresult(whencontrollingforthenumberof
+trainingepochs),despiterequiringonly6%ofthecomputation.
+ComputationalEfficiency: WetrainedourmodelsusingTensorFlow(Abadietal.,2016)onclus-
+terscontaining16-32TeslaK40GPUs. Foreachofourmodels, wedeterminecomputationaleffi-
+ciency in TFLOPS/GPU by dividing the number of floating point operations required to process
+onetrainingbatchbytheobservedsteptimeandthenumberofGPUsinthecluster. Theoperation
+countsusedherearehigherthantheoneswereportinourops/timestepnumbersinthatweinclude
+the backwards pass, we include the importance-sampling-based training of the softmax layer, and
+we count a multiply-and-add as two separate operations. For all of our MoE models, the floating
+pointoperationsinvolvedintheexpertsrepresentbetween37%and46%ofthetotal.
+For our baseline models wtih no MoE, observed computational efficiency ranged from 1.07-1.29
+TFLOPS/GPU. For our low-computation MoE models, computation efficiency ranged from 0.74-
+0.90 TFLOPS/GPU, except for the 4-expert model which did not make full use of the available
+parallelism. Ourhighest-computationMoEmodelwasmoreefficientat1.56TFLOPS/GPU,likely
+duetothelargermatrices.Thesenumbersrepresentasignificantfractionofthetheoreticalmaximum
+of4.29TFLOPS/GPUclaimedbyNVIDIA.DetailedresultsareinAppendixC,Table7.
+5.2 100BILLIONWORDGOOGLENEWSCORPUS
+Figure 3: Language modeling on a 100 billion word corpus. Models have similar computational
+budgets(8millionops/timestep).
+On the 1-billion-word corpus, adding additional capacity seems to produce diminishing returns as
+the number of parameters in the MoE layer exceeds 1 billion, as can be seen in Figure 2-left. We
+hypothesizedthatforalargertrainingset,evenhighercapacitieswouldproducesignificantquality
+improvements.
+WeconstructedasimilartrainingsetconsistingofshuffleduniquesentencesfromGoogle’sinternal
+news corpus, totalling roughly 100 billion words. Similarly to the previous section, we tested a
+seriesofmodelswithsimilarcomputationalcostsofabout8millionops/timestep. Inadditiontoa
+baseline LSTM model, we trained models augmented with MoE layers containing 32, 256, 1024,
+7
+
+[PAGE 8]
+UnderreviewasaconferencepaperatICLR2017
+4096, 16384, 65536, and 131072 experts. This corresponds to up to 137 billion parameters in the
+MoElayer. Detailsonarchitecture,training,andresultsaregiveninAppendixD.
+Results: Figure3showstestperplexityasafunctionofcapacityaftertrainingon10billionwords
+(top line) and 100 billion words (bottom line). When training over the full 100 billion words, test
+perplexityimprovessignificantlyupto65536experts(68billionparameters),dropping39%lower
+thanthecomputationallymatchedbaseline,butdegradesat131072experts,possiblyaresultoftoo
+muchsparsity.Thewideninggapbetweenthetwolinesdemonstrates(unsurprisingly)thatincreased
+modelcapacityhelpsmoreonlargertrainingsets.
+Even at 65536 experts (99.994% layer sparsity), computational efficiency for the model stays at a
+respectable0.72TFLOPS/GPU.
+5.3 MACHINETRANSLATION(SINGLELANGUAGEPAIR)
+Model Architecture: Our model wasa modified version ofthe GNMT modeldescribed in (Wu
+et al., 2016). To reduce computation, we decreased the number of LSTM layers in the encoder
+and decoder from 9 and 8 to 3 and 2 respectively. We inserted MoE layers in both the encoder
+(betweenlayers2and3)andthedecoder(betweenlayers1and2). EachMoElayercontainedup
+to2048expertseachwithabouttwomillionparameters,addingatotalofabout8billionparameters
+tothemodels. Furtherdetailsonmodelarchitecture,testingprocedureandresultscanbefoundin
+AppendixE.
+Datasets: We benchmarked our method on the WMT’14 En→Fr and En→De corpora, whose
+trainingsetshave36Msentencepairsand5Msentencepairs,respectively. Theexperimentalproto-
+colswerealsosimilartothosein(Wuetal.,2016):newstest2014wasusedasthetestsettocompare
+againstpreviouswork(Luongetal.,2015a;Zhouetal.,2016;Wuetal.,2016),whilethecombina-
+tionofnewstest2012andnewstest2013wasusedasthedevelopmentset. Wealsotestedthesame
+modelonaGoogle’sProductionEnglishtoFrenchdata.
+Table2: ResultsonWMT’14En→Frnewstest2014(boldvaluesrepresentbestresults).
+Model Test Test ops/timenstep Total Training
+Perplexity BLEU #Parameters Time
+MoEwith2048Experts 2.69 40.35 85M 8.7B 3days/64k40s
+MoEwith2048Experts(longertraining) 2.63 40.56 85M 8.7B 6days/64k40s
+GNMT(Wuetal.,2016) 2.79 39.22 214M 278M 6days/96k80s
+GNMT+RL(Wuetal.,2016) 2.96 39.92 214M 278M 6days/96k80s
+PBMT(Durranietal.,2014) 37.0
+LSTM(6-layer)(Luongetal.,2015b) 31.5
+LSTM(6-layer+PosUnk)(Luongetal.,2015b) 33.1
+DeepAtt(Zhouetal.,2016) 37.7
+DeepAtt+PosUnk(Zhouetal.,2016) 39.2
+Table3: ResultsonWMT’14En→Denewstest2014(boldvaluesrepresentbestresults).
+Model Test Test ops/timestep Total Training
+Perplexity BLEU #Parameters Time
+MoEwith2048Experts 4.64 26.03 85M 8.7B 1day/64k40s
+GNMT(Wuetal.,2016) 5.25 24.91 214M 278M 1day/96k80s
+GNMT+RL(Wuetal.,2016) 8.08 24.66 214M 278M 1day/96k80s
+PBMT(Durranietal.,2014) 20.7
+DeepAtt(Zhouetal.,2016) 20.6
+Table4: ResultsontheGoogleProductionEn→Frdataset(boldvaluesrepresentbestresults).
+Model Eval Eval Test Test ops/timestep Total Training
+Perplexity BLEU Perplexity BLEU #Parameters Time
+MoEwith2048Experts 2.60 37.27 2.69 36.57 85M 8.7B 1day/64k40s
+GNMT(Wuetal.,2016) 2.78 35.80 2.87 35.56 214M 278M 6days/96k80s
+8
+
+[PAGE 9]
+UnderreviewasaconferencepaperatICLR2017
+Results: Tables 2, 3, and 4 show the results of our largest models, compared with published
+results. Our approach achieved BLEU scores of 40.56 and 26.03 on the WMT’14 En→Fr and
+En→Debenchmarks. AsourmodelsdidnotuseRLrefinement,theseresultsconstitutesignificant
+gainsof1.34and1.12BLEUscoreontopofthestrongbaselinesin(Wuetal.,2016).Theperplexity
+scoresarealsobetter.2 OntheGoogleProductiondataset,ourmodelachieved1.01highertestBLEU
+scoreevenaftertrainingforonlyonesixthofthetime.
+5.4 MULTILINGUALMACHINETRANSLATION
+Dataset: (Johnsonetal.,2016)trainasingleGNMT(Wuetal.,2016)modelonaverylargecom-
+bined dataset of twelve language pairs. Results are somewhat worse than those for 12 separately
+trained single-pair GNMT models. This is not surprising, given that the twelve models have 12
+times the capacity and twelve times the aggregate training of the one model. We repeat this ex-
+perimentwithasingleMoE-augmentedmodel. SeeAppendixEfordetailsonmodelarchitecture.
+Wetrainourmodelonthesamedatasetas(Johnsonetal.,2016)andprocessthesamenumberof
+training examples (about 3 billion sentence pairs). Our training time was shorter due to the lower
+computationalbudgetofourmodel.
+Results: Resultsforthesingle-pairGNMTmodels,themultilingualGNMTmodelandthemul-
+tilingualMoEmodel aregiveninTable5. TheMoEmodel achieves19%lowerperplexityon the
+dev set than the multilingual GNMT model. On BLEU score, the MoE model significantly beats
+themultilingualGNMTmodelon11ofthe12languagepairs(byasmuchas5.84points),andeven
+beatsthemonolingualGNMTmodelson8of12languagepairs. ThepoorperformanceonEnglish
+→Koreanseemstobearesultofsevereovertraining,asfortherarerlanguagepairsasmallnumber
+ofrealexampleswerehighlyoversampledinthetrainingcorpus.
+Table5: MultilingualMachineTranslation(boldvaluesrepresentbestresults).
+GNMT-Mono GNMT-Multi MoE-Multi MoE-Multivs.
+GNMT-Multi
+Parameters 278M/model 278M 8.7B
+ops/timestep 212M 212M 102M
+trainingtime,hardware various 21days,96k20s 12days,64k40s
+Perplexity(dev) 4.14 3.35 -19%
+French→EnglishTestBLEU 36.47 34.40 37.46 +3.06
+German→EnglishTestBLEU 31.77 31.17 34.80 +3.63
+Japanese→EnglishTestBLEU 23.41 21.62 25.91 +4.29
+Korean→EnglishTestBLEU 25.42 22.87 28.71 +5.84
+Portuguese→EnglishTestBLEU 44.40 42.53 46.13 +3.60
+Spanish→EnglishTestBLEU 38.00 36.04 39.39 +3.35
+English→FrenchTestBLEU 35.37 34.00 36.59 +2.59
+English→GermanTestBLEU 26.43 23.15 24.53 +1.38
+English→JapaneseTestBLEU 23.66 21.10 22.78 +1.68
+English→KoreanTestBLEU 19.75 18.41 16.62 -1.79
+English→PortugueseTestBLEU 38.40 37.35 37.90 +0.55
+English→SpanishTestBLEU 34.50 34.25 36.21 +1.96
+6 CONCLUSION
+This work is the first to demonstrate major wins from conditional computation in deep networks.
+Wecarefullyidentifiedthedesignconsiderationsandchallengesofconditionalcomputingandad-
+dressed them with a combination of algorithmic and engineering solutions. While we focused on
+text, conditionalcomputationmayhelpinotherdomainsaswell, providedsufficientlylargetrain-
+ing sets. We look forward to seeing many novel implementations and applications of conditional
+computationintheyearstocome.
+ACKNOWLEDGMENTS
+We would like to thank all of the members of the Google Brain and Google Translate teams who
+helpeduswiththisproject,inparticularZhifengChen,YonghuiWu,andMelvinJohnson. Thanks
+alsotoouranonymousICLRreviewersforthehelpfulsuggestionsonmakingthispaperbetter.
+2ReportedperplexitiesrelativetothetokenizationusedbybothourmodelsandGNMT.
+9
+
+[PAGE 10]
+UnderreviewasaconferencepaperatICLR2017
+REFERENCES
+Martín Abadi, Ashish Agarwal, Paul Barham, Eugene Brevdo, Zhifeng Chen, Craig Citro, Gre-
+gory S. Corrado, Andy Davis, Jeffrey Dean, Matthieu Devin, Sanjay Ghemawat, Ian J. Good-
+fellow, Andrew Harp, Geoffrey Irving, Michael Isard, Yangqing Jia, Rafal Józefowicz, Lukasz
+Kaiser,ManjunathKudlur,JoshLevenberg,DanMané,RajatMonga,SherryMoore,DerekGor-
+donMurray, ChrisOlah, MikeSchuster, JonathonShlens, BenoitSteiner, IlyaSutskever, Kunal
+Talwar,PaulA.Tucker,VincentVanhoucke,VijayVasudevan,FernandaB.Viégas,OriolVinyals,
+Pete Warden, Martin Wattenberg, Martin Wicke, Yuan Yu, and Xiaoqiang Zheng. Tensorflow:
+Large-scale machine learning on heterogeneous distributed systems. CoRR, abs/1603.04467,
+2016. URLhttp://arxiv.org/abs/1603.04467.
+RahafAljundi,PunarjayChakravarty,andTinneTuytelaars. Expertgate: Lifelonglearningwitha
+networkofexperts. CoRR,abs/1611.06194,2016. URLhttp://arxiv.org/abs/1611.
+06194.
+A.Almahairi,N.Ballas,T.Cooijmans,Y.Zheng,H.Larochelle,andA.Courville. DynamicCapac-
+ityNetworks. ArXive-prints,November2015.
+DarioAmodei,RishitaAnubhai,EricBattenberg,CarlCase,JaredCasper,BryanCatanzaro,Jing-
+dong Chen, Mike Chrzanowski, Adam Coates, Greg Diamos, Erich Elsen, Jesse Engel, Linxi
+Fan,ChristopherFougner,TonyHan,AwniY.Hannun,BillyJun,PatrickLeGresley,LibbyLin,
+SharanNarang,AndrewY.Ng,SherjilOzair,RyanPrenger,JonathanRaiman,SanjeevSatheesh,
+David Seetapun, Shubho Sengupta, Yi Wang, Zhiqian Wang, Chong Wang, Bo Xiao, Dani Yo-
+gatama,JunZhan,andZhenyaoZhu. Deepspeech2: End-to-endspeechrecognitioninenglish
+andmandarin. arXivpreprintarXiv:1512.02595,2015.
+Dzmitry Bahdanau, Kyunghyun Cho, and Yoshua Bengio. Neural machine translation by jointly
+learningtoalignandtranslate. arXivpreprintarXiv:1409.0473,2014.
+EmmanuelBengio, Pierre-LucBacon, JoellePineau, andDoinaPrecup. Conditionalcomputation
+inneuralnetworksforfastermodels. arXivpreprintarXiv:1511.06297,2015.
+Yoshua Bengio, Nicholas Léonard, and Aaron Courville. Estimating or propagating gradients
+throughstochasticneuronsforconditionalcomputation. arXivpreprintarXiv:1308.3432,2013.
+CiprianChelba,TomasMikolov,MikeSchuster,QiGe,ThorstenBrants,PhillippKoehn,andTony
+Robinson. Onebillionwordbenchmarkformeasuringprogressinstatisticallanguagemodeling.
+arXivpreprintarXiv:1312.3005,2013.
+K.ChoandY.Bengio.ExponentiallyIncreasingtheCapacity-to-ComputationRatioforConditional
+ComputationinDeepLearning. ArXive-prints,June2014.
+Ronan Collobert, Samy Bengio, and Yoshua Bengio. A parallel mixture of SVMs for very large
+scaleproblems. NeuralComputing,2002.
+AndrewDavisandItamarArel. Low-rankapproximationsforconditionalfeedforwardcomputation
+indeepneuralnetworks. arXivpreprintarXiv:1312.4461,2013.
+MarcPeterDeisenrothandJunWeiNg. DistributedGaussianprocesses. InICML,2015.
+JohnDuchi,EladHazan,andYoramSinger. Adaptivesubgradientmethodsforonlinelearningand
+stochasticoptimization,2010.
+Nadir Durrani, Barry Haddow, Philipp Koehn, and Kenneth Heafield. Edinburgh’s phrase-based
+machine translation systems for wmt-14. In Proceedings of the Ninth Workshop on Statistical
+MachineTranslation,2014.
+DavidEigen,Marc’AurelioRanzato,andIlyaSutskever.Learningfactoredrepresentationsinadeep
+mixtureofexperts. arXivpreprintarXiv:1312.4314,2013.
+EkaterinaGarmashandChristofMonz. Ensemblelearningformulti-sourceneuralmachinetransla-
+tion. Instaff.science.uva.nl/c.monz,2016.
+10
+
+[PAGE 11]
+UnderreviewasaconferencepaperatICLR2017
+FelixA.Gers, JürgenA.Schmidhuber, andFredA.Cummins. Learningtoforget: Continualpre-
+dictionwithlstm. NeuralComputation,2000.
+AudrunasGruslys,RémiMunos,IvoDanihelka,MarcLanctot,andAlexGraves. Memory-efficient
+backpropagation through time. CoRR, abs/1606.03401, 2016. URL http://arxiv.org/
+abs/1606.03401.
+KaimingHe,XiangyuZhang,ShaoqingRen,andJianSun. Deepresiduallearningforimagerecog-
+nition. IEEEConferenceonComputerVisionandPatternRecognition,2015.
+Geoffrey Hinton, Li Deng, Dong Yu, George E. Dahl, Abdel-rahman Mohamed, Navdeep Jaitly,
+AndrewSenior,VincentVanhoucke,PatrickNguyen,TaraN.Sainath,etal.Deepneuralnetworks
+for acoustic modeling in speech recognition: The shared views of four research groups. IEEE
+SignalProcessingMagazine,2012.
+SeppHochreiterandJürgenSchmidhuber. Longshort-termmemory. NeuralComputation,1997.
+Sergey Ioffe and Christian Szegedy. Batch normalization: Accelerating deep network training by
+reducinginternalcovariateshift. arXivpreprintarXiv:1502.03167,2015.
+RobertA.Jacobs,MichaelI.Jordan,StevenJ.Nowlan,andGeoffreyE.Hinton. Adaptivemixtures
+oflocalexperts. NeuralComputing,1991.
+Melvin Johnson, Mike Schuster, Quoc V. Le, Maxim Krikun, Yonghui Wu, Zhifeng Chen, Nikhil
+Thorat, Fernanda B. Viégas, Martin Wattenberg, Greg Corrado, Macduff Hughes, and Jeffrey
+Dean. Google’smultilingualneuralmachinetranslationsystem: Enablingzero-shottranslation.
+CoRR,abs/1611.04558,2016. URLhttp://arxiv.org/abs/1611.04558.
+Michael I. Jordan and Robert A. Jacobs. Hierarchical mixtures of experts and the EM algorithm.
+NeuralComputing,1994.
+Rafal Jozefowicz, Oriol Vinyals, Mike Schuster, Noam Shazeer, and Yonghui Wu. Exploring the
+limitsoflanguagemodeling. arXivpreprintarXiv:1602.02410,2016.
+DiederikKingmaandJimmyBa. Adam: Amethodforstochasticoptimization. InICLR,2015.
+ReinhardKneserandHermann.Ney. Improvedbackingoffform-gramlanguagemodeling.,1995.
+AlexKrizhevsky,IlyaSutskever,andGeoffreyE.Hinton. Imagenetclassificationwithdeepconvo-
+lutionalneuralnetworks. InNIPS,2012.
+Quoc V. Le, Marc’Aurelio Ranzato, Rajat Monga, Matthieu Devin, Kai Chen, Greg S. Corrado,
+Jeffrey Dean, and Andrew Y. Ng. Building high-level features using large scale unsupervised
+learning. InICML,2012.
+Patrick Gallinari Ludovic Denoyer. Deep sequential neural network. arXiv preprint
+arXiv:1410.0510,2014.
+Minh-Thang Luong, Hieu Pham, and Christopher D. Manning. Effective approaches to attention-
+basedneuralmachinetranslation. EMNLP,2015a.
+Minh-ThangLuong,IlyaSutskever,QuocV.Le,OriolVinyals,andWojciechZaremba. Addressing
+therarewordprobleminneuralmachinetranslation. ACL,2015b.
+Carl Edward Rasmussen and Zoubin Ghahramani. Infinite mixtures of Gaussian process experts.
+NIPS,2002.
+HasimSak,AndrewWSenior,andFrançoiseBeaufays. Longshort-termmemoryrecurrentneural
+networkarchitecturesforlargescaleacousticmodeling. InINTERSPEECH,pp.338–342,2014.
+MikeSchusterandKaisukeNakajima. JapaneseandKoreanvoicesearch. ICASSP,2012.
+Babak Shahbaba and Radford Neal. Nonlinear models using dirichlet process mixtures. JMLR,
+2009.
+11
+
+[PAGE 12]
+UnderreviewasaconferencepaperatICLR2017
+IlyaSutskever,OriolVinyals,andQuocV.Le.Sequencetosequencelearningwithneuralnetworks.
+InNIPS,2014.
+LucasTheisandMatthiasBethge.GenerativeimagemodelingusingspatialLSTMs.InNIPS,2015.
+VolkerTresp. MixturesofGaussianProcesses. InNIPS,2001.
+YonghuiWu,MikeSchuster,ZhifengChen,QuocV.Le,MohammadNorouzi,WolfgangMacherey,
+MaximKrikun,YuanCao,QinGao,KlausMacherey,JeffKlingner,ApurvaShah,MelvinJohn-
+son,XiaobingLiu,ŁukaszKaiser,StephanGouws,YoshikiyoKato,TakuKudo,HidetoKazawa,
+KeithStevens,GeorgeKurian,NishantPatil,WeiWang,CliffYoung,JasonSmith,JasonRiesa,
+AlexRudnick,OriolVinyals,GregCorrado,MacduffHughes,andJeffreyDean. Google’sneural
+machine translation system: Bridging the gap between human and machine translation. arXiv
+preprintarXiv:1609.08144,2016.
+Bangpeng Yao, Dirk Walther, Diane Beck, and Li Fei-fei. Hierarchical mixture of classification
+expertsuncoversinteractionsbetweenbrainregions. InNIPS.2009.
+Wojciech Zaremba, Ilya Sutskever, and Oriol Vinyals. Recurrent neural network regularization.
+arXivpreprintarXiv:1409.2329,2014.
+JieZhou,YingCao,XuguangWang,PengLi,andWeiXu.Deeprecurrentmodelswithfast-forward
+connectionsforneuralmachinetranslation. arXivpreprintarXiv:1606.04199,2016.
+12
+
+[PAGE 13]
+UnderreviewasaconferencepaperatICLR2017
+APPENDICES
+A LOAD-BALANCINGLOSS
+Asdiscussedinsection4,forload-balancingpurposes,wewanttodefineanadditionallossfunction
+to encourage experts to receive roughly equal numbers of training examples. Unfortunately, the
+number of examples received by an expert is a discrete quantity, so it can not be used in back-
+propagation.Instead,wedefineasmoothestimatorLoad(X)ofthenumberofexamplesassignedto
+eachexpertforabatchX ofinputs. Thesmoothnessallowsustoback-propagategradientsthrough
+theestimator. Thisisthepurposeofthenoiseterminthegatingfunction. WedefineP(x,i)asthe
+probability that G(x) is nonzero, given a new random choice of noise on element i, but keeping
+i
+thealready-sampledchoicesofnoiseontheotherelements. TocomputeP(x,i), wenotethatthe
+G(x) is nonzero if and only if H(x) is greater than the kth-greatest element of H(x) excluding
+i i
+itself. Theprobabilityworksouttobe:
+(cid:16)
+P(x,i)=Pr (x·W ) +StandardNormal()·Softplus((x·W ) )
+g i noise i
+(8)
+(cid:17)
+>kth_excluding(H(x),k,i)
+Wherekth_excluding(v,k,i)meansthekthhighestcomponentofv,excludingcomponenti.Sim-
+plifying,weget:
+(cid:16)(x·W ) −kth_excluding(H(x),k,i)(cid:17)
+P(x,i)=Φ g i (9)
+Softplus((x·W ) )
+noise i
+WhereΦistheCDFofthestandardnormaldistribution.
+(cid:88)
+Load(X) = P(x,i) (10)
+i
+x∈X
+We can now define the load loss to be the square of the coefficient of variation of the load vector,
+multipliedbyahand-tunedscalingfactorw .
+load
+L (X)=w ·CV(Load(X))2 (11)
+load load
+Initial Load Imbalance: To avoid out-of-memory errors, we need to initialize the network in a
+state of approximately equal expert load (since the soft constraints need some time to work). To
+accomplishthis,weinitializethematricesW andW toallzeros,whichyieldsnosignaland
+g noise
+somenoise.
+Experiments: We trained a set of models with identical architecture (the MoE-256 model de-
+scribedinAppendixC),usingdifferentvaluesofw andw . Wetrainedeachmodelfor
+importance load
+10epochs,thenmeasuredperplexityonthetestset. Wealsomeasuredthecoefficientsofvariation
+inImportanceandLoad,aswellasratiooftheloadonthemostoverloadedexperttotheaverage
+load. Thislastvalueissignificantforloadbalancingpurposesondistributedhardware. Allofthese
+metricswereaveragedoverseveraltrainingbatches.
+Table6: Experimentswithdifferentcombinationsoflosses.
+w importance w load TestPerplexity CV(Importance(X)) CV(Load(X)) m m e a a x n ( ( L L o o a a d d ( ( X X ) ) ) )
+0.0 0.0 39.8 3.04 3.01 17.80
+0.2 0.0 35.6 0.06 0.17 1.47
+0.0 0.2 35.7 0.22 0.04 1.15
+0.1 0.1 35.6 0.06 0.05 1.14
+0.01 0.01 35.7 0.48 0.11 1.37
+1.0 1.0 35.7 0.03 0.02 1.07
+13
+
+[PAGE 14]
+UnderreviewasaconferencepaperatICLR2017
+Results: Results are reported in Table 6. All the combinations containing at least one the two
+lossesledtoverysimilarmodelquality,wherehavingnolosswasmuchworse. Modelswithhigher
+valuesofw hadlowerloadsonthemostoverloadedexpert.
+load
+B HIERACHICALMIXTUREOFEXPERTS
+If the number of experts is very large, we can reduce the branching factor by using a two-level
+hierarchicalMoE.InahierarchicalMoE,aprimarygatingnetworkchoosesasparseweightedcom-
+bination of “experts", each of which is itself a secondary mixture-of-experts with its own gating
+network.3 IfthehierarchicalMoEconsistsofagroupsofbexpertseach,wedenotetheprimarygat-
+ingnetworkbyG ,thesecondarygatingnetworksby(G ,G ..G ),andtheexpertnetworks
+primary 1 2 a
+by(E ,E ..E ). TheoutputoftheMoEisgivenby:
+0,0 0,1 a,b
+a b
+(cid:88)(cid:88)
+y = G (x) ·G (x) ·E (x) (12)
+H primary i i j i,j
+i=1j=1
+Ourmetricsofexpertutilizationchangetothefollowing:
+(cid:88)
+Importance (X) = G (x) ·G (x) (13)
+H i,j primary i i j
+x∈X
+Load (X) ·Load (X(i))
+Load (X) = primary i i j (14)
+H i,j |X(i)|
+Load and Load deonte the Load functions for the primary gating network and ith sec-
+primary i
+ondarygatingnetworkrespectively. X(i)denotesthesubsetofX forwhichG (x) >0.
+primary i
+ItwouldseemsimplertoletLoad (X) =Load (X ) ,butthiswouldnothaveagradientwith
+H i,j i i j
+respecttotheprimarygatingnetwork,soweusetheformulationabove.
+C 1BILLIONWORDLANGUAGEMODELINGBENCHMARK-EXPERIMENTALDETAILS
+C.1 8-MILLION-OPERATIONS-PER-TIMESTEPMODELS
+Model Architecture: Our model consists of five layers: a word embedding layer, a recurrent
+Long Short-Term Memory (LSTM) layer (Hochreiter & Schmidhuber, 1997; Gers et al., 2000), a
+MoElayer,asecondLSTMlayer,andasoftmaxlayer. Thedimensionalityoftheembeddinglayer,
+thenumberofunitsineachLSTMlayer,andtheinputandoutputdimensionalityoftheMoElayer
+are all equal to 512. For every layer other than the softmax, we apply drouput (Zaremba et al.,
+2014)tothelayeroutput,droppingeachactivationwithprobabilityDropProb,otherwisedividing
+by (1−DropProb). After dropout, the output of the previous layer is added to the layer output.
+Thisresidualconnectionencouragesgradientflow(Heetal.,2015).
+MoE Layer Architecture: Each expert in the MoE layer is a feed forward network with one
+ReLU-activatedhiddenlayerofsize1024andanoutputlayerofsize512.Thus,eachexpertcontains
+[512∗1024]+[1024∗512] = 1M parameters. The output of the MoE layer is passed through a
+sigmoidfunctionbeforedropout. Wevariedthenumberofexpertsbetweenmodels,usingordinary
+MoElayerswith4,32and256expertsandhierarchicalMoElayerswith256,1024and4096experts.
+WecalltheresultingmodelsMoE-4,MoE-32,MoE-256,MoE-256-h,MoE-1024-handMoE-4096-
+h. For the hierarchical MoE layers, the first level branching factor was 16, corresponding to the
+numberofGPUsinourcluster. WeuseNoisy-Top-KGating(seeSection2.1)withk = 4forthe
+ordinaryMoElayersandk =2ateachlevelofthehierarchicalMoElayers. Thus,eachexampleis
+processedbyexactly4expertsforatotalof4Mops/timestep. ThetwoLSTMlayerscontribute2M
+ops/timestepeachforthedesiredtotalof8M.
+3Wehavenotfoundtheneedfordeeperhierarchies.
+14
+
+[PAGE 15]
+UnderreviewasaconferencepaperatICLR2017
+Computationally-Matched Baselines: The MoE-4 model does not employ sparsity, since all 4
+expertsarealwaysused.Inaddition,wetrainedfourmorecomputationally-matchedbaselinemodels
+withnosparsity:
+• MoE-1-Wide: TheMoElayerconsistsofasingle"expert"containingoneReLU-activated
+hiddenlayerofsize4096.
+• MoE-1-Deep: TheMoElayerconsistsofasingle"expert"containingfourReLU-activated
+hiddenlayers,eachwithsize1024.
+• 4xLSTM-512: WereplacetheMoElayerwithtwoadditional512-unitLSTMlayers.
+• LSTM-2048-512: Themodelcontainsone2048-unitLSTMlayer(andnoMoE).Theout-
+putoftheLSTMisprojecteddownto512dimensions(Saketal.,2014). Thenexttimestep
+oftheLSTMreceivestheprojectedoutput. Thisisidenticaltooneofthemodelspublished
+in(Jozefowiczetal.,2016). Were-ranittoaccountfordifferencesintrainingregimen,and
+obtainedresultsverysimilartothepublishedones.
+Training: Themodelsweretrainedonaclusterof16K40GPUsusingthesynchronousmethod
+describedinSection3.Eachbatchconsistedofasetofsentencestotalingroughly300,000words.In
+theinterestoftime,welimitedtrainingto10epochs,(27,000steps). Trainingtook12-16hoursfor
+allmodels,exceptforMoE-4,whichtook18hours(sincealltheexpertcomputationwasperformed
+on only 4 of 16 GPUs). We used the Adam optimizer (Kingma & Ba, 2015). The base learning
+rate was increased linearly for the first 1000 training steps, and decreased after that so as to be
+proportional to the inverse square root of the step number. The Softmax output layer was trained
+efficientlyusingimportancesamplingsimilarlytothemodelsin(Jozefowiczetal.,2016). Foreach
+model,weperformedahyper-parmetersearchtofindthebestdropoutprobability,inincrementsof
+0.1.
+To ensure balanced expert utilization we set w = 0.1 and w = 0.1, as described in
+importance load
+Section4andAppendixA.
+Results: We evaluate our model using perplexity on the holdout dataset, used by (Chelba et al.,
+2013; Jozefowicz et al., 2016). We follow the standard procedure and sum over all the words in-
+cluding the end of sentence symbol. Results are reported in Table 7. For each model, we report
+thetestperplexity,thecomputationalbudget,theparametercounts,thevalueofDropProb,andthe
+computationalefficiency.
+Table 7: Model comparison on 1 Billion Word Language Modeling Benchmark. Models marked
+with*arefrom(Jozefowiczetal.,2016).
+Model Test Test ops/timestep #Paramsexcluding Total Drop- TFLOPS
+Perplexity Perplexity (millions) embed.&softmax #Params Prob perGPU
+10epochs (final) (millions) (billions) (observed)
+Kneser-Ney5-gram* 67.6 0.00001 1.8
+LSTM-512-512* 54.1 2.4 2.4 0.8 0.1
+LSTM-1024-512* 48.2 4.7 4.7 0.8 0.1
+LSTM-2048-512* 45.0 43.7 9.4 9.4 0.8 0.1 0.61
+LSTM-2048-512 44.7 9.4 9.4 0.8 0.1 1.21
+4xLSTM-512 46.0 8.4 8.4 0.8 0.1 1.07
+MoE-1-Wide 46.1 8.4 8.4 0.8 0.1 1.29
+MoE-1-Deep 45.7 8.4 8.4 0.8 0.1 1.29
+MoE-4 45.0 8.4 8.4 0.8 0.1 0.52
+MoE-32 39.7 8.4 37.8 0.9 0.1 0.87
+MoE-256 35.7 8.6 272.9 1.1 0.1 0.81
+MoE-256-h 36.0 8.4 272.9 1.1 0.1 0.89
+MoE-1024-h 34.6 8.5 1079.0 1.9 0.2 0.90
+MoE-4096-h 34.1 8.9 4303.4 5.1 0.2 0.74
+2xLSTM-8192-1024* 34.7 30.6 151.0 151.0 1.8 0.25 1.09
+MoE-34M 31.3 33.8 4313.9 6.0 0.3 1.22
+MoE-143M 28.0 142.7 4371.1 6.0 0.4 1.56
+15
+
+[PAGE 16]
+UnderreviewasaconferencepaperatICLR2017
+C.2 MOREEXPENSIVEMODELS
+Werantwoadditionalmodels(MoE-34MandMoE-143M)toinvestigatetheeffectsofaddingmore
+computationinthepresenceofalargeMoElayer. Thesemodelshavecomputationbudgetsof34M
+and143Mops/timestep. Similartothemodelsabove, thesemodelsuseaMoElayerbetweentwo
+LSTMlayers. Thedimensionalityoftheembeddinglayer,andtheinputandoutputdimensionality
+oftheMoElayeraresetto1024insteadof512. ForMoE-34M,theLSTMlayershave1024units.
+ForMoE-143M,theLSTMlayershave4096unitsandanoutputprojectionofsize1024(Saketal.,
+2014). MoE-34MusesahierarchicalMoElayerwith1024experts,eachwithahiddenlayerofsize
+2048. MoE-143MusesahierarchicalMoElayerwith256experts,eachwithahiddenlayerofsize
+8192. Bothmodelshave4BparametersintheMoElayers. WesearchedforthebestDropProbfor
+eachmodel,andtrainedeachmodelfor10epochs.
+The two models achieved test perplexity of 31.3 and 28.0 respectively, showing that even in the
+presence of a large MoE, more computation is still useful. Results are reported at the bottom of
+Table 7. The larger of the two models has a similar computational budget to the best published
+modelfromtheliterature,andtrainingtimesaresimilar. Comparingafter10epochs,ourmodelhas
+alowertestperplexityby18%.
+D 100BILLIONWORDGOOGLENEWSCORPUS-EXPERIMENTALDETAILS
+ModelArchitecture: Themodelsaresimilarinstructuretothe8-million-operations-per-timestep
+models described in the previous section. We vary the number of experts between models, using
+anordinaryMoElayerwith32expertsandhierarchicalMoElayerswith256, 1024, 4096, 16384,
+65536and131072experts. ForthehierarchicalMoElayers,thefirstlevelbranchingfactorsare32,
+32,64,128,256and256,respectively.
+Training: Modelsaretrainedonaclusterof32TeslaK40GPUs,exceptforthelasttwomodels,
+whicharetrainedonclustersof64and128GPUssoastohaveenoughmemoryforalltheparam-
+eters. Forallmodels,trainingbatchsizesareapproximately2.5millionwords. Modelsaretrained
+once-throughoverabout100billionwords.
+We implement several memory optimizations in order to fit up to 1 billion parameters per GPU.
+First,wedonotstoretheactivationsofthehiddenlayersoftheexperts,butinsteadrecomputethem
+onthebackwardspass. Secondly,wemodifytheoptimizerontheexpertparameterstorequireless
+auxiliarystorage:
+The Adam optimizer (Kingma & Ba, 2015) keeps first and second moment estimates of the per-
+parametergradients. Thistriplestherequiredmemory. Toavoidkeepingafirst-momentestimator,
+we set β = 0. To reduce the size of the second moment estimator, we replace it with a factored
+1
+approximation. Foramatrixofparameters,insteadofmaintainingafullmatrixofsecond-moment
+estimators,wemaintainvectorsofrow-wiseandcolumn-wiseaveragesofthatmatrix. Ateachstep,
+thematrixofestimatorsistakentobetheouterproductofthosetwovectorsdividedbythemeanof
+eitherone. ThistechniquecouldsimilarlybeappliedtoAdagrad(Duchietal.,2010).
+Table8: Modelcomparisonon100BillionWordGoogleNewsDataset
+Model Test Test ops/timestep #Paramsexcluding Total TFLOPS
+Perplexity Perplexity (millions) embed.&softmax #Params perGPU
+.1epochs 1epoch (millions) (billions) (observed)
+Kneser-Ney5-gram 67.1 45.3 0.00001 76.0
+4xLSTM-512 54.5 47.0 8.4 8.4 0.1 1.23
+MoE-32 48.5 40.4 8.4 37.8 0.1 0.83
+MoE-256-h 42.8 35.3 8.4 272.9 0.4 1.11
+MoE-1024-h 40.3 32.7 8.5 1079.0 1.2 1.14
+MoE-4096-h 38.9 30.9 8.6 4303.4 4.4 1.07
+MoE-16384-h 38.2 29.7 8.8 17201.0 17.3 0.96
+MoE-65536-h 38.2 28.9 9.2 68791.0 68.9 0.72
+MoE-131072-h 39.8 29.2 9.7 137577.6 137.7 0.30
+Results: We evaluate our model using perplexity on a holdout dataset. Results are reported in
+Table8. Perplexityafter100billiontrainingwordsis39%lowerforthe68-billion-parameterMoE
+16
+
+[PAGE 17]
+UnderreviewasaconferencepaperatICLR2017
+model than for the baseline model. It is notable that the measured computational efficiency of
+the largest model (0.30 TFLOPS/GPU) is very low compared to the other models. This is likely
+a result of the fact that, for purposes of comparison to the other models, we did not increase the
+training batch size proportionally to the number of GPUs. For comparison, we include results for
+a computationally matched baseline model consisting of 4 LSTMs, and for an unpruned 5-gram
+modelwithKneser-Neysmoothing(Kneser&Ney,1995).4
+E MACHINETRANSLATION-EXPERIMENTALDETAILS
+ModelArchitectureforSingleLanguagePairMoEModels: Ourmodelisamodifiedversion
+oftheGNMTmodeldescribedin(Wuetal.,2016).Toreducecomputation,wedecreasethenumber
+of LSTM layers in the encoder and decoder from 9 and 8 to 3 and 2 respectively. We insert MoE
+layersinboththeencoder(betweenlayers2and3)andthedecoder(betweenlayers1and2).Weuse
+an attention mechanism between the encoder and decoder, with the first decoder LSTM receiving
+output from and providing input for the attention 5. All of the layers in our model have input and
+output dimensionality of 512. Our LSTM layers have 2048 hidden units, with a 512-dimensional
+output projection. We add residual connections around all LSTM and MoE layers to encourage
+gradientflow(Heetal.,2015). SimilartoGNMT,toeffectivelydealwithrarewords,weusedsub-
+wordunits(alsoknownas“wordpieces")(Schuster&Nakajima,2012)forinputsandoutputsinour
+system.
+We use a shared source and target vocabulary of 32K wordpieces. We also used the same beam
+searchtechniqueasproposedin(Wuetal.,2016).
+We train models with different numbers of experts in the MoE layers. In addition to a baseline
+modelwithnoMoElayers,wetrainmodelswithflatMoElayerscontaining32experts,andmodels
+withhierarchicalMoElayerscontaining512and2048experts. TheflatMoElayersusek = 4and
+the hierarchical MoE models use k = 2 at each level of the gating network. Thus, each input is
+processedbyexactly4expertsineachMoElayer. EachexpertintheMoElayerisafeedforward
+networkwithonehiddenlayerofsize2048andReLUactivation. Thus,eachexpertcontains[512∗
+2048]+[2048∗512] = 2M parameters. TheoutputoftheMoElayerispassedthroughasigmoid
+function. Weusethestrictly-balancedgatingfunctiondescribedinAppendixF.
+Model Architecture for Multilingual MoE Model: We used the same model architecture as
+forthesingle-language-pairmodels,withthefollowingexceptions: Weusednoisy-top-kgatingas
+described in Section 2.1, not the scheme from Appendix F. The MoE layers in the encoder and
+decoder are non-hierarchical MoEs with n = 512 experts, and k = 2. Each expert has a larger
+hiddenlayerofsize8192. ThisdoublestheamountofcomputationintheMoElayers, raisingthe
+computationalbudgetoftheentiremodelfrom85Mto102Mops/timestep.
+Training: We trained our networks using the Adam optimizer (Kingma & Ba, 2015). The base
+learningratewasincreasedlinearlyforthefirst2000trainingsteps,heldconstantforanadditional
+8000 steps, and decreased after that so as to be proportional to the inverse square root of the step
+number. For the single-language-pair models, similarly to (Wu et al., 2016), we applied dropout
+(Zarembaetal.,2014)totheoutputofallembedding,LSTMandMoElayers,usingDropProb =
+0.4. Trainingwasdonesynchronouslyonaclusterofupto64GPUsasdescribedinsection3. Each
+trainingbatchconsistedofasetofsentencepairscontainingroughly16000wordsperGPU.
+Toensurebalancedexpertutilizationwesetw =0.01andw =0.01,asdescribedin
+importance load
+Section4andAppendixA.
+Metrics: WeevaluatedourmodelsusingtheperplexityandthestandardBLEUscoremetric. We
+reportedtokenizedBLEUscoreascomputedbythemulti-bleu.plscript,downloadedfromthepublic
+implementationofMoses(onGithub),whichwasalsousedin(Luongetal.,2015a).
+4Whiletheoriginalsizeofthecorpuswas130billionwords,theneuralmodelsweretrainedforamaximum
+of100billionwords. ThereportedKneser-Ney5-grammodelsweretrainedover13billionand130billion
+wordsrespectively,givingthemaslightadvantageovertheotherreportedresults.
+5Forperformancereasons,weuseaslightlydifferentattentionfunctionfromtheonedescribedin(Wuetal.,
+2016)-SeeAppendixG
+17
+
+[PAGE 18]
+UnderreviewasaconferencepaperatICLR2017
+Results: Tables 2, 3 and 4 in Section 5.3 show comparisons of our results to other published
+methods. Figure 4 shows test perplexity as a function of number of words in the (training data’s)
+sourcesentencesprocessedformodelswithdifferentnumbersofexperts. Ascanbeseenfromthe
+Figure, as we increased the number of experts to approach 2048, the test perplexity of our model
+continuedtoimprove.
+6.0
+5.5
+5.0
+4.5
+4.0
+3.5
+3.0
+2.5
+2.00 1 2 3 4 5 6 7 8 9
+Number of source words processed 1e9
+ytixelpreP
+8
+#Experts=0
+#Experts=32
+#Experts=512 7
+#Experts=2048
+6
+5
+4
+3
+20.0 0.5 1.0 1.5 2.0
+Number of source words processed 1e10
+ytixelpreP
+#Experts=0
+#Experts=32
+#Experts=512
+#Experts=2048
+Figure4: PerplexityonWMT’14En→Fr(left)andGoogleProductionEn→Fr(right)datasetsas
+a function of number of words processed. The large differences between models at the beginning
+oftrainingareduetodifferentbatchsizes. Allmodelsincurthesamecomputationalbudget(85M
+ops/timestep)excepttheonewithnoexperts.
+Wefoundthattheexpertsindeedbecomehighlyspecializedbysyntaxand/orsemantics,ascanbe
+seeninTable9. Forexample,oneexpertisusedwhentheindefinitearticle“a"introducesthedirect
+objectinaverbphraseindicatingimportanceorleadership.
+Table9:Contextscorrespondingtoafewofthe2048expertsintheMoElayerintheencoderportion
+oftheWMT’14En→Frtranslationmodel. Foreachexperti,wesorttheinputsinatrainingbatch
+in decreasing order of G(x) , and show the words surrounding the corresponding positions in the
+i
+inputsentences.
+Expert381 Expert752 Expert2004
+...withresearchers,... ...playsacore... ...withrapidlygrowing...
+...toinnovation. ...playsacritical... ...understaticconditions...
+...ticsresearchers. ...providesalegislative... ...toswiftly...
+...thegenerationof... ...playaleading... ...todrastically...
+...technologyinnovationsis... ...assumealeadership... ...therapidand...
+...technologicalinnovations,... ...playsacentral... ...thefastest...
+...supportinnovationthroughout... ...takenaleading... ...theQuickMethod...
+...roleinnovationwill... ...establishedareconciliation... ...recurrent)...
+...researchscientist... ...playedavital... ...providesquickaccess...
+...promotinginnovationwhere... ...haveacentral... ...ofvolatileorganic...
+... ... ...
+F STRICTLYBALANCEDGATING
+Duetosomepeculiaritiesinourinfrastructurewhichhavesincebeenfixed,atthetimeweransome
+of the machine translation experiments, our models ran faster if every expert received exactly the
+samebatchsize.Toaccommodatethis,weusedadifferentgatingfunctionwhichwedescribebelow.
+Recallthatwedefinethesoftmaxgatingfunctiontobe:
+G (x)=Softmax(x·W ) (15)
+σ g
+Sparse Gating (alternate formulation): To obtain a sparse gating vector, we multiply G (x)
+σ
+component-wise with a sparse mask M(G (x)) and normalize the output. The mask itself is a
+σ
+functionofG (x)andspecifieswhichexpertsareassignedtoeachinputexample:
+σ
+18
+
+[PAGE 19]
+UnderreviewasaconferencepaperatICLR2017
+G (x) M(G (x))
+G(x) = σ i σ i (16)
+i (cid:80)n
+G (x) M(G (x))
+j=1 σ j σ j
+Top-KMask: Toimplementtop-kgatinginthisformulation,wewouldletM(v)=TopK(v,k),
+where:
+(cid:26)
+1 ifv isinthetopkelementsofv.
+TopK(v,k) = i (17)
+i 0 otherwise.
+BatchwiseMask: Toforceeachexperttoreceivetheexactsamenumberofexamples,weintro-
+duceanalternativemaskfunction,M (X,m),whichoperatesoverbatchesofinputvectors.
+batchwise
+Instead of keeping the top k values per example, we keep the top m values per expert across the
+trainingbatch,wherem= k|X|,sothateachexampleissenttoanaverageofkexperts.
+n
+(cid:26)
+1 ifX isinthetopmvaluesfortoexperti
+M (X,m) = j,i (18)
+batchwise j,i 0 otherwise
+Asourexperimentssuggestandalsoobservedin (Ioffe&Szegedy,2015),usingabatchwisefunc-
+tionduringtraining(suchasM )requiresmodificationstotheinferencewhenwemaynot
+batchwise
+have a large batch of examples. Our solution to this is to train a vector T of per-expert threshold
+values to approximate the effects of the batchwise mask. We use the following mask at inference
+time:
+(cid:26)
+1 ifx >T
+M (x,T) = i i (19)
+threshold i 0 otherwise
+Tolearnthethresholdvalues,weapplyanadditionallossattrainingtimewhichisminimizedwhen
+thebatchwisemaskandthethresholdmaskareidentical.
+|X| n
+(cid:88)(cid:88)
+L (X,T,m)= (M (x,T) −M (X,m) )(X −T ) (20)
+batchwise threshold i batchwise j,i j,i i
+j=1i=1
+G ATTENTIONFUNCTION
+TheattentionmechanismdescribedinGNMT (Wuetal.,2016)involvesalearned“AttentionFunc-
+tion"A(x ,y )whichtakesa“sourcevector"x anda“targetvector"y ,andmustbecomputedfor
+i j i j
+everysourcetimestepiandtargettimestepj. InGNMT,theattentionfunctionisimplementedas
+afeedforwardneuralnetworkwithahiddenlayerofsizen. Itcanbeexpressedas:
+n
+(cid:88)
+A (x ,y )= V tanh((x U) +(y W) ) (21)
+GNMT i j d i d j d
+d=1
+WhereU andW aretrainableweightmatricesandV isatrainableweightvector.
+Forperformancereasons,inourmodels,weusedaslightlydifferentattentionfunction:
+n
+(cid:88)
+A(x ,y )= V tanh((x U) )tanh((y W) ) (22)
+i j d i d j d
+d=1
+With our attention function, we can simultaneously compute the attention function on multiple
+sourcetimestepsandmultipletargettimestepsusingoptimizedmatrixmultiplications. Wefound
+littledifferenceinqualitybetweenthetwofunctions.
+19

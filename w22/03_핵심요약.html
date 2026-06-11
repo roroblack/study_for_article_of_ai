@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Long Context LM Survey</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1a33 0%, #0f2d4a 30%, #0f4c75 60%, #0369a1 85%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 14px rgba(6,182,212,0.55); }
+  .hero .eng { font-size: 0.88rem; color: #a5f3fc; margin-bottom: 14px; }
+  .tagline { max-width: 860px; margin: 16px auto 4px; background: rgba(6,182,212,0.12); border: 1px solid #06b6d4; border-radius: 10px; padding: 12px 20px; font-size: 0.92rem; color: #e0f2fe; line-height: 1.6; box-shadow: 0 0 14px rgba(6,182,212,0.18); }
+  .tagline b { color: #06b6d4; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue   { background: #1e40af; color: #bfdbfe; }
+  .mb-cyan   { background: #06b6d4; color: #e0f2fe; }
+  .mb-green  { background: #065f46; color: #a7f3d0; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-purple { background: #5b21b6; color: #ddd6fe; }
+  .mb-teal   { background: #0f766e; color: #ccfbf1; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+  .card-blue   { border-top: 4px solid #3b82f6; }
+  .card-cyan   { border-top: 4px solid #06b6d4; }
+  .card-green  { border-top: 4px solid #10b981; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card-pink   { border-top: 4px solid #ec4899; }
+  .card-teal   { border-top: 4px solid #14b8a6; }
+  .card-red    { border-top: 4px solid #ef4444; }
+  .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .card h3 { font-size: 0.87rem; font-weight: 700; margin: 10px 0 5px 0; color: #a5f3fc; }
+  .card p, .card li { font-size: 0.83rem; color: #cbd5e1; line-height: 1.6; }
+  .card ul { padding-left: 16px; }
+  .card ul li { margin-bottom: 4px; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.6rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.73rem; color: #94a3b8; margin-top: 4px; }
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); }
+  .neon-formula .nf-title { font-size: 0.75rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.92rem; }
+  .neon-formula .nf-note { font-size: 0.71rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 16px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.76rem; color: #a5f3fc; line-height: 1.45; white-space: pre; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 7px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; vertical-align: top; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+  .cmp-table .warn { color: #fb923c; }
+  .cheat-section { margin-bottom: 24px; }
+  .section-title { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 2px; color: #06b6d4; font-weight: 700; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.12), rgba(67,56,202,0.12)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 16px 22px; margin-bottom: 20px; font-size: 1rem; color: #e0f2fe; font-weight: 600; line-height: 1.65; text-align: center; }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+  .bar-wrap { margin: 6px 0; }
+  .bar-label { font-size: 0.78rem; color: #94a3b8; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .bar-track { background: #0f172a; border-radius: 4px; height: 18px; overflow: hidden; border: 1px solid #1e293b; }
+  .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  .bar-cyan   { background: linear-gradient(90deg, #0e7490, #06b6d4); }
+  .bar-blue   { background: linear-gradient(90deg, #1d4ed8, #3b82f6); }
+  .bar-green  { background: linear-gradient(90deg, #065f46, #10b981); }
+  .bar-orange { background: linear-gradient(90deg, #92400e, #f59e0b); }
+  .bar-purple { background: linear-gradient(90deg, #4c1d95, #8b5cf6); }
+  .bar-teal   { background: linear-gradient(90deg, #134e4a, #14b8a6); }
+  .bar-gray   { background: linear-gradient(90deg, #374151, #6b7280); }
+  .bar-red    { background: linear-gradient(90deg, #7f1d1d, #ef4444); }
+  .tag { display: inline-block; font-size: 0.68rem; padding: 2px 7px; border-radius: 10px; font-weight: 700; margin-right: 4px; margin-bottom: 3px; }
+  .tag-c { background: #164e63; color: #a5f3fc; }
+  .tag-g { background: #14532d; color: #bbf7d0; }
+  .tag-o { background: #7c2d12; color: #fed7aa; }
+  .tag-p { background: #3b0764; color: #e9d5ff; }
+  .tag-r { background: #7f1d1d; color: #fecaca; }
+  .tech-badge { display: inline-block; font-size: 0.7rem; padding: 3px 9px; border-radius: 12px; font-weight: 700; margin: 2px; border: 1px solid; }
+  .tb-cyan   { border-color: #06b6d4; color: #06b6d4; background: rgba(6,182,212,0.08); }
+  .tb-blue   { border-color: #3b82f6; color: #3b82f6; background: rgba(59,130,246,0.08); }
+  .tb-green  { border-color: #10b981; color: #10b981; background: rgba(16,185,129,0.08); }
+  .tb-orange { border-color: #f59e0b; color: #f59e0b; background: rgba(245,158,11,0.08); }
+  .tb-purple { border-color: #8b5cf6; color: #8b5cf6; background: rgba(139,92,246,0.08); }
+  .summary-final { background: linear-gradient(135deg, #0c1a33, #0f2d4a 50%, #0f4c75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.15rem; color: #a5f3fc; margin-bottom: 14px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.78rem; color: #06b6d4; font-weight: 800; margin-bottom: 7px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.82rem; color: #e0f2fe; line-height: 1.6; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.74rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Long Context LM 핵심 요약 치트시트</h1>
+  <div class="eng">A Comprehensive Survey on Long Context Language Modeling</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">서베이 논문</span>
+    <span class="mb mb-cyan">Sparse / Linear Attention</span>
+    <span class="mb mb-teal">RoPE &middot; ALiBi &middot; YaRN</span>
+    <span class="mb mb-green">128K ~ 1M+ 토큰</span>
+    <span class="mb mb-orange">KV-Cache 압축</span>
+    <span class="mb mb-purple">RAG &middot; SSM</span>
+  </div>
+  <div class="tagline">📌 <b>한 줄 요약:</b> Transformer의 <b>$O(n^2)$ 어텐션 장벽</b>을 Sparse &middot; Linear/SSM &middot; 위치 인코딩 외삽(RoPE&middot;ALiBi&middot;YaRN) &middot; KV-Cache 압축 &middot; RAG로 돌파해 <b>4K → 1M+ 토큰</b>까지 컨텍스트를 확장하는 길을 총정리한 종합 서베이.</div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">1M+</div>
+        <div class="lbl">최대 컨텍스트 토큰 (Gemini 1.5)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">O(n&sup2;)</div>
+        <div class="lbl">Full Attention 복잡도</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">O(n)</div>
+        <div class="lbl">Linear Attention 목표</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">6</div>
+        <div class="lbl">핵심 접근 카테고리</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">이 논문 한 줄로</div>
+    <div class="oneliner">
+      <span class="hl">Transformer의 O(n&sup2;) 장벽</span>을 극복하는 Sparse Attention &middot; Linear Attention &middot; 위치 인코딩 확장 &middot; KV-Cache 압축 &middot; RAG를 망라한 종합 서베이 &mdash;
+      <span class="hl">컨텍스트 4K &rarr; 1M+ 토큰</span>으로의 확장 로드맵
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 기법 카테고리 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 기법 카테고리 6대 영역</div>
+    <div class="grid-3">
+      <div class="card card-cyan">
+        <h2>Sparse Attention</h2>
+        <p>전체 토큰 쌍 대신 <b>선택적 토큰</b>만 어텐션. 복잡도를 $O(n\sqrt{n})$ 또는 $O(nw)$으로 감소.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>Longformer</b>: 슬라이딩 윈도우 + 글로벌 토큰</li>
+          <li><b>BigBird</b>: 랜덤 + 윈도우 + 글로벌 블록</li>
+          <li><b>Sliding Window</b>: 로컬 윈도우만 처리</li>
+        </ul>
+      </div>
+      <div class="card card-blue">
+        <h2>Linear / SSM Attention</h2>
+        <p>Softmax를 커널 함수로 근사하거나 순환 상태 공간으로 대체하여 $O(n)$ 복잡도 달성.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>Mamba</b>: Selective SSM, 선형 복잡도</li>
+          <li><b>RetNet</b>: Retention 메커니즘</li>
+          <li><b>RWKV</b>: RNN + Transformer 혼합</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <h2>위치 인코딩 (PE)</h2>
+        <p>토큰 위치 정보를 주입하는 방식. 외삽(extrapolation) 능력이 긴 컨텍스트의 핵심.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>RoPE</b>: 회전 행렬 기반 상대 위치</li>
+          <li><b>ALiBi</b>: 어텐션 점수에 선형 편향 추가</li>
+          <li><b>YaRN</b>: RoPE를 외삽 범위로 보간 확장</li>
+        </ul>
+      </div>
+      <div class="card card-orange">
+        <h2>KV-Cache 압축</h2>
+        <p>증가하는 Key-Value 캐시를 압축·증류해 메모리 절감. 추론 속도와 품질의 트레이드오프.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>StreamingLLM</b>: 초기 + 최근 토큰 유지</li>
+          <li><b>H2O</b>: Heavy Hitter 토큰 보존</li>
+          <li><b>SnapKV</b>: 쿼리 기반 동적 KV 선택</li>
+        </ul>
+      </div>
+      <div class="card card-purple">
+        <h2>RAG / 검색 증강</h2>
+        <p>문서를 청크로 분할 후 벡터 검색으로 관련 내용만 입력. 무한 지식 베이스 근사 처리.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>RAG</b>: 벡터 DB 기반 검색 증강</li>
+          <li><b>LongRAG</b>: 긴 청크로 정보 손실 최소화</li>
+          <li><b>Memorizing Transformer</b>: 외부 메모리 통합</li>
+        </ul>
+      </div>
+      <div class="card card-teal">
+        <h2>컨텍스트 압축</h2>
+        <p>긴 입력을 요약 토큰·소프트 임베딩으로 압축해 모델에 전달. 인퍼런스 비용 절감.</p>
+        <h3>대표 기법</h3>
+        <ul>
+          <li><b>AutoCompressor</b>: 세그먼트별 요약 토큰</li>
+          <li><b>ICAE</b>: 인코더로 컨텍스트 임베딩</li>
+          <li><b>LLMLingua</b>: 프롬프트 경량화 압축</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: 수식 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">핵심 수식 &amp; 원리</div>
+    <div class="grid-2">
+      <div>
+        <div class="neon-formula">
+          <div class="nf-title">Full Attention (Softmax)</div>
+          <div class="nf-body">$$\text{Attn}(Q,K,V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d}}\right)V$$</div>
+          <div class="nf-note">복잡도: $O(n^2 d)$ &mdash; 길이 $n$에 제곱 스케일</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">RoPE 회전 위치 인코딩</div>
+          <div class="nf-body">$$q_m = R_{\Theta,m}^d \cdot q,\quad k_n = R_{\Theta,n}^d \cdot k$$</div>
+          <div class="nf-note">내적 $q_m^\top k_n$이 상대 위치 $(m-n)$에만 의존 &rarr; 외삽 가능</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">ALiBi 선형 편향</div>
+          <div class="nf-body">$$\text{score}_{ij} = q_i^\top k_j - m \cdot (i - j)$$</div>
+          <div class="nf-note">헤드별 기울기 $m$으로 거리 패널티. 추가 파라미터 없음</div>
+        </div>
+      </div>
+      <div>
+        <div class="neon-formula">
+          <div class="nf-title">Linear Attention (커널 근사)</div>
+          <div class="nf-body">$$\text{Attn}(Q,K,V) \approx \frac{\phi(Q)\bigl(\phi(K)^\top V\bigr)}{\phi(Q)\bigl(\phi(K)^\top \mathbf{1}\bigr)}$$</div>
+          <div class="nf-note">연산 순서 변경으로 $O(nd^2)$ 달성 &mdash; Softmax 없이 근사</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">YaRN 보간 스케일링</div>
+          <div class="nf-body">$$\theta'_i = \theta_i \cdot s^{-1},\quad s = \frac{L'}{L}$$</div>
+          <div class="nf-note">훈련 길이 $L$을 목표 길이 $L'$로 스케일링. NTK 보간 포함</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">Sliding Window Attention</div>
+          <div class="nf-body">$$\text{Attn}(q_i) = \text{softmax}\!\bigl(q_i \cdot K_{[i-w,\,i]}\bigr) V_{[i-w,\,i]}$$</div>
+          <div class="nf-note">윈도우 크기 $w$로 복잡도 $O(nw)$ &mdash; 로컬 의존성만 포착</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: ASCII 구조 다이어그램 -->
+  <div class="cheat-section">
+    <div class="section-title">Attention 패턴 구조 비교</div>
+    <div class="ascii-box"><pre>
+Full Attention          Sliding Window          BigBird (Sparse)
++-----------+          +-----------+           +-----------+
+|# # # # # #|          |# # . . . .|           |# . . . . #|
+|# # # # # #|          |# # # . . .|           |# # . R . #|
+|# # # # # #|          |. # # # . .|           |# . # . R .|
+|# # # # # #|          |. . # # # .|           |. R . # . R|
+|# # # # # #|          |. . . # # #|           |. . R . # .|
+|# # # # # #|          |. . . . # #|           |# . . R . #|
++-----------+          +-----------+           +-----------+
+ O(n^2)                 O(n*w)                  O(n*sqrt(n))
+ 모든 쌍 계산            로컬 윈도우만            랜덤(R)+글로벌+윈도우
+
+Longformer                                     Linear / SSM
++-----------+                                  +----------------------+
+|G G G G G G|  G = 글로벌 토큰                 | h_t = A*h_{t-1}+B*x_t|
+|G # # . . .|  # = 윈도우 어텐션               | y_t = C*h_t          |
+|G # # # . .|  . = 마스킹(무시)                |                      |
+|G . # # # .|                                  | 고정 크기 상태로      |
+|G . . # # #|                                  | O(n) 순차 처리       |
+|G G G G G G|                                  +----------------------+
++-----------+
+    </pre></div>
+  </div>
+
+  <!-- SECTION 6: 모델별 컨텍스트 길이 바 차트 -->
+  <div class="cheat-section">
+    <div class="section-title">모델별 지원 컨텍스트 길이 비교</div>
+    <div class="card card-blue">
+      <div style="margin-bottom:14px; font-size:0.8rem; color:#94a3b8;">단위: 토큰 수 (최대 지원 컨텍스트 기준, 로그 근사 막대)</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Gemini 1.5 Pro</span><span>1,000,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-cyan" style="width:100%;">1M</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Claude 3 (Sonnet / Opus)</span><span>200,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-blue" style="width:83%;">200K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>GPT-4 Turbo</span><span>128,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-green" style="width:74%;">128K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Llama 3.1 (70B)</span><span>128,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-teal" style="width:74%;">128K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Mistral / Mixtral (YaRN 적용)</span><span>32,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-orange" style="width:57%;">32K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Longformer</span><span>16,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-purple" style="width:48%;">16K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>GPT-3.5 Turbo</span><span>16,000 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-purple" style="width:48%;">16K</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Vanilla Transformer (원본)</span><span>4,096 토큰</span></div>
+        <div class="bar-track"><div class="bar-fill bar-gray" style="width:30%;">4K</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 메모리 효율 바 차트 -->
+  <div class="cheat-section">
+    <div class="section-title">기법별 연산 효율 점수 비교</div>
+    <div class="card card-green">
+      <div style="margin-bottom:12px; font-size:0.8rem; color:#94a3b8;">효율 점수 (높을수록 좋음 / Full Attention = 20점 기준)</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Linear Attention / Mamba (SSM)</span><span>O(n) &mdash; 95점</span></div>
+        <div class="bar-track"><div class="bar-fill bar-cyan" style="width:95%;">최고</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Sliding Window Attention</span><span>O(nw) &mdash; 80점</span></div>
+        <div class="bar-track"><div class="bar-fill bar-green" style="width:80%;">우수</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>BigBird / Sparse Attention</span><span>O(n&radic;n) &mdash; 68점</span></div>
+        <div class="bar-track"><div class="bar-fill bar-blue" style="width:68%;">양호</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Flash Attention (IO 최적화)</span><span>O(n&sup2;) 연산 / 메모리 O(n) &mdash; 55점</span></div>
+        <div class="bar-track"><div class="bar-fill bar-orange" style="width:55%;">중간</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Full Attention (기준)</span><span>O(n&sup2;) &mdash; 20점</span></div>
+        <div class="bar-track"><div class="bar-fill bar-red" style="width:20%;">기준</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: 기법 분류 표 -->
+  <div class="cheat-section">
+    <div class="section-title">Long Context 기법 종합 분류표</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th style="width:13%;">기법</th>
+            <th style="width:11%;">카테고리</th>
+            <th style="width:13%;">복잡도</th>
+            <th style="width:18%;">핵심 아이디어</th>
+            <th style="width:14%;">장점</th>
+            <th style="width:14%;">단점</th>
+            <th style="width:17%;">대표 모델</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="term">Full Attention</td>
+            <td><span class="tag tag-r">기준</span></td>
+            <td class="warn">$O(n^2)$</td>
+            <td>모든 토큰 쌍 어텐션</td>
+            <td>표현력 최고</td>
+            <td>메모리 폭발</td>
+            <td>GPT-3, BERT</td>
+          </tr>
+          <tr>
+            <td class="term">Sliding Window</td>
+            <td><span class="tag tag-c">Sparse</span></td>
+            <td class="best">$O(nw)$</td>
+            <td>로컬 윈도우만 처리</td>
+            <td>구현 간단</td>
+            <td>장거리 의존 X</td>
+            <td>Mistral</td>
+          </tr>
+          <tr>
+            <td class="term">Longformer</td>
+            <td><span class="tag tag-c">Sparse</span></td>
+            <td class="best">$O(nw)$</td>
+            <td>윈도우 + 글로벌 토큰</td>
+            <td>글로벌 정보 유지</td>
+            <td>글로벌 토큰 수 제한</td>
+            <td>Longformer</td>
+          </tr>
+          <tr>
+            <td class="term">BigBird</td>
+            <td><span class="tag tag-c">Sparse</span></td>
+            <td class="best">$O(n\sqrt{n})$</td>
+            <td>랜덤+윈도우+글로벌</td>
+            <td>이론적 완전성</td>
+            <td>구현 복잡</td>
+            <td>BigBird</td>
+          </tr>
+          <tr>
+            <td class="term">Linear Attention</td>
+            <td><span class="tag tag-g">Linear</span></td>
+            <td class="best">$O(n)$</td>
+            <td>커널 근사 소프트맥스</td>
+            <td>선형 스케일</td>
+            <td>표현력 손실</td>
+            <td>Performer</td>
+          </tr>
+          <tr>
+            <td class="term">Mamba (SSM)</td>
+            <td><span class="tag tag-g">SSM</span></td>
+            <td class="best">$O(n)$</td>
+            <td>선택적 상태 공간</td>
+            <td>하드웨어 효율</td>
+            <td>회상력 한계</td>
+            <td>Mamba 1/2</td>
+          </tr>
+          <tr>
+            <td class="term">RetNet</td>
+            <td><span class="tag tag-g">Linear</span></td>
+            <td class="best">$O(n)$</td>
+            <td>Retention 메커니즘</td>
+            <td>병렬/순환 이중</td>
+            <td>초기화 민감</td>
+            <td>RetNet</td>
+          </tr>
+          <tr>
+            <td class="term">RoPE</td>
+            <td><span class="tag tag-o">PE</span></td>
+            <td>추가 없음</td>
+            <td>회전 행렬 상대 위치</td>
+            <td>외삽 가능</td>
+            <td>긴 외삽 시 열화</td>
+            <td>LLaMA, GPT-NeoX</td>
+          </tr>
+          <tr>
+            <td class="term">ALiBi</td>
+            <td><span class="tag tag-o">PE</span></td>
+            <td>추가 없음</td>
+            <td>거리 선형 편향</td>
+            <td>파라미터 없음</td>
+            <td>학습 범위 한계</td>
+            <td>BLOOM, MPT</td>
+          </tr>
+          <tr>
+            <td class="term">YaRN</td>
+            <td><span class="tag tag-o">PE 확장</span></td>
+            <td>추가 없음</td>
+            <td>NTK 보간 + 스케일링</td>
+            <td>미세조정 최소화</td>
+            <td>스케일 인수 튜닝</td>
+            <td>Mistral 128K</td>
+          </tr>
+          <tr>
+            <td class="term">Flash Attention</td>
+            <td><span class="tag tag-p">IO 최적화</span></td>
+            <td>$O(n^2)$/$O(n)$ 메모리</td>
+            <td>타일 기반 HBM 절감</td>
+            <td>실질 속도 3~5배</td>
+            <td>복잡도 근본 변화 X</td>
+            <td>GPT-4, LLaMA</td>
+          </tr>
+          <tr>
+            <td class="term">StreamingLLM</td>
+            <td><span class="tag tag-p">KV압축</span></td>
+            <td>$O(w)$</td>
+            <td>초기+최근 토큰 유지</td>
+            <td>무한 스트림 가능</td>
+            <td>중간 정보 손실</td>
+            <td>StreamingLLM</td>
+          </tr>
+          <tr>
+            <td class="term">RAG</td>
+            <td><span class="tag tag-c">검색</span></td>
+            <td>$O(k)$</td>
+            <td>검색 후 증강 입력</td>
+            <td>무제한 지식</td>
+            <td>검색 품질 의존</td>
+            <td>LangChain 기반</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 9: 위치 인코딩 심층 비교 -->
+  <div class="cheat-section">
+    <div class="section-title">위치 인코딩 기법 3종 심층 비교</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>RoPE</h2>
+        <div class="tech-badge tb-green">상대 위치</div>
+        <div class="tech-badge tb-cyan">외삽 가능</div>
+        <h3>원리</h3>
+        <p>쿼리·키 벡터를 위치 $m$에 따라 회전 행렬 적용. 내적이 상대 거리 $(m-n)$에만 의존.</p>
+        <h3>기저 주파수</h3>
+        <p style="font-size:0.78rem; color:#a5f3fc; text-align:center; margin-top:6px;">$\theta_i = 10000^{-2i/d}$</p>
+        <h3>사용 모델</h3>
+        <p>LLaMA 1/2/3, GPT-NeoX, Falcon, Gemma</p>
+      </div>
+      <div class="card card-orange">
+        <h2>ALiBi</h2>
+        <div class="tech-badge tb-orange">편향 추가</div>
+        <div class="tech-badge tb-green">파라미터 없음</div>
+        <h3>원리</h3>
+        <p>어텐션 점수에서 토큰 거리에 비례한 선형 패널티 차감. 헤드마다 다른 기울기 $m$ 적용.</p>
+        <h3>수식</h3>
+        <p style="font-size:0.78rem; color:#a5f3fc; text-align:center; margin-top:6px;">$s_{ij} = q_i^\top k_j - m|i-j|$</p>
+        <h3>사용 모델</h3>
+        <p>BLOOM, MPT, 일부 OPT 변형</p>
+      </div>
+      <div class="card card-purple">
+        <h2>YaRN</h2>
+        <div class="tech-badge tb-purple">RoPE 확장</div>
+        <div class="tech-badge tb-blue">미세조정 효율</div>
+        <h3>원리</h3>
+        <p>훈련 길이 $L$을 목표 $L'$로 보간. NTK 인식 스케일링으로 고주파·저주파 성분 분리 처리.</p>
+        <h3>수식</h3>
+        <p style="font-size:0.78rem; color:#a5f3fc; text-align:center; margin-top:6px;">$\theta'_i = s^{-1}\theta_i,\ s = L'/L$</p>
+        <h3>사용 모델</h3>
+        <p>Mistral 128K, Code Llama 100K</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: KV-Cache 전략 표 -->
+  <div class="cheat-section">
+    <div class="section-title">KV-Cache 압축 전략 비교</div>
+    <div class="card card-orange">
+      <table class="cmp-table">
+        <thead>
+          <tr><th>전략</th><th>유지 토큰</th><th>메모리</th><th>정보 손실</th><th>특징</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">Full KV-Cache</td><td>전체 $n$</td><td class="warn">$O(n)$</td><td>없음</td><td>기준, 메모리 폭발</td></tr>
+          <tr><td class="term">StreamingLLM</td><td>초기 $k$ + 최근 $w$</td><td class="best">$O(k{+}w)$</td><td>중간 토큰</td><td>무한 스트리밍 가능</td></tr>
+          <tr><td class="term">H2O</td><td>Heavy Hitter 선택</td><td class="best">$O(k)$</td><td>비중요 토큰</td><td>누적 어텐션 점수 기반</td></tr>
+          <tr><td class="term">SnapKV</td><td>쿼리 기반 동적</td><td class="best">$O(k)$</td><td>관련도 낮은 토큰</td><td>최근 윈도우 쿼리로 선택</td></tr>
+          <tr><td class="term">KIVI</td><td>양자화 전체</td><td class="best">$O(n/b)$</td><td>양자화 오차</td><td>2-bit KV 양자화</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 11: 벤치마크 -->
+  <div class="cheat-section">
+    <div class="section-title">주요 Long Context 벤치마크</div>
+    <div class="grid-2">
+      <div class="card card-teal">
+        <h2>검색 / 회상 벤치마크</h2>
+        <ul>
+          <li><b>Needle-in-a-Haystack</b>: 긴 문서 중 특정 사실 검색</li>
+          <li><b>SCROLLS</b>: 긴 문서 요약·QA 종합 벤치마크</li>
+          <li><b>ZeroSCROLLS</b>: SCROLLS 제로샷 버전</li>
+          <li><b>LongBench</b>: 다국어 장문 이해 멀티태스크</li>
+          <li><b>L-Eval</b>: 법률·과학 도메인 장문 평가</li>
+        </ul>
+      </div>
+      <div class="card card-pink">
+        <h2>태스크 유형별 평가</h2>
+        <ul>
+          <li><b>단일 문서 QA</b>: NarrativeQA, QuALITY</li>
+          <li><b>다중 문서 QA</b>: HotpotQA, 2WikiMultiHop</li>
+          <li><b>코드 완성</b>: RepoBench, CrossCodeEval</li>
+          <li><b>긴 생성</b>: 소설 작성, 긴 요약</li>
+          <li><b>ICL Many-shot</b>: 긴 few-shot 분류</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 12: 최종 요약 -->
+  <div class="cheat-section">
+    <div class="summary-final">
+      <h2>Long Context LM 핵심 3줄 정리</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">문제</div>
+          <div class="ts-text">Transformer의 Full Attention은 $O(n^2)$ 복잡도로 긴 시퀀스에서 <b>메모리·연산 비용이 폭발</b>. 4K 토큰 이상 확장이 사실상 불가.</div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">해결책</div>
+          <div class="ts-text">Sparse Attention, Linear/SSM, 위치 인코딩 확장(RoPE·ALiBi·YaRN), KV-Cache 압축, RAG, 컨텍스트 압축 등 <b>6가지 방향</b>으로 동시 접근.</div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">현황</div>
+          <div class="ts-text">Gemini 1.5는 <b>1M 토큰</b>, Claude 3은 <b>200K 토큰</b> 달성. 실용적 정확도 유지와 "lost-in-the-middle" 현상이 여전히 핵심 과제.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Long Context Language Modeling &mdash; 종합 서베이 핵심 요약 치트시트 | 한국어 정리본
+</footer>
+
+</body>
+</html>

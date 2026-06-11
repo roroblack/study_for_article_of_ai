@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Adapter Tuning</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #06b6d4 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #06b6d4; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(6,182,212,0.5); }
+  .hero .eng { font-size: 0.92rem; color: #a5f3fc; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .mb-cyan { background: #155e75; color: #a5f3fc; }
+  .mb-indigo { background: #4338ca; color: #c7d2fe; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-indigo { border-top: 4px solid #4338ca; }
+  .card-cyan { border-top: 4px solid #06b6d4; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e0f2fe; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.8rem; font-weight: 800; color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+  .stat-item .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+  .neon-formula { background: #0a0f1f; border: 1.5px solid #06b6d4; border-radius: 10px; padding: 16px 14px; margin: 8px 0; box-shadow: 0 0 12px rgba(6,182,212,0.15), inset 0 0 8px rgba(6,182,212,0.05); position: relative; }
+  .neon-formula .nf-title { font-size: 0.78rem; color: #06b6d4; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.95rem; }
+  .neon-formula .nf-note { font-size: 0.72rem; color: #64748b; margin-top: 8px; border-top: 1px dashed #1e293b; padding-top: 6px; }
+  .ascii-box { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 10px; padding: 18px; margin: 12px 0; overflow-x: auto; box-shadow: 0 0 10px rgba(67,56,202,0.2); }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.78rem; color: #a5f3fc; line-height: 1.4; white-space: pre; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+  .cmp-table th { background: #0f172a; color: #06b6d4; padding: 8px 10px; text-align: left; border-bottom: 2px solid #4338ca; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .term { color: #a5f3fc; font-weight: 700; }
+  .summary-final { background: linear-gradient(135deg, #1e1b4b, #312e81 50%, #155e75); border: 2px solid #06b6d4; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(6,182,212,0.2); }
+  .summary-final h2 { font-size: 1.2rem; color: #a5f3fc; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .ts-item { background: rgba(10,15,31,0.6); border-radius: 8px; padding: 14px; border: 1px solid #4338ca; }
+  .ts-item .ts-label { font-size: 0.8rem; color: #06b6d4; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.85rem; color: #e0f2fe; line-height: 1.6; }
+  .oneliner { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(67,56,202,0.15)); border-left: 4px solid #06b6d4; border-right: 4px solid #4338ca; border-radius: 8px; padding: 18px 22px; margin-bottom: 20px; font-size: 1.05rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #06b6d4; font-weight: 800; }
+  .tagline { background: linear-gradient(90deg, rgba(6,182,212,0.12), rgba(67,56,202,0.12)); border-left: 4px solid #06b6d4; border-radius: 8px; padding: 16px 20px; margin: 0 0 22px; font-size: 1rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; }
+  .tagline b { color: #06b6d4; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚡ Adapter Tuning 핵심 요약 치트시트</h1>
+  <div class="eng">Parameter-Efficient Transfer Learning for NLP (Houlsby et al., 2019 ICML)</div>
+  <div class="meta-badges">
+    <span class="mb mb-blue">Google</span>
+    <span class="mb mb-indigo">ICML 2019</span>
+    <span class="mb mb-cyan">3.6% 파라미터</span>
+    <span class="mb mb-cyan">GLUE 80.0</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="tagline">📌 한 줄 요약: BERT 본체는 <b>동결</b>, 각 층에 <b>병목 어댑터(d→m→d + residual)</b>만 끼워 과제당 <b>3.6% 파라미터</b>만 학습 → 26개 과제에서 완전 미세조정과 <b>0.4%p 이내</b>. 오늘날 PEFT(LoRA·Prefix Tuning 등)의 원조.</div>
+
+  <!-- SECTION 1: 통계 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">Google</div>
+        <div class="lbl">연구기관</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">ICML 2019</div>
+        <div class="lbl">학회</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">3.6%</div>
+        <div class="lbl">학습 파라미터 비율</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">80.0</div>
+        <div class="lbl">GLUE 평균</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 한 줄 요약 -->
+  <div class="cheat-section">
+    <div class="section-title">💡 이 논문 한 줄로</div>
+    <div class="oneliner">
+      <span class="hl">Transformer 각 층에 bottleneck 모듈을 끼워 3.6% 파라미터만 학습</span> → 26개 task에서 full FT와 0.4% 차이
+    </div>
+  </div>
+
+  <!-- SECTION 3: 핵심 수식 4개 -->
+  <div class="cheat-section">
+    <div class="section-title">🧮 핵심 수식 4선</div>
+    <div class="grid-2">
+      <div class="neon-formula">
+        <div class="nf-title">① Adapter forward</div>
+        <div class="nf-body">$h \leftarrow h + f(hW_d)W_u$<br>($W_d \in R^{d \times m}, W_u \in R^{m \times d}$)</div>
+        <div class="nf-note">입력 $h$를 bottleneck $m$ 차원으로 다운, 비선형 후 업, residual로 더함</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">② 파라미터 수</div>
+        <div class="nf-body">$2dm + d + m$ per adapter</div>
+        <div class="nf-note">down/up projection + bias 포함</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">③ Near-identity 초기화</div>
+        <div class="nf-body">$W_u \approx 0$</div>
+        <div class="nf-note">초기에는 거의 영향 없음, 학습하며 변화</div>
+      </div>
+      <div class="neon-formula">
+        <div class="nf-title">④ 효율 비</div>
+        <div class="nf-body">$\frac{\text{adapter params}}{\text{full FT params}} \approx \frac{2m}{d}$</div>
+        <div class="nf-note">$m \ll d$일 때 극소</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: ASCII 다이어그램 -->
+  <div class="cheat-section">
+    <div class="section-title">🏗️ Adapter 위치 및 구조</div>
+    <div class="ascii-box"><pre>
+Transformer Layer
+├─ Multi-Head Attention
+│   └─ Adapter (bottleneck)
+├─ Add & Norm
+├─ Feed-Forward
+│   └─ Adapter (bottleneck)
+└─ Add & Norm
+
+Adapter (bottleneck):
+   input d
+     │
+   [down W_d]  d → m
+     │
+   [ReLU]
+     │
+   [up W_u]  m → d
+     │
+   [+ residual]
+</pre></div>
+    <div style="font-size:0.8rem; color:#94a3b8; text-align:center; margin-top:6px;">
+      ※ 각 Transformer 층의 Attn/FFN 뒤에 bottleneck adapter 삽입, 본체는 고정
+    </div>
+  </div>
+
+  <!-- SECTION 5: 핵심 용어 10선 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 10선</div>
+    <div class="card card-cyan">
+      <table class="cmp-table">
+        <thead>
+          <tr><th style="width:18%;">용어</th><th>한 줄 정의</th><th style="width:22%;">왜 중요한가</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="term">Adapter</td><td>각 층에 삽입되는 작은 bottleneck 모듈</td><td>파라미터 효율적 전이학습</td></tr>
+          <tr><td class="term">Bottleneck</td><td>차원을 줄였다 다시 올리는 구조</td><td>파라미터 수 대폭 감소</td></tr>
+          <tr><td class="term">PEFT</td><td>Parameter-Efficient Fine-Tuning</td><td>적은 파라미터로 전이학습</td></tr>
+          <tr><td class="term">Near-identity init</td><td>업프로젝션을 0 근처로 초기화</td><td>초기엔 본체 영향 거의 없음</td></tr>
+          <tr><td class="term">Multi-task</td><td>여러 태스크를 하나의 모델로 학습</td><td>범용성·효율성↑</td></tr>
+          <tr><td class="term">Continual Learning</td><td>연속적으로 새로운 태스크 학습</td><td>기존 지식 보존</td></tr>
+          <tr><td class="term">LayerNorm</td><td>층별 정규화 기법</td><td>학습 안정화</td></tr>
+          <tr><td class="term">Residual</td><td>입력에 출력을 더하는 구조</td><td>기울기 소실 방지</td></tr>
+          <tr><td class="term">Fine-tuning</td><td>사전학습 모델을 태스크별로 추가 학습</td><td>성능 극대화</td></tr>
+          <tr><td class="term">Transfer Learning</td><td>기존 지식을 새로운 태스크에 활용</td><td>데이터·연산 절약</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 실험 핵심 수치 -->
+  <div class="cheat-section">
+    <div class="section-title">🏆 실험 결과 핵심 수치</div>
+    <div class="grid-3">
+      <div class="card card-green">
+        <h2>📊 GLUE (평균)</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">80.0</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">BERT-Base + Adapter</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          Full FT 80.4 · Adapter 80.0 (0.4↓)
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>❓ SQuAD F1</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">90.4</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">BERT-Base + Adapter</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          Full FT 90.7 · Adapter 90.4 (0.3↓)
+        </div>
+      </div>
+      <div class="card card-green">
+        <h2>❓ 파라미터</h2>
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:2.4rem; font-weight:900; color:#34d399;">1.14×</div>
+          <div style="font-size:0.8rem; color:#94a3b8;">BERT + Adapter</div>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; border-top:1px solid #334155; padding-top:8px;">
+          Adapter 추가시 전체 파라미터 14% 증가
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 5초 정리 -->
+  <div class="cheat-section">
+    <div class="section-title">⏱️ 5초 정리</div>
+    <div class="summary-final">
+      <h2>이 한 장으로 끝내는 Adapter Tuning</h2>
+      <div class="three-split">
+        <div class="ts-item">
+          <div class="ts-label">🤔 Why</div>
+          <div class="ts-text">
+            모든 파라미터를 미세조정하면 저장·전송·학습 비용이 큼. Adapter는 본체를 고정하고 작은 모듈만 학습해 효율 극대화.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🎯 Where</div>
+          <div class="ts-text">
+            26개 태스크에서 full fine-tuning과 0.4% 이내 성능, 파라미터 3.6%만 학습. Multi-task, continual learning에 적합.
+          </div>
+        </div>
+        <div class="ts-item">
+          <div class="ts-label">🚀 Next</div>
+          <div class="ts-text">
+            이후 LoRA, Compacter, BitFit 등 다양한 PEFT 기법 등장. Adapter는 범용 PEFT의 시초로 자리잡음.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Adapter Tuning 핵심 요약 치트시트 · W10 · Houlsby et al. (ICML 2019) · 1-page edition
+</footer>
+
+</body>
+</html>

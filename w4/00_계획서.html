@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W4 작업 계획서 — BERT</title>
+<script>
+MathJax = { tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic','맑은 고딕',sans-serif; background:#f0f4f8; color:#2d3748; line-height:1.85; font-size:15px; }
+.hero { background: linear-gradient(135deg,#1e3a5f 0%,#2b6cb0 60%,#3182ce 100%); color:#fff; padding:48px 40px; text-align:center; }
+.hero h1 { font-size:1.9rem; margin-bottom:8px; }
+.hero .sub { opacity:.85; font-size:1.05rem; }
+.container { max-width:980px; margin:0 auto; padding:36px 20px 80px; }
+section { background:#fff; border-radius:12px; padding:30px 34px; margin-bottom:24px; box-shadow:0 2px 10px rgba(0,0,0,.06); border-top:4px solid #2b6cb0; }
+section h2 { color:#1e3a5f; font-size:1.4rem; margin-bottom:14px; padding-bottom:8px; border-bottom:2px solid #e2e8f0; }
+section h3 { color:#2b6cb0; font-size:1.1rem; margin:18px 0 8px; }
+p { margin:8px 0; }
+ul,ol { margin:8px 0 8px 22px; }
+li { margin:5px 0; }
+table { border-collapse:collapse; width:100%; margin:12px 0; font-size:.92rem; }
+th,td { border:1px solid #cbd5e1; padding:7px 10px; text-align:left; vertical-align:top; }
+th { background:#1e3a5f; color:#fff; }
+tr:nth-child(even) td { background:#f0f4f8; }
+.tag { display:inline-block; background:#ebf8ff; color:#2b6cb0; border:1px solid #bee3f8; border-radius:14px; padding:2px 10px; font-size:.8rem; margin:2px; }
+.note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 14px; margin:10px 0; color:#78350f; }
+.formula-box { background:#f8faff; border:2px solid #bfdbfe; border-radius:10px; padding:16px 18px; margin:14px 0; }
+.formula-box .ft { font-weight:700; color:#1d4ed8; margin-bottom:6px; }
+.done { color:#0f766e; font-weight:700; }
+code { background:#edf2f7; padding:1px 5px; border-radius:4px; font-size:.88rem; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>📋 W4 작업 계획서</h1>
+  <div class="sub">BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</div>
+</div>
+<div class="container">
+
+<section id="overview">
+  <h2>0. 이번 주차 개요</h2>
+  <p>이 문서는 w4의 <code>01_한글번역.html</code>을 비롯한 산출물을 만들기 위한 실행 계획서다. 다음 작업자는 이 문서만 보고도 BERT 원문 PDF의 구조를 따라가며 한국어 번역, 파트 전환 요약, 수식 해설, 표/그림 원본 배치, 원문 토글·호버 오버레이 기능을 빠짐없이 구현할 수 있어야 한다.</p>
+  <p>핵심 원칙 세 가지: ① 논문의 원래 페이지·섹션 흐름을 보존한다. ② 본문은 자연스러운 한국어로 옮기되 전문용어는 원어를 병기한다. ③ Figure와 Table은 주변 설명·캡션이 섞이지 않게 본체만 정확히 crop해 본문 적정 위치에 배치한다.</p>
+</section>
+
+<section id="paper">
+  <h2>1. 대상 논문 정보</h2>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>제목</td><td>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</td></tr>
+    <tr><td>저자</td><td>Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova (Google AI Language)</td></tr>
+    <tr><td>발표</td><td>NAACL 2019</td></tr>
+    <tr><td>핵심 기여</td><td>양방향 Transformer 인코더를 MLM·NSP로 사전학습 → 출력층 하나만 붙여 미세조정하면 11개 NLP 과제에서 SOTA</td></tr>
+    <tr><td>원본 PDF</td><td><code>bert_pretraining_of_deep_bidirectional_transformers.pdf</code> (16쪽)</td></tr>
+  </table>
+</section>
+
+<section id="deliverables">
+  <h2>2. 작업 개요 및 산출물</h2>
+  <table>
+    <tr><th>파일</th><th>설명</th><th>테마</th></tr>
+    <tr><td><code>00_계획서.html</code></td><td>작업 전체 방향 정의 (현재 파일)</td><td>파랑</td></tr>
+    <tr><td><code>01_한글번역.html</code></td><td>전체 한글 번역 + 용어·수식 해설 + 원문 토글/호버 오버레이</td><td>청록</td></tr>
+    <tr><td><code>02_분석리포트.html</code></td><td>연구 배경·기여·방법론·실험·한계·영향 심층 분석</td><td>보라</td></tr>
+    <tr><td><code>03_핵심요약.html</code></td><td>1페이지 치트시트 인포그래픽</td><td>다크</td></tr>
+  </table>
+</section>
+
+<section id="structure">
+  <h2>3. 01_한글번역.html의 원문 구조</h2>
+  <p>번역 파일은 아래 순서를 따른다. 각 파트 시작에는 <b>파트 요약 박스</b>(이 파트가 무엇을 설명하는지 + 이전/다음 연결)를 넣고, 수식·표·실험이 있는 파트 끝에는 <b>풀이와 해설 박스</b>(변수 의미 + 직관 + 비유)를 넣는다.</p>
+  <table>
+    <tr><th>원문 파트</th><th>한글 제목</th><th>핵심 내용</th></tr>
+    <tr><td>Abstract</td><td>초록</td><td>양방향 사전학습 표현 BERT의 핵심 주장과 11개 과제 SOTA 요약</td></tr>
+    <tr><td>1 Introduction</td><td>서론</td><td>feature-based vs fine-tuning 접근, 단방향 제약의 한계 제기</td></tr>
+    <tr><td>2 Related Work</td><td>관련 연구</td><td>비지도 feature-based(ELMo)·fine-tuning(GPT) 사전학습 흐름 정리</td></tr>
+    <tr><td>3 BERT</td><td>BERT</td><td>모델 구조, 입력 표현([CLS]/[SEP]·Token/Segment/Position), 사전학습(MLM·NSP), 미세조정 절차</td></tr>
+    <tr><td>4 Experiments</td><td>실험</td><td>GLUE, SQuAD 1.1/2.0, SWAG 결과</td></tr>
+    <tr><td>5 Ablation Studies</td><td>절제 연구</td><td>사전학습 task 효과, 모델 크기, feature-based 접근</td></tr>
+    <tr><td>6 Conclusion</td><td>결론</td><td>풍부한 비지도 사전학습이 저자원 과제까지 이롭게 함</td></tr>
+    <tr><td>References</td><td>참고문헌</td><td>저자-연도 형식 전체 포함 + 각 항목 웹 검색 하이퍼링크</td></tr>
+    <tr><td>Appendix</td><td>부록</td><td>본문 미참조 추가 그림·표(Figure 4·5, Table 8)를 별도 섹션에 배치</td></tr>
+  </table>
+</section>
+
+<section id="rules">
+  <h2>4. 번역·기능 작성 규칙</h2>
+  <h3>원문 구조 보존 &amp; 한국어 번역</h3>
+  <ul>
+    <li>Abstract부터 Appendix까지 원문 순서를 바꾸지 않는다. Figure/Table은 처음 언급되는 섹션 또는 해당 섹션 끝에 배치.</li>
+    <li>핵심 용어는 첫 등장 시 한글+영문 병기: BERT, 마스크 언어 모델(MLM), 다음 문장 예측(NSP), WordPiece 토큰화, [CLS]/[SEP], 사전학습/미세조정 등.</li>
+  </ul>
+  <h3>🔑 원문 토글 + 호버 오버레이 (필수)</h3>
+  <ul>
+    <li>모든 번역 문단에 <code>class="tr" data-tr="N"</code>을 부여하고, 하단 <code>originals-data</code>에 원문을 <b>1:1로 정확히</b> 매핑한다.</li>
+    <li class="note">⚠ 커버리지를 맞추려고 원문을 순차 청크로 덮어쓰면 문단↔원문 대응이 깨진다(절대 금지). 각 문단의 원문은 그 문단의 실제 영어 문장이어야 한다.</li>
+    <li><b>클릭 = w4 방식 원문 아래 펼치기</b> + 우하단 <code>📖 모든 원문 펼치기 / 📕 모두 접기</code> 버튼(<code>.toggle-controls</code>, <code>right:20px; bottom:20px</code> 고정 — 변경 금지).</li>
+    <li><b>호버 = 원문 + 쉬운 풀이 오버레이</b>: 마우스를 올리면 문단 하단(공간 없으면 위)에 문단을 가리지 않는 팝업으로 영어 원문 + 쉬운 풀이가 뜬다. 오버레이 폭은 문단 폭에 맞추고, 넘치면 내부 스크롤(스크롤바는 필요 시만). 클릭(펼친) 상태에서는 호버 오버레이·힌트를 띄우지 않는다.</li>
+    <li><b>쉬운 풀이는 모든 문단 필수</b>: 별도 <code>explains-data</code>에 data-tr와 1:1로 빈칸 없이 채운다.</li>
+  </ul>
+  <h3>PDF 추출 &amp; 노이즈 접기</h3>
+  <ul>
+    <li>추출은 <b>PyMuPDF <code>get_text("text")</code></b>로 한다(띄어쓰기 보존). pdfplumber/구식 추출은 단어 공백이 사라져 원문 가독성이 0이 된다.</li>
+    <li>무공백 긴 문자열·깨진 토큰 등 잡음은 <code>details</code>로 접어 본문을 어지럽히지 않게 한다.</li>
+  </ul>
+  <h3>🔗 시각자료 상호 참조 링크</h3>
+  <ul>
+    <li>본문의 "Table N / 표 N / Figure N / 그림 N"을 해당 표·그림(<code>id="tbl-N"</code>/<code>id="fig-N"</code>)으로 가는 앵커 링크로 만든다.</li>
+  </ul>
+</section>
+
+<section id="formulas">
+  <h2>5. 반드시 풀어야 할 수식과 변수 설명</h2>
+  <p>아래 수식은 01에 수식 박스(<code>formula-box</code>)로 넣고, 각 변수의 의미와 직관적 해석을 함께 설명한다.</p>
+  <div class="formula-box">
+    <div class="ft">📐 입력 표현 — 임베딩 합</div>
+    $$E_{\text{input}} = E_{\text{token}} + E_{\text{segment}} + E_{\text{position}}$$
+    <p>각 토큰의 입력 임베딩은 토큰 임베딩 + 세그먼트(문장 A/B) 임베딩 + 위치 임베딩의 합이다. 세 정보를 한 벡터에 더해 "무슨 단어인지·어느 문장인지·몇 번째인지"를 동시에 표현한다.</p>
+  </div>
+  <div class="formula-box">
+    <div class="ft">📐 MLM — 마스크 토큰 우도</div>
+    $$\mathcal{L}_{\text{MLM}} = -\sum_{i \in M} \log p(x_i \mid \tilde{x})$$
+    <p>입력 토큰의 15%를 마스킹한 $\tilde{x}$에서, 가려진 위치 집합 $M$의 원래 토큰 $x_i$를 양방향 문맥으로 예측한다. 빈칸 채우기처럼 좌우 문맥을 모두 본다 — 이것이 "양방향"의 핵심.</p>
+  </div>
+  <div class="formula-box">
+    <div class="ft">📐 NSP — 다음 문장 예측</div>
+    $$p(\text{IsNext} \mid \texttt{[CLS]}) = \mathrm{softmax}(W \cdot C)$$
+    <p>문장 쌍 (A,B)를 넣고 <code>[CLS]</code> 토큰의 최종 벡터 $C$로 "B가 A의 실제 다음 문장인가"를 이진 분류한다. 문장 간 관계(QA·추론)를 배우게 하는 보조 과제.</p>
+  </div>
+  <div class="formula-box">
+    <div class="ft">📐 GELU 활성화</div>
+    $$\mathrm{GELU}(x) = x \cdot \Phi(x)$$
+    <p>$\Phi$는 표준 정규분포의 누적분포함수(CDF). ReLU처럼 음수를 자르되 부드럽게 처리해, 작은 음수 입력도 확률적으로 일부 통과시킨다. BERT가 쓰는 활성화 함수.</p>
+  </div>
+  <div class="note">SQuAD의 시작/끝 위치 확률 등 본문에 나오는 추가 수식도 같은 형식으로 변수 설명 + 직관을 붙인다.</div>
+</section>
+
+<section id="manifest">
+  <h2>6. PDF Figure/Table 추출 매니페스트</h2>
+  <p>시각자료는 총 <b>13개</b>(Figure 1~5, Table 1~8). 모두 본체만 crop하고, 본문 적정 위치에 배치하며, 원본 이미지 보기를 <code>details</code>로 제공한다. crop 후 브라우저에서 상/하 잘림이 없는지 확인한다(<code>refit_pdf_visuals.py</code> 콘텐츠 경계 감지 방식).</p>
+  <table>
+    <tr><th>항목</th><th>PDF 쪽</th><th>배치 위치</th><th>내용</th></tr>
+    <tr><td>Figure 1</td><td>p.3</td><td>3 BERT (사전학습·미세조정 절차)</td><td>BERT 전체 2단계 절차 개요도</td></tr>
+    <tr><td>Figure 2</td><td>p.5</td><td>3 입력 표현</td><td>Token+Segment+Position 임베딩 합 도식</td></tr>
+    <tr><td>Figure 3</td><td>p.13</td><td>5 절제 / 구조 비교</td><td>BERT(양방향) vs GPT(좌→우) vs ELMo 비교</td></tr>
+    <tr><td>Figure 4</td><td>p.15</td><td>부록</td><td>과제별 미세조정 방식 그림</td></tr>
+    <tr><td>Figure 5</td><td>p.16</td><td>부록</td><td>학습 스텝 수에 따른 MNLI 정확도 절제</td></tr>
+    <tr><td>Table 1</td><td>p.6</td><td>4 실험 (GLUE)</td><td>GLUE 테스트 결과 — HTML 표 + 원본 이미지</td></tr>
+    <tr><td>Table 2</td><td>p.7</td><td>4 실험 (SQuAD 1.1)</td><td>SQuAD 1.1 결과</td></tr>
+    <tr><td>Table 3</td><td>p.7</td><td>4 실험 (SQuAD 2.0)</td><td>SQuAD 2.0 결과</td></tr>
+    <tr><td>Table 4</td><td>p.7</td><td>4 실험 (SWAG)</td><td>SWAG Dev/Test 정확도</td></tr>
+    <tr><td>Table 5</td><td>p.8</td><td>5 절제 (사전학습 task)</td><td>MLM/NSP 제거 효과</td></tr>
+    <tr><td>Table 6</td><td>p.9</td><td>5 절제 (모델 크기)</td><td>레이어·히든·헤드 수에 따른 성능</td></tr>
+    <tr><td>Table 7</td><td>p.9</td><td>5 절제 (feature-based)</td><td>CoNLL-2003 NER 결과</td></tr>
+    <tr><td>Table 8</td><td>p.16</td><td>부록</td><td>마스킹 전략 절제</td></tr>
+  </table>
+  <div class="note">⚠ 2단(공백 포함) 수치표는 텍스트 추출 시 빈 칸이 생략되어 값이 밀린다. HTML 표 재구성 시 반드시 원본 PDF 이미지와 대조해 각 값의 열을 맞추고, 빈 칸은 빈 <code>&lt;td&gt;</code>로 채워 헤더 칸수=본문 칸수가 되게 한다.</div>
+</section>
+
+<section id="checklist">
+  <h2>7. 01 파일 완성 체크리스트</h2>
+  <ul>
+    <li>[필수] 섹션 순서: Abstract, 1~6, References, Appendix 유지</li>
+    <li>[필수] 모든 본문 번역 문단에 원문 토글(클릭=펼치기, 호버=오버레이) 동작</li>
+    <li>[필수] 문단↔원문 1:1 정확 대응 (순차 청크 덮어쓰기 금지), 띄어쓰기 정상</li>
+    <li>[필수] 모든 문단에 쉬운 풀이(explains-data 빈칸 0)</li>
+    <li>[필수] Figure 1~5, Table 1~8 총 13개 원본 crop 이미지가 모두 보임(잘림 없음)</li>
+    <li>[필수] 단순 수치표는 HTML 표로 재구성(헤더 칸수=본문 칸수) + 원본 이미지 보기</li>
+    <li>[필수] 본문 시각자료 언급은 앵커 링크로 해당 자료 이동</li>
+    <li>[필수] 참고문헌 전체 포함 + 각 항목 웹 검색 링크</li>
+    <li>[필수] MathJax 동작, 색상 테마(청록) 일관</li>
+    <li>[검수] <code>audit_translation_completeness.py</code>로 무결성 확인(본문 산문 커버리지 기준)</li>
+  </ul>
+</section>
+
+<section id="report">
+  <h2>8. 02·03 작성 계획</h2>
+  <h3>02_분석리포트.html (보라 테마)</h3>
+  <p>번역 요약이 아니라 분석 파일로 만든다. 연구 배경(단방향 제약 문제) → BERT 구조 분석(양방향 인코더·MLM·NSP) → 핵심 수식 해설 → 실험 결과·절제 해석(Table 1~8) → 강점/한계 → 후속 영향(RoBERTa·ALBERT·ELECTRA 등)을 해석 중심으로 작성. 구조 다이어그램·결과 비교표 포함.</p>
+  <h3>03_핵심요약.html (다크 테마)</h3>
+  <p>1페이지 치트시트: 한 줄 요약, 핵심 기여 3개, 키워드 6~8개, BERT 구조 흐름도, 핵심 수식(MLM·NSP·입력 합), 주요 숫자(GLUE 80.5, SQuAD F1 등), 면접 Q&amp;A, 후속 모델 연결선.</p>
+</section>
+
+<section id="status">
+  <h2>9. 적용 현황</h2>
+  <p><span class="done">✅ 01_한글번역.html 완성</span> — PyMuPDF 재추출(띄어쓰기 보존)로 문단↔원문 1:1 재매핑(65개), 쉬운 풀이 전 문단, 이미지 13개 재배치(부록 포함), 클릭 펼치기+호버 오버레이, 표 HTML 재구성, 시각자료 앵커 링크, 참고문헌 전체 + 검색 링크.</p>
+  <p>재현 도구: <code>summary_tools/assemble_w4.py</code> (figures/body/originals/explains/refs → 조립), <code>refit_pdf_visuals.py</code>(이미지 크롭 검수).</p>
+</section>
+
+</div>
+</body>
+</html>

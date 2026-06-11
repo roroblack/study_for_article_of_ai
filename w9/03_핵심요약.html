@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG 핵심요약 치트시트 - NeurIPS 2020</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', monospace, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%); border-bottom: 2px solid #22d3ee; padding: 36px 40px 24px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 900; color: #22d3ee; letter-spacing: 2px; margin-bottom: 6px; text-shadow: 0 0 20px rgba(34,211,238,0.5); }
+  .hero .subtitle { color: #94a3b8; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 12px; }
+  .hero .paper-title { color: #c084fc; font-size: 0.85rem; font-style: italic; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .card { background: #1e293b; border-radius: 10px; padding: 18px; border: 1px solid #334155; }
+  .card.neon-cyan { border-color: #22d3ee; box-shadow: 0 0 12px rgba(34,211,238,0.15); }
+  .card.neon-purple { border-color: #c084fc; box-shadow: 0 0 12px rgba(192,132,252,0.15); }
+  .card.neon-green { border-color: #4ade80; box-shadow: 0 0 12px rgba(74,222,128,0.15); }
+  .card.neon-orange { border-color: #fb923c; box-shadow: 0 0 12px rgba(251,146,60,0.15); }
+  .card.neon-pink { border-color: #f472b6; box-shadow: 0 0 12px rgba(244,114,182,0.15); }
+  .card.neon-yellow { border-color: #facc15; box-shadow: 0 0 12px rgba(250,204,21,0.15); }
+  .card-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+  .card-title.cyan { color: #22d3ee; }
+  .card-title.purple { color: #c084fc; }
+  .card-title.green { color: #4ade80; }
+  .card-title.orange { color: #fb923c; }
+  .card-title.pink { color: #f472b6; }
+  .card-title.yellow { color: #facc15; }
+  .stat-num { font-size: 2.4rem; font-weight: 900; line-height: 1; }
+  .stat-num.cyan { color: #22d3ee; text-shadow: 0 0 15px rgba(34,211,238,0.6); }
+  .stat-num.purple { color: #c084fc; text-shadow: 0 0 15px rgba(192,132,252,0.6); }
+  .stat-num.green { color: #4ade80; text-shadow: 0 0 15px rgba(74,222,128,0.6); }
+  .stat-num.orange { color: #fb923c; text-shadow: 0 0 15px rgba(251,146,60,0.6); }
+  .stat-num.pink { color: #f472b6; text-shadow: 0 0 15px rgba(244,114,182,0.6); }
+  .stat-num.yellow { color: #facc15; text-shadow: 0 0 15px rgba(250,204,21,0.6); }
+  .stat-label { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+  .formula-mini { background: #0f172a; border-radius: 6px; padding: 10px; margin: 8px 0; font-size: 0.82rem; text-align: center; border: 1px solid #334155; }
+  .tag { display: inline-block; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; margin: 2px; }
+  .tag.cyan { background: rgba(34,211,238,0.15); color: #22d3ee; border: 1px solid rgba(34,211,238,0.3); }
+  .tag.purple { background: rgba(192,132,252,0.15); color: #c084fc; border: 1px solid rgba(192,132,252,0.3); }
+  .tag.green { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+  .tag.orange { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+  .pipeline { background: #1e293b; border-radius: 10px; padding: 20px; border: 1px solid #22d3ee; margin-bottom: 20px; }
+  .pipeline-title { color: #22d3ee; font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px; }
+  .pipe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pipe-box { background: #0f172a; border-radius: 6px; padding: 8px 14px; font-size: 0.82rem; font-weight: 700; text-align: center; white-space: nowrap; }
+  .pipe-box.q { border: 1px solid #22d3ee; color: #22d3ee; }
+  .pipe-box.r { border: 1px solid #4ade80; color: #4ade80; }
+  .pipe-box.d { border: 1px solid #c084fc; color: #c084fc; }
+  .pipe-box.g { border: 1px solid #fb923c; color: #fb923c; }
+  .pipe-box.m { border: 1px solid #facc15; color: #facc15; }
+  .pipe-box.o { border: 1px solid #f472b6; color: #f472b6; }
+  .pipe-arrow { color: #64748b; font-size: 1.1rem; }
+  .pipe-note { color: #64748b; font-size: 0.75rem; }
+  .bar-wrap { margin: 6px 0; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94a3b8; margin-bottom: 3px; }
+  .bar-bg { background: #0f172a; border-radius: 3px; height: 16px; }
+  .bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 0.7rem; font-weight: 700; color: #0f172a; }
+  .qa-item { background: #0f172a; border-radius: 8px; padding: 14px; margin-bottom: 12px; border-left: 3px solid #22d3ee; }
+  .qa-q { color: #22d3ee; font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; }
+  .qa-a { color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; }
+  .tagline { background: linear-gradient(90deg, rgba(34,211,238,0.16), rgba(192,132,252,0.16)); border: 1px solid #22d3ee; border-left: 4px solid #22d3ee; border-radius: 10px; padding: 14px 20px; margin-bottom: 18px; font-size: 0.95rem; font-weight: 700; color: #e2e8f0; line-height: 1.6; box-shadow: 0 0 12px rgba(34,211,238,0.12); }
+  .tagline b { color: #22d3ee; }
+  .one-liner { background: linear-gradient(90deg, rgba(34,211,238,0.1), rgba(192,132,252,0.1)); border: 1px solid #22d3ee; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; text-align: center; }
+  .one-liner .label { font-size: 0.7rem; color: #64748b; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .one-liner .text { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; line-height: 1.5; }
+  .compare-row { display: grid; grid-template-columns: 1fr 30px 1fr; gap: 8px; align-items: center; margin: 6px 0; font-size: 0.82rem; }
+  .compare-row .vs { color: #64748b; text-align: center; font-weight: 700; }
+  .compare-row .left { color: #94a3b8; text-align: right; }
+  .compare-row .right { color: #e2e8f0; font-weight: 600; }
+  ul.check { padding-left: 0; list-style: none; }
+  ul.check li { padding: 3px 0; font-size: 0.85rem; }
+  ul.check li::before { content: "&#10003; "; color: #4ade80; font-weight: 700; }
+  ul.cross { padding-left: 0; list-style: none; }
+  ul.cross li { padding: 3px 0; font-size: 0.85rem; }
+  ul.cross li::before { content: "&#10007; "; color: #f87171; font-weight: 700; }
+  .section-title { color: #64748b; font-size: 0.7rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin: 24px 0 12px; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  footer { text-align: center; padding: 20px; color: #475569; font-size: 0.75rem; border-top: 1px solid #1e293b; }
+  @media (max-width: 768px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>RAG &mdash; 핵심 치트시트</h1>
+  <div class="subtitle">Retrieval-Augmented Generation &bull; NeurIPS 2020</div>
+  <div class="paper-title">Lewis et al. &bull; Facebook AI Research &bull; UCL &bull; NYU</div>
+</div>
+
+<div class="container">
+
+  <div class="tagline">&#128204; 한 줄 요약: RAG는 <b>DPR</b> 검색기로 위키피디아 21M 문단을 밀집 벡터 검색하고 <b>BART</b> 생성기로 답을 쓰되, 검색 문서를 잠재 변수로 두고 <b>top-K 주변화</b>해 검색기·생성기를 종단간 미세조정한 범용 레시피로, 3개 오픈도메인 QA에서 SOTA를 달성하고 인덱스 교체만으로 지식을 갱신한다.</div>
+
+  <!-- 한 줄 요약 -->
+  <div class="one-liner">
+    <div class="label">&#127981; 이 논문 한 줄 요약</div>
+    <div class="text">"언어모델에 도서관(Wikipedia 인덱스)을 열어주어, 암기형 AI를 도서관형 AI로 전환한 범용 레시피"</div>
+  </div>
+
+  <!-- 핵심 수치 카드 -->
+  <div class="section-title">&#128202; 핵심 수치 (Key Numbers)</div>
+  <div class="grid-4">
+    <div class="card neon-cyan">
+      <div class="card-title cyan">Wikipedia 문서</div>
+      <div class="stat-num cyan">21M</div>
+      <div class="stat-label">100단어 청크 &times; 728차원 벡터</div>
+    </div>
+    <div class="card neon-purple">
+      <div class="card-title purple">총 파라미터</div>
+      <div class="stat-num purple">626M</div>
+      <div class="stat-label">BERT_q 110M + BART-large 406M</div>
+    </div>
+    <div class="card neon-green">
+      <div class="card-title green">NQ 최고 EM</div>
+      <div class="stat-num green">44.5</div>
+      <div class="stat-label">RAG-Seq (T5-11B 대비 +7.9p)</div>
+    </div>
+    <div class="card neon-orange">
+      <div class="card-title orange">상위 K 문서</div>
+      <div class="stat-num orange">5~50</div>
+      <div class="stat-label">학습: K=5/10, 테스트: 최적값</div>
+    </div>
+    <div class="card neon-pink">
+      <div class="card-title pink">FEVER-3 정확도</div>
+      <div class="stat-num pink">72.5%</div>
+      <div class="stat-label">SotA 76.8% 대비 -4.3%p (검색 지도 없음)</div>
+    </div>
+    <div class="card neon-yellow">
+      <div class="card-title yellow">인덱스 크기</div>
+      <div class="stat-num yellow">36GB</div>
+      <div class="stat-label">FAISS 압축 후 (원본 ~100GB)</div>
+    </div>
+    <div class="card neon-cyan">
+      <div class="card-title cyan">사실성 우세 (인간평가)</div>
+      <div class="stat-num cyan">42.7%</div>
+      <div class="stat-label">RAG가 BART보다 사실적 (BART 7.1%)</div>
+    </div>
+    <div class="card neon-purple">
+      <div class="card-title purple">인덱스 교체 정확도</div>
+      <div class="stat-num purple">70%</div>
+      <div class="stat-label">재학습 없이 2016년 지도자 정답률</div>
+    </div>
+  </div>
+
+  <!-- RAG 파이프라인 흐름도 -->
+  <div class="section-title">&#9654; RAG 파이프라인 흐름도</div>
+  <div class="pipeline">
+    <div class="pipeline-title">&#9654; RAG 추론 파이프라인</div>
+
+    <div class="pipe-row">
+      <div class="pipe-box q">입력 질의 x</div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box r">BERT_q 인코더<br><span style="font-size:0.72rem; font-weight:400;">(쿼리 임베딩 q(x))</span></div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box d">FAISS MIPS<br><span style="font-size:0.72rem; font-weight:400;">(21M 문서 인덱스)</span></div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box g">Top-K 문서<br><span style="font-size:0.72rem; font-weight:400;">z_1, z_2, ..., z_K</span></div>
+    </div>
+
+    <div class="pipe-row" style="margin-top:10px;">
+      <div class="pipe-box g">각 문서 z_i</div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box m">concat(x, z_i)</div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box r">BART 생성기<br><span style="font-size:0.72rem; font-weight:400;">(파라메트릭 메모리)</span></div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box g">p_&theta;(y|x, z_i)</div>
+    </div>
+
+    <div class="pipe-row" style="margin-top:10px;">
+      <div class="pipe-box g">p_&theta;(y|x,z_i) &times; K개</div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box m">주변화<br><span style="font-size:0.72rem; font-weight:400;">RAG-Seq: &Sigma;_z p_&eta;(z|x)&middot;p(y|z)<br>RAG-Tok: &Pi;_i &Sigma;_z p_&eta;(z|x)&middot;p(y_i|z)</span></div>
+      <div class="pipe-arrow">&rarr;</div>
+      <div class="pipe-box o">최종 출력 y</div>
+    </div>
+
+    <div style="margin-top:14px; display:flex; gap:16px; flex-wrap:wrap;">
+      <div><span class="tag cyan">파란색</span> 쿼리 처리</div>
+      <div><span class="tag green">초록색</span> 검색/문서</div>
+      <div><span class="tag purple">보라색</span> 비파라메트릭</div>
+      <div><span class="tag orange">주황색</span> 파라메트릭(BART)</div>
+      <div><span class="tag yellow">노란색</span> 주변화(핵심 수식)</div>
+    </div>
+  </div>
+
+  <!-- 핵심 수식 카드 -->
+  <div class="section-title">&#128208; 핵심 수식 한눈에 보기</div>
+  <div class="grid-2">
+    <div class="card neon-cyan">
+      <div class="card-title cyan">RAG-Sequence 확률</div>
+      <div class="formula-mini">$$p_{\text{RAG-Seq}}(y|x) \approx \sum_{z \in \text{top-}k} p_\eta(z|x) \prod_{i} p_\theta(y_i|x,z,y_{1:i-1})$$</div>
+      <div style="font-size:0.78rem; color:#94a3b8;">같은 문서로 전체 시퀀스 생성. &Sigma;(&Pi;) 구조.</div>
+    </div>
+    <div class="card neon-purple">
+      <div class="card-title purple">RAG-Token 확률</div>
+      <div class="formula-mini">$$p_{\text{RAG-Tok}}(y|x) \approx \prod_{i} \sum_{z \in \text{top-}k} p_\eta(z|x) p_\theta(y_i|x,z,y_{1:i-1})$$</div>
+      <div style="font-size:0.78rem; color:#94a3b8;">토큰마다 다른 문서 선택 가능. &Pi;(&Sigma;) 구조.</div>
+    </div>
+    <div class="card neon-green">
+      <div class="card-title green">DPR 검색 확률</div>
+      <div class="formula-mini">$$p_\eta(z|x) \propto \exp(d(z)^\top q(x))$$
+        $$d(z)=\text{BERT}_d(z),\quad q(x)=\text{BERT}_q(x)$$</div>
+      <div style="font-size:0.78rem; color:#94a3b8;">양방향 인코더 내적 유사도. MIPS로 top-K 탐색.</div>
+    </div>
+    <div class="card neon-orange">
+      <div class="card-title orange">학습 목표</div>
+      <div class="formula-mini">$$\mathcal{L} = -\sum_j \log p_{\text{RAG}}(y_j|x_j)$$</div>
+      <div style="font-size:0.78rem; color:#94a3b8;">검색 지도 없이 음의 주변 로그 우도 최소화. 검색기 + 생성기 공동 학습.</div>
+    </div>
+  </div>
+
+  <!-- 성능 비교 바 차트 -->
+  <div class="section-title">&#128202; 실험 결과 성능 비교</div>
+  <div class="grid-2">
+    <div class="card neon-cyan">
+      <div class="card-title cyan">Natural Questions (Exact Match)</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>T5-11B (Closed)</span><span>34.5</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:69%; background:#64748b;">34.5</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>T5-11B+SSM</span><span>36.6</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:73%; background:#64748b;">36.6</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>REALM</span><span>40.4</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:81%; background:#60a5fa;">40.4</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>DPR</span><span>41.5</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:83%; background:#34d399;">41.5</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#22d3ee;font-weight:700;">RAG-Token</span><span style="color:#22d3ee;">44.1</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:88%; background:#22d3ee;">44.1</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#c084fc;font-weight:700;">RAG-Sequence</span><span style="color:#c084fc;">44.5</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:89%; background:#c084fc;">44.5</div></div>
+      </div>
+    </div>
+
+    <div class="card neon-purple">
+      <div class="card-title purple">MS-MARCO Rouge-L 비교</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>BART</span><span>38.2</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:60%; background:#64748b;">38.2</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#22d3ee;font-weight:700;">RAG-Token</span><span style="color:#22d3ee;">40.1</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:63%; background:#22d3ee;">40.1</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#c084fc;font-weight:700;">RAG-Sequence</span><span style="color:#c084fc;">40.8</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:64%; background:#c084fc;">40.8</div></div>
+      </div>
+      <div class="bar-wrap" style="margin-top:10px;">
+        <div class="bar-label"><span style="color:#64748b;">SotA* (정답 구절 사용)</span><span style="color:#64748b;">49.8</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:78%; background:#334155;">49.8*</div></div>
+      </div>
+      <div class="card-title purple" style="margin-top:14px;">Jeopardy Q-BLEU-1</div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>BART</span><span>19.7</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:50%; background:#64748b;">19.7</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#22d3ee;font-weight:700;">RAG-Token</span><span style="color:#22d3ee;">22.2</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:56%; background:#22d3ee;">22.2</div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span style="color:#c084fc;font-weight:700;">RAG-Sequence</span><span style="color:#c084fc;">21.4</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:54%; background:#c084fc;">21.4</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAG-Seq vs RAG-Token + 강점/한계 -->
+  <div class="section-title">&#9878; 모델 비교 & 특성 요약</div>
+  <div class="grid-2">
+    <div class="card neon-green">
+      <div class="card-title green">RAG-Sequence vs RAG-Token</div>
+      <div class="compare-row">
+        <div class="left">RAG-Sequence</div>
+        <div class="vs">&harr;</div>
+        <div class="right">RAG-Token</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">동일 문서 전체 시퀀스</div>
+        <div class="vs">&#128196;</div>
+        <div class="right">토큰별 최적 문서</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">&Sigma;&Pi; (Sum of Products)</div>
+        <div class="vs">&#128208;</div>
+        <div class="right">&Pi;&Sigma; (Product of Sums)</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">Thorough/Fast Decoding</div>
+        <div class="vs">&#128296;</div>
+        <div class="right">표준 빔 탐색</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">Open-domain QA 강세</div>
+        <div class="vs">&#127942;</div>
+        <div class="right">Jeopardy QGen 강세</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">더 많은 문서 = 단조 향상</div>
+        <div class="vs">&#128200;</div>
+        <div class="right">K=10에서 성능 정점</div>
+      </div>
+      <div class="compare-row">
+        <div class="left">더 다양한 생성</div>
+        <div class="vs">&#127800;</div>
+        <div class="right">여러 문서 혼합 강점</div>
+      </div>
+    </div>
+
+    <div class="card neon-orange">
+      <div class="card-title orange">RAG 강점 & 한계</div>
+      <div style="font-size:0.8rem; color:#4ade80; font-weight:700; margin-bottom:6px;">&#10003; 강점</div>
+      <ul class="check" style="margin-bottom:12px;">
+        <li>재학습 없이 인덱스만 교체로 지식 업데이트</li>
+        <li>환각 감소 &mdash; 외부 근거 사용</li>
+        <li>출처 문서 추적 가능 (해석 가능성)</li>
+        <li>626M으로 T5-11B 능가 (파라미터 효율)</li>
+        <li>검색 지도 없이 종단간 학습</li>
+        <li>범용: QA, 사실검증, 생성 모두 적용</li>
+      </ul>
+      <div style="font-size:0.8rem; color:#f87171; font-weight:700; margin-bottom:6px;">&#10007; 한계</div>
+      <ul class="cross">
+        <li>추론 속도 저하 (MIPS + 다중 BART)</li>
+        <li>BART 입력 1024 토큰 한계</li>
+        <li>검색 실패 &rarr; 생성 직결 저하</li>
+        <li>일부 과제 검색 붕괴(Collapse) 위험</li>
+        <li>Wikipedia 한정 &mdash; 전문 도메인 약세</li>
+        <li>다국어/비영어 지원 없음</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 용어 초간략 표 -->
+  <div class="section-title">&#128218; 핵심 용어 초간략 표</div>
+  <div class="card" style="border-color:#334155; margin-bottom:20px;">
+    <table style="width:100%; font-size:0.83rem; border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom: 1px solid #334155;">
+          <th style="color:#22d3ee; padding:8px; text-align:left; background:transparent;">용어</th>
+          <th style="color:#22d3ee; padding:8px; text-align:left; background:transparent;">풀네임</th>
+          <th style="color:#22d3ee; padding:8px; text-align:left; background:transparent;">한 줄 설명</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#c084fc;">RAG</td>
+          <td style="padding:7px; color:#94a3b8;">Retrieval-Augmented Generation</td>
+          <td style="padding:7px;">검색 + 생성 하이브리드 모델</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#22d3ee;">DPR</td>
+          <td style="padding:7px; color:#94a3b8;">Dense Passage Retriever</td>
+          <td style="padding:7px;">BERT 기반 밀집 벡터 검색기</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#4ade80;">MIPS</td>
+          <td style="padding:7px; color:#94a3b8;">Maximum Inner Product Search</td>
+          <td style="padding:7px;">최대 내적으로 가장 유사한 벡터 탐색</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#fb923c;">FAISS</td>
+          <td style="padding:7px; color:#94a3b8;">Facebook AI Similarity Search</td>
+          <td style="padding:7px;">대규모 벡터 근사 탐색 라이브러리</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#facc15;">BART</td>
+          <td style="padding:7px; color:#94a3b8;">Bidirectional & Auto-Regressive Transformers</td>
+          <td style="padding:7px;">RAG의 파라메트릭 메모리 (seq2seq)</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#f472b6;">Marginalization</td>
+          <td style="padding:7px; color:#94a3b8;">주변화</td>
+          <td style="padding:7px;">잠재 변수(문서)를 합산하여 제거</td>
+        </tr>
+        <tr style="border-bottom:1px solid #1e293b;">
+          <td style="padding:7px; color:#22d3ee;">Non-Parametric Memory</td>
+          <td style="padding:7px; color:#94a3b8;">비파라메트릭 메모리</td>
+          <td style="padding:7px;">외부 문서 인덱스 (교체 가능)</td>
+        </tr>
+        <tr>
+          <td style="padding:7px; color:#c084fc;">Hallucination</td>
+          <td style="padding:7px; color:#94a3b8;">환각</td>
+          <td style="padding:7px;">모델이 사실이 아닌 내용을 자신 있게 생성</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 면접/발표 Q&A -->
+  <div class="section-title">&#127897; 면접/발표 대비 핵심 Q&amp;A</div>
+
+  <div class="qa-item">
+    <div class="qa-q">Q1. RAG의 핵심 아이디어는 무엇이고, 기존 방법과 어떻게 다른가요?</div>
+    <div class="qa-a">RAG는 사전학습된 seq2seq 모델(BART)과 사전학습된 신경 검색기(DPR)를 결합하여 종단간으로 학습합니다. 기존 추출형 QA(DPR+Reader)는 답변을 문서 스팬에서 추출만 하는 반면, RAG는 자유 형식 텍스트를 생성합니다. 기존 closed-book 모델(T5, GPT)과 달리 실시간으로 외부 Wikipedia를 참조합니다. 핵심은 검색된 문서를 잠재 변수로 처리하여 주변화(marginalization)하는 확률적 프레임워크입니다.</div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-q">Q2. RAG-Sequence와 RAG-Token의 수학적 차이를 설명하고, 언제 어느 것을 쓰나요?</div>
+    <div class="qa-a">RAG-Seq: $p(y|x) = \sum_z p_\eta(z|x) \prod_i p_\theta(y_i|x,z)$ &mdash; 동일 문서로 전체 시퀀스 생성. 단답형 사실 QA에 유리. RAG-Tok: $p(y|x) = \prod_i \sum_z p_\eta(z|x) p_\theta(y_i|x,z)$ &mdash; 토큰별 다른 문서 선택. 복잡한 사실을 여러 문서에서 조합하는 과제(Jeopardy)에 유리. 수학적 핵심: &Sigma;와 &Pi;의 순서 교환. RAG-Token은 표준 빔 디코더 직접 사용 가능해 디코딩이 더 단순.</div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-q">Q3. RAG의 "인덱스 교체(hot-swapping)"가 왜 중요한가요?</div>
+    <div class="qa-a">파라메트릭 모델(T5, GPT)은 지식을 가중치에 저장하므로 업데이트하려면 재학습이 필요합니다(수백만 달러 비용). RAG는 비파라메트릭 메모리(문서 인덱스)를 교체하는 것만으로 지식을 업데이트할 수 있습니다. 논문에서 2016→2018 Wikipedia 인덱스 교체 실험으로 실증: 새 인덱스로 2018년 세계 지도자에 대해 68% 정답률 달성. 이는 기업에서 RAG를 채택하는 핵심 이유입니다.</div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-q">Q4. RAG의 한계는 무엇이고, 이후 연구에서 어떻게 해결되었나요?</div>
+    <div class="qa-a">주요 한계: (1) 추론 속도 저하 (MIPS + K개 BART 인코딩). (2) 문서 길이 제한 (BART 1024 토큰). (3) 검색 실패 시 품질 저하. (4) 검색 붕괴(일부 과제). 이후 해결책: Fusion-in-Decoder(더 많은 문서 효율 처리), RETRO(사전학습 단계에 검색 통합), Self-RAG(필요할 때만 검색), GraphRAG(지식 그래프 활용), HyDE(가설 문서 임베딩으로 검색 개선).</div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-q">Q5. RAG와 Fine-tuning을 언제 선택해야 하나요?</div>
+    <div class="qa-a">RAG 선택: 최신 정보 필요, 출처 추적 필요, 도메인 지식이 자주 변경, 환각 최소화 중요, 소규모 학습 데이터. Fine-tuning 선택: 특정 스타일/형식 학습 필요, 저지연(low-latency) 필요, 지식이 안정적, 충분한 고품질 학습 데이터. 현실에서는 RAG + Fine-tuning 결합이 가장 강력한 경우가 많습니다.</div>
+  </div>
+
+</div>
+
+<footer>Lewis et al. (Facebook AI Research &middot; UCL &middot; NYU) &bull; NeurIPS 2020 &bull; RAG 핵심 치트시트</footer>
+
+</body>
+</html>

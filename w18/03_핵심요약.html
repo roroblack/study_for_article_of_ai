@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - Toolformer</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+  .hero { background: linear-gradient(135deg, #0a1628 0%, #0f172a 25%, #134e4a 60%, #0d9488 90%, #14b8a6 100%); padding: 50px 30px; text-align: center; border-bottom: 2px solid #0d9488; }
+  .hero h1 { font-size: 2.2rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 14px rgba(13,148,136,0.5); }
+  .hero .eng { font-size: 0.9rem; color: #a7f3d0; margin-bottom: 14px; }
+  .meta-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .mb { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .mb-teal { background: #0d9488; color: #ccfbf1; }
+  .mb-green { background: #065f46; color: #a7f3d0; }
+  .mb-slate { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+  .mb-orange { background: #92400e; color: #fde68a; }
+  .mb-blue { background: #1e40af; color: #bfdbfe; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 22px; border: 1px solid #334155; }
+  .card-teal { border-top: 4px solid #0d9488; }
+  .card-green { border-top: 4px solid #10b981; }
+  .card-blue { border-top: 4px solid #3b82f6; }
+  .card-orange { border-top: 4px solid #f59e0b; }
+  .card-red { border-top: 4px solid #ef4444; }
+  .card-purple { border-top: 4px solid #8b5cf6; }
+  .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #a7f3d0; }
+  .card h3 { font-size: 0.88rem; font-weight: 700; margin: 10px 0 6px 0; color: #5eead4; }
+  .stat-item { background: #0f172a; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid #1e293b; }
+  .stat-item .val { font-size: 1.7rem; font-weight: 800; color: #0d9488; text-shadow: 0 0 8px rgba(13,148,136,0.4); line-height: 1.2; }
+  .stat-item .lbl { font-size: 0.72rem; color: #64748b; margin-top: 4px; }
+  .neon-formula { background: #0a1628; border: 1.5px solid #0d9488; border-radius: 10px; padding: 14px; margin: 8px 0; box-shadow: 0 0 10px rgba(13,148,136,0.12); }
+  .neon-formula .nf-title { font-size: 0.75rem; color: #0d9488; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .neon-formula .nf-body { text-align: center; color: #e0f2fe; font-size: 0.9rem; }
+  .neon-formula .nf-note { font-size: 0.7rem; color: #64748b; margin-top: 6px; border-top: 1px dashed #1e293b; padding-top: 5px; }
+  .tool-mini { background: #0f172a; border-radius: 8px; padding: 12px; border: 1px solid; text-align: center; }
+  .tool-mini .ti { font-size: 1.6rem; margin-bottom: 4px; }
+  .tool-mini .tn { font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+  .tool-mini .td { font-size: 0.72rem; color: #64748b; margin-bottom: 4px; }
+  .tool-mini .tu { font-size: 0.75rem; font-weight: 700; }
+  .tool-mini-qa { border-color: #7c3aed; } .tool-mini-qa .tn { color: #a78bfa; } .tool-mini-qa .tu { color: #7c3aed; }
+  .tool-mini-calc { border-color: #3b82f6; } .tool-mini-calc .tn { color: #93c5fd; } .tool-mini-calc .tu { color: #3b82f6; }
+  .tool-mini-wiki { border-color: #10b981; } .tool-mini-wiki .tn { color: #6ee7b7; } .tool-mini-wiki .tu { color: #10b981; }
+  .tool-mini-mt { border-color: #f59e0b; } .tool-mini-mt .tn { color: #fcd34d; } .tool-mini-mt .tu { color: #f59e0b; }
+  .tool-mini-cal { border-color: #ef4444; } .tool-mini-cal .tn { color: #fca5a5; } .tool-mini-cal .tu { color: #ef4444; }
+  .ascii-box { background: #0a1628; border: 1px solid #134e4a; border-radius: 10px; padding: 16px; margin: 10px 0; overflow-x: auto; }
+  .ascii-box pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.76rem; color: #a7f3d0; line-height: 1.5; white-space: pre; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .cmp-table th { background: #0f172a; color: #0d9488; padding: 8px 10px; text-align: left; border-bottom: 2px solid #134e4a; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table .best { color: #34d399; font-weight: 700; }
+  .cmp-table .highlight-row td { background: #0d4438; color: #a7f3d0; font-weight: 700; }
+  .perf-bar-wrap { margin: 6px 0; }
+  .perf-bar-label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 2px; display: flex; justify-content: space-between; }
+  .perf-bar-bg { background: #1e293b; border-radius: 3px; height: 11px; overflow: hidden; }
+  .perf-bar-fill { height: 100%; border-radius: 3px; }
+  .bar-tf { background: linear-gradient(90deg, #0d9488, #5eead4); }
+  .bar-gpt3 { background: linear-gradient(90deg, #dc2626, #fca5a5); }
+  .bar-gptj { background: linear-gradient(90deg, #475569, #94a3b8); }
+  .cheat-section { margin-bottom: 22px; }
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #0d9488; font-weight: 700; margin-bottom: 12px; padding-bottom: 5px; border-bottom: 1px solid #1e293b; }
+  .tagline { background: linear-gradient(90deg, rgba(13,148,136,0.22), rgba(20,184,166,0.12)); border: 1px solid #0d9488; border-radius: 8px; padding: 13px 18px; margin-bottom: 14px; font-size: 0.92rem; color: #a7f3d0; font-weight: 700; line-height: 1.55; text-align: center; box-shadow: 0 0 12px rgba(13,148,136,0.18); }
+  .oneliner { background: linear-gradient(90deg, rgba(13,148,136,0.15), rgba(20,184,166,0.08)); border-left: 4px solid #0d9488; border-right: 4px solid #14b8a6; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; font-size: 1rem; color: #e0f2fe; font-weight: 600; line-height: 1.6; text-align: center; }
+  .oneliner .hl { color: #14b8a6; font-weight: 800; }
+  .pipe-flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+  .pipe-step { background: #134e4a; border: 1.5px solid #0d9488; border-radius: 8px; padding: 8px 10px; text-align: center; min-width: 80px; }
+  .pipe-step .ps-num { font-size: 0.65rem; color: #5eead4; font-weight: 700; }
+  .pipe-step .ps-label { font-size: 0.78rem; color: #a7f3d0; font-weight: 600; margin-top: 2px; }
+  .pipe-arrow { font-size: 1.1rem; color: #0d9488; padding: 0 2px; }
+  .key-val-list { list-style: none; }
+  .key-val-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 0.82rem; }
+  .key-val-list li:last-child { border-bottom: none; }
+  .key-val-list .kv-k { color: #94a3b8; }
+  .key-val-list .kv-v { color: #5eead4; font-weight: 700; text-align: right; }
+  .api-example { background: #0a1628; border: 1px solid #134e4a; border-radius: 6px; padding: 10px 12px; margin: 6px 0; font-family: 'Consolas', monospace; font-size: 0.78rem; color: #a7f3d0; line-height: 1.7; }
+  .api-token { color: #fde68a; }
+  .api-result { color: #86efac; }
+  .summary-final { background: linear-gradient(135deg, #0a1628, #134e4a 60%, #0a1628); border: 2px solid #0d9488; border-radius: 12px; padding: 24px; box-shadow: 0 0 20px rgba(13,148,136,0.15); }
+  .summary-final h2 { font-size: 1.1rem; color: #a7f3d0; margin-bottom: 16px; text-align: center; }
+  .three-split { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .ts-item { background: rgba(10,22,40,0.8); border-radius: 8px; padding: 12px; border: 1px solid #134e4a; }
+  .ts-item .ts-label { font-size: 0.75rem; color: #0d9488; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .ts-item .ts-text { font-size: 0.82rem; color: #e0f2fe; line-height: 1.5; }
+  footer { text-align: center; padding: 20px; color: #334155; font-size: 0.72rem; border-top: 1px solid #1e293b; margin-top: 20px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4, .grid-5, .three-split { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.5rem; }
+    .pipe-flow { flex-direction: column; gap: 4px; }
+    .pipe-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🔧 Toolformer 핵심 요약 치트시트</h1>
+  <div class="eng">Toolformer: Language Models Can Teach Themselves to Use Tools</div>
+  <div class="meta-badges">
+    <span class="mb mb-teal">Meta AI Research 2023</span>
+    <span class="mb mb-green">GPT-J 6.7B 기반</span>
+    <span class="mb mb-orange">자기지도 학습</span>
+    <span class="mb mb-blue">5가지 도구 통합</span>
+    <span class="mb mb-slate">Schick et al.</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="tagline">📌 한 줄 요약: 언어 모델이 "이 API 호출이 다음 토큰 예측 손실을 줄이는가?"라는 자기 지도 신호만으로 인간 주석 없이 도구 사용법을 스스로 학습 — 6.7B Toolformer가 175B GPT-3을 능가한다.</div>
+
+  <!-- 원라이너 -->
+  <div class="oneliner">
+    LLM이 <span class="hl">언어 모델 손실 감소</span>를 신호로 삼아 <span class="hl">인간 주석 없이</span> 외부 API 도구 사용법을 스스로 학습하며,<br>
+    <span class="hl">6.7B 파라미터</span>로 수학·사실추론에서 <span class="hl">GPT-3(175B)를 능가</span>한다.
+  </div>
+
+  <!-- SECTION 1: 핵심 지표 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 한눈에 보는 핵심 지표</div>
+    <div class="grid-4">
+      <div class="stat-item">
+        <div class="val">6.7B</div>
+        <div class="lbl">기반 모델 파라미터 (GPT-J)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">5</div>
+        <div class="lbl">통합 도구 수 (QA·계산기·위키·번역·달력)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">40.4</div>
+        <div class="lbl">ASDiv 정확도 (GPT-3: 14.0)</div>
+      </div>
+      <div class="stat-item">
+        <div class="val">775M+</div>
+        <div class="lbl">도구 활용 능력 창발 임계 파라미터</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 자기지도 학습 파이프라인 -->
+  <div class="cheat-section">
+    <div class="section-title">⚙️ 자기지도 학습 파이프라인</div>
+    <div class="card card-teal">
+      <h2>📋 3단계 데이터 증강 → 파인튜닝</h2>
+      <div class="pipe-flow">
+        <div class="pipe-step"><div class="ps-num">INPUT</div><div class="ps-label">원본 CCNet 텍스트 C</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="ps-num">STEP 1</div><div class="ps-label">API 호출 샘플링 (in-context)</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="ps-num">STEP 2</div><div class="ps-label">API 실제 실행 → 결과 획득</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="ps-num">STEP 3</div><div class="ps-label">손실 기반 필터링 (τ_f=1.0)</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="ps-num">OUTPUT</div><div class="ps-label">증강 데이터셋 C* → 파인튜닝</div></div>
+      </div>
+      <div class="ascii-box">
+        <pre>필터링 기준:
+  L⁻ᵢ = min( L_i(∅), L_i(API 호출만, 결과 없음) )
+  L⁺ᵢ = L_i(API 호출 + 결과 포함)
+
+  L⁻ᵢ - L⁺ᵢ ≥ τ_f  →  API 호출 유지
+  그 외                →  버림
+
+핵심 아이디어: API 결과가 없을 때보다 있을 때
+              다음 토큰 예측이 τ_f 이상 쉬워지는가?</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: 5개 도구 카드 -->
+  <div class="cheat-section">
+    <div class="section-title">🔧 5가지 통합 도구</div>
+    <div class="grid-5">
+      <div class="tool-mini tool-mini-qa">
+        <div class="ti">❓</div>
+        <div class="tn">질의응답 (QA)</div>
+        <div class="td">Atlas (검색 증강 LM)<br>Natural Questions 파인튜닝</div>
+        <div class="tu">LAMA: 98.1% 사용</div>
+      </div>
+      <div class="tool-mini tool-mini-calc">
+        <div class="ti">🔢</div>
+        <div class="tn">계산기</div>
+        <div class="td">4칙연산<br>소수점 2자리 반올림</div>
+        <div class="tu">수학: 97.9% 사용</div>
+      </div>
+      <div class="tool-mini tool-mini-wiki">
+        <div class="ti">🔍</div>
+        <div class="tn">위키 검색</div>
+        <div class="td">BM25 + KILT<br>Wikipedia 덤프</div>
+        <div class="tu">QA: 99.3% 사용</div>
+      </div>
+      <div class="tool-mini tool-mini-mt">
+        <div class="ti">🌐</div>
+        <div class="tn">기계 번역</div>
+        <div class="td">NLLB 600M<br>200개 언어 지원</div>
+        <div class="tu">다국어: 63~95%</div>
+      </div>
+      <div class="tool-mini tool-mini-cal">
+        <div class="ti">📅</div>
+        <div class="tn">달력</div>
+        <div class="td">현재 날짜 반환<br>입력 불필요</div>
+        <div class="tu">DATESET: 54.8%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: API 호출 예시 + 핵심 수식 -->
+  <div class="cheat-section">
+    <div class="grid-2">
+      <div class="card card-orange">
+        <h2>📝 API 호출 실제 예시</h2>
+        <div class="api-example">
+          <span>Out of 1400 participants, 400 (or </span><span class="api-token">[Calculator(400/1400) </span><span class="api-result">→ 0.29]</span><span> 29%) passed.</span>
+        </div>
+        <div class="api-example">
+          <span>The word for turtle is </span><span class="api-token">[MT("tortuga") </span><span class="api-result">→ turtle]</span><span> turtle.</span>
+        </div>
+        <div class="api-example">
+          <span>WL opens on </span><span class="api-token">[Calendar() </span><span class="api-result">→ Today is Thursday, March 9, 2017.]</span><span> March 10.</span>
+        </div>
+        <div class="api-example">
+          <span>The Nile is approximately </span><span class="api-token">[QA("Length of the Nile?") </span><span class="api-result">→ 6,853 km]</span><span> 6,853 km.</span>
+        </div>
+      </div>
+      <div class="card card-blue">
+        <h2>📐 핵심 수식</h2>
+        <div class="neon-formula">
+          <div class="nf-title">가중 교차 엔트로피 손실</div>
+          <div class="nf-body">$L_i(z) = -\sum_{j=i}^{n} w_{j-i} \cdot \log p_M(x_j \mid z, x_{1:j-1})$</div>
+          <div class="nf-note">$w_t = \max(0,\, 1-0.2t)$ 정규화 — API 직후 토큰에 높은 가중치</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">필터링 조건</div>
+          <div class="nf-body">$L_i^- - L_i^+ \geq \tau_f$</div>
+          <div class="nf-note">$L_i^+ = L_i(e(c_i, r_i))$, $L_i^- = \min(L_i(\varepsilon), L_i(e(c_i, \varepsilon)))$</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">API 호출 시작 확률</div>
+          <div class="nf-body">$p_i = p_M(\texttt{&lt;API&gt;} \mid P(x), x_{1:i-1})$</div>
+          <div class="nf-note">$p_i > \tau_s$인 위치에서 API 후보 샘플링</div>
+        </div>
+        <div class="neon-formula">
+          <div class="nf-title">디코딩 전략 (k=10)</div>
+          <div class="nf-body">$\texttt{&lt;API&gt;} \in \text{Top-}k \text{ tokens}$ → API 호출</div>
+          <div class="nf-note">k=1(그리디) 대비 API 사용률 40% → 98% 향상</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 성능 비교 -->
+  <div class="cheat-section">
+    <div class="section-title">📊 태스크별 성능 비교 (정확도 %)</div>
+    <div class="grid-2">
+      <div class="card card-green">
+        <h2>🔢 수학 벤치마크 (ASDiv)</h2>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span style="color:#5eead4; font-weight:700;">Toolformer (6.7B) ← 계산기 97.9% 사용</span><span style="color:#34d399; font-weight:700;">40.4</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-tf" style="width:81%;"></div></div>
+        </div>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span>GPT-3 (175B)</span><span>14.0</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-gpt3" style="width:28%;"></div></div>
+        </div>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span>OPT (66B)</span><span>6.0</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-gptj" style="width:12%;"></div></div>
+        </div>
+        <h2 style="margin-top:16px;">📅 시간 추론 (DATESET)</h2>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span style="color:#5eead4; font-weight:700;">Toolformer ← 달력 54.8% 사용</span><span style="color:#34d399; font-weight:700;">27.3</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-tf" style="width:91%;"></div></div>
+        </div>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span>GPT-J (기준)</span><span>3.9</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-gptj" style="width:13%;"></div></div>
+        </div>
+        <div class="perf-bar-wrap">
+          <div class="perf-bar-label"><span>GPT-3 (175B)</span><span>0.8</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar-fill bar-gpt3" style="width:3%;"></div></div>
+        </div>
+      </div>
+
+      <div class="card card-teal">
+        <h2>📋 종합 성능표</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr><th>모델</th><th>LAMA</th><th>수학</th><th>QA</th><th>날짜</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GPT-J 6.7B</td><td>31.9</td><td>7.5</td><td>18.5</td><td>3.9</td></tr>
+            <tr><td>GPT-J+CC</td><td>33.2</td><td>9.6</td><td>18.4</td><td>2.9</td></tr>
+            <tr><td>T-former(off)</td><td>34.9</td><td>14.8</td><td>18.9</td><td>5.9</td></tr>
+            <tr class="highlight-row"><td>Toolformer</td><td class="best">53.5</td><td class="best">40.4</td><td>26.3</td><td class="best">27.3</td></tr>
+            <tr><td>OPT 66B</td><td>30.1</td><td>6.0</td><td>18.6</td><td>1.3</td></tr>
+            <tr><td>GPT-3 175B</td><td>39.8</td><td>14.0</td><td class="best">29.0</td><td>0.8</td></tr>
+          </tbody>
+        </table>
+        <h3>언어 모델링 (Perplexity)</h3>
+        <ul class="key-val-list">
+          <li><span class="kv-k">GPT-J (WikiText)</span><span class="kv-v">9.9</span></li>
+          <li><span class="kv-k">GPT-J+CC (WikiText)</span><span class="kv-v">10.3</span></li>
+          <li><span class="kv-k">Toolformer (WikiText, API off)</span><span class="kv-v">10.3</span></li>
+        </ul>
+        <p style="font-size:0.78rem; color:#64748b; margin-top:8px;">핵심: API 학습이 기본 LM 능력에 영향 없음 확인</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 스케일링 법칙 + 데이터 통계 -->
+  <div class="cheat-section">
+    <div class="grid-2">
+      <div class="card card-purple">
+        <h2>📈 스케일링 법칙</h2>
+        <ul class="key-val-list">
+          <li><span class="kv-k">GPT-2 124M</span><span class="kv-v" style="color:#ef4444;">도구 효과 없음</span></li>
+          <li><span class="kv-k">GPT-2 355M</span><span class="kv-v" style="color:#ef4444;">도구 효과 없음</span></li>
+          <li><span class="kv-k">GPT-2 775M</span><span class="kv-v" style="color:#f59e0b;">도구 효과 창발 시작</span></li>
+          <li><span class="kv-k">GPT-2 1.6B</span><span class="kv-v" style="color:#10b981;">도구 효과 뚜렷</span></li>
+          <li><span class="kv-k">GPT-J 6.7B</span><span class="kv-v" style="color:#0d9488;">도구 효과 극대화</span></li>
+        </ul>
+        <p style="font-size:0.78rem; color:#64748b; margin-top:10px;">핵심: 도구 활용 능력은 창발적 특성 — 임계 크기(약 775M) 이상에서 갑자기 나타남. 더 큰 모델에서도 API 유무 성능 격차는 유지됨.</p>
+      </div>
+      <div class="card card-red">
+        <h2>📦 데이터셋 통계 (τ_f=1.0)</h2>
+        <ul class="key-val-list">
+          <li><span class="kv-k">QA 예시 수</span><span class="kv-v">18,526</span></li>
+          <li><span class="kv-k">WikiSearch 예시 수</span><span class="kv-v">60,974</span></li>
+          <li><span class="kv-k">Calculator 예시 수</span><span class="kv-v">994 ⚠️</span></li>
+          <li><span class="kv-k">Calendar 예시 수</span><span class="kv-v">20,587</span></li>
+          <li><span class="kv-k">MT 예시 수</span><span class="kv-v">1,034 ⚠️</span></li>
+        </ul>
+        <p style="font-size:0.78rem; color:#64748b; margin-top:10px;">⚠️ 계산기·번역은 극소수 예시만 생성. 100만+ 문서에서 수천 개만 유용 판정 — 샘플 비효율의 핵심 한계.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: 주요 전문용어 -->
+  <div class="cheat-section">
+    <div class="section-title">📖 핵심 용어 초간략 정리</div>
+    <div class="card card-teal">
+      <div class="grid-3">
+        <ul class="key-val-list">
+          <li><span class="kv-k">Toolformer</span><span class="kv-v">도구 학습 LM</span></li>
+          <li><span class="kv-k">Self-supervised</span><span class="kv-v">자기지도 학습</span></li>
+          <li><span class="kv-k">API Call</span><span class="kv-v">외부 도구 호출</span></li>
+          <li><span class="kv-k">Perplexity</span><span class="kv-v">언어 모델 혼란도</span></li>
+        </ul>
+        <ul class="key-val-list">
+          <li><span class="kv-k">τ_f (필터 임계)</span><span class="kv-v">기본값 1.0</span></li>
+          <li><span class="kv-k">τ_s (샘플 임계)</span><span class="kv-v">위치 선택 기준</span></li>
+          <li><span class="kv-k">C* (증강 데이터)</span><span class="kv-v">API 삽입 데이터셋</span></li>
+          <li><span class="kv-k">e(c, r)</span><span class="kv-v">API+결과 선형화</span></li>
+        </ul>
+        <ul class="key-val-list">
+          <li><span class="kv-k">Atlas</span><span class="kv-v">검색 증강 QA LM</span></li>
+          <li><span class="kv-k">BM25</span><span class="kv-v">키워드 기반 검색</span></li>
+          <li><span class="kv-k">NLLB</span><span class="kv-v">200개 언어 번역</span></li>
+          <li><span class="kv-k">CCNet</span><span class="kv-v">기반 훈련 데이터</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 요약 -->
+  <div class="summary-final">
+    <h2>⭐ 한눈에 보는 3가지 핵심 포인트</h2>
+    <div class="three-split">
+      <div class="ts-item">
+        <div class="ts-label">What (무엇)</div>
+        <div class="ts-text">LLM이 <strong>자기지도 방식</strong>으로 5가지 외부 API 도구(QA·계산기·위키검색·번역·달력) 사용법을 스스로 학습하는 Toolformer 프레임워크</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">How (어떻게)</div>
+        <div class="ts-text"><strong>언어 모델 손실 감소</strong>를 유일한 신호로 삼아 수백만 개 후보 API 호출 중 실제로 미래 토큰 예측에 도움이 되는 것만 자동 선택하여 파인튜닝</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-label">Why it Matters (의의)</div>
+        <div class="ts-text"><strong>6.7B → 175B 초과</strong> 성능. 인간 주석 불필요. 에이전트 AI·플러그인·Function Calling의 학술적 선구자. 스케일 한계를 도구로 돌파하는 새 패러다임 제시</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end container -->
+
+<footer>
+  Toolformer: Language Models Can Teach Themselves to Use Tools | Schick et al., Meta AI Research, arXiv 2302.04761, 2023 | 핵심 요약 치트시트
+</footer>
+
+</body>
+</html>

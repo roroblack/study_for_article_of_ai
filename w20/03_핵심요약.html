@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 요약 치트시트 - AutoGen & Compound AI</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+.hero { background: linear-gradient(135deg, #0c1233 0%, #1e1b4b 30%, #312e81 60%, #4338ca 90%, #0d9488 100%); padding: 46px 28px; text-align: center; border-bottom: 2px solid #14b8a6; }
+.hero h1 { font-size: 1.85rem; font-weight: 900; color: #fff; margin-bottom: 6px; text-shadow: 0 0 12px rgba(20,184,166,0.5); }
+.hero .eng { font-size: 0.85rem; color: #a5f3fc; margin-bottom: 12px; }
+.mbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.mb { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.77rem; font-weight: 600; }
+.mb1 { background: #0d9488; color: #ccfbf1; }
+.mb2 { background: #4338ca; color: #c7d2fe; }
+.mb3 { background: #7c3aed; color: #ddd6fe; }
+.mb4 { background: #065f46; color: #a7f3d0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+.ct { border-top: 4px solid #14b8a6; }
+.cp { border-top: 4px solid #8b5cf6; }
+.cb { border-top: 4px solid #3b82f6; }
+.cg { border-top: 4px solid #10b981; }
+.co { border-top: 4px solid #f59e0b; }
+.ck { border-top: 4px solid #ec4899; }
+.ci { border-top: 4px solid #4338ca; }
+.card h2 { font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: #e0f2fe; }
+.card h3 { font-size: 0.83rem; font-weight: 700; margin: 10px 0 5px; color: #a5f3fc; }
+.stat-item { background: #0f172a; border-radius: 8px; padding: 12px; text-align: center; border: 1px solid #1e293b; }
+.stat-item .val { font-size: 1.55rem; font-weight: 800; color: #14b8a6; text-shadow: 0 0 8px rgba(20,184,166,0.4); }
+.stat-item .lbl { font-size: 0.7rem; color: #94a3b8; margin-top: 3px; }
+.ac { background: #0a0f1f; border-radius: 7px; padding: 11px; margin: 5px 0; border: 1px solid #334155; }
+.ac .an { font-size: 0.83rem; font-weight: 700; color: #14b8a6; margin-bottom: 4px; }
+.ac .ar { font-size: 0.73rem; color: #94a3b8; margin-bottom: 3px; }
+.ac .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 0.68rem; font-weight: 600; }
+.tl { background: #312e81; color: #a5b4fc; }
+.th { background: #065f46; color: #a7f3d0; }
+.tt { background: #92400e; color: #fde68a; }
+.ascii { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 8px; padding: 14px; margin: 8px 0; overflow-x: auto; }
+.ascii pre { font-family: 'Consolas','Courier New',monospace; font-size: 0.72rem; color: #a5f3fc; line-height: 1.45; white-space: pre; }
+.bar-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.bar-lbl { font-size: 0.72rem; color: #94a3b8; min-width: 105px; text-align: right; }
+.bar-track { flex: 1; background: #1e293b; border-radius: 3px; height: 16px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 5px; font-size: 0.67rem; font-weight: 700; color: white; }
+.bt { background: linear-gradient(90deg,#0d9488,#14b8a6); }
+.bp { background: linear-gradient(90deg,#6d28d9,#8b5cf6); }
+.bg { background: linear-gradient(90deg,#374151,#6b7280); }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 7px; }
+.cmp-table th { background: #0f172a; color: #14b8a6; padding: 6px 8px; text-align: left; border-bottom: 2px solid #4338ca; font-size: 0.69rem; text-transform: uppercase; }
+.cmp-table td { padding: 6px 8px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+.cmp-table tr:last-child td { border-bottom: none; }
+.best { color: #34d399; font-weight: 700; }
+.chk { color: #34d399; font-weight: 700; }
+.crs { color: #f87171; }
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 9px 0; }
+.why-item { background: #0f172a; border-radius: 5px; padding: 9px; border-left: 3px solid #14b8a6; }
+.wi-num { font-size: 1.1rem; font-weight: 800; color: #14b8a6; }
+.wi-title { font-size: 0.77rem; font-weight: 700; color: #e0f2fe; }
+.wi-desc { font-size: 0.69rem; color: #64748b; margin-top: 2px; }
+.tool-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.chip { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 3px 10px; font-size: 0.72rem; color: #a5f3fc; }
+.oneliner { background: linear-gradient(90deg,rgba(20,184,166,.12),rgba(67,56,202,.12)); border-left: 4px solid #14b8a6; border-right: 4px solid #4338ca; border-radius: 8px; padding: 16px 20px; margin-bottom: 18px; font-size: 0.96rem; color: #e0f2fe; font-weight: 600; text-align: center; line-height: 1.6; }
+.hl { color: #14b8a6; font-weight: 800; }
+.hl2 { color: #a78bfa; font-weight: 800; }
+.tagline { background: linear-gradient(90deg,rgba(20,184,166,.18),rgba(67,56,202,.18)); border: 1px solid #14b8a6; border-radius: 10px; padding: 14px 20px; margin-bottom: 16px; font-size: 0.92rem; color: #e0f2fe; line-height: 1.6; text-align: center; }
+.tagline b { color: #5eead4; }
+.fcard { background: #0a0f1f; border: 1px solid #4338ca; border-radius: 8px; padding: 13px 15px; margin: 7px 0; }
+.fcard .ftit { font-size: 0.8rem; font-weight: 700; color: #a5b4fc; margin-bottom: 7px; }
+.fcard .feq { font-size: 0.92rem; color: #e0f2fe; text-align: center; margin: 6px 0; overflow-x: auto; }
+.fcard .fnote { font-size: 0.72rem; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
+.figcap { background: #0f172a; border-left: 3px solid #14b8a6; border-radius: 6px; padding: 9px 12px; margin: 6px 0; font-size: 0.73rem; color: #cbd5e1; line-height: 1.55; }
+.figcap b { color: #5eead4; }
+.sec-title { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 2px; color: #14b8a6; font-weight: 700; margin-bottom: 12px; padding-bottom: 5px; border-bottom: 1px solid #1e293b; }
+.cheat-sec { margin-bottom: 22px; }
+.summary { background: linear-gradient(135deg,#1e1b4b,#134e4a); border: 2px solid #14b8a6; border-radius: 12px; padding: 22px; box-shadow: 0 0 20px rgba(20,184,166,.15); margin-top: 8px; }
+.summary h2 { font-size: 1rem; color: #a5f3fc; margin-bottom: 14px; text-align: center; }
+.ts-item { background: rgba(10,15,31,.6); border-radius: 7px; padding: 12px; border: 1px solid #334155; }
+.ts-lbl { font-size: 0.72rem; color: #14b8a6; font-weight: 800; margin-bottom: 7px; text-transform: uppercase; letter-spacing: 1px; }
+.ts-text { font-size: 0.8rem; color: #e0f2fe; line-height: 1.6; }
+footer { text-align: center; padding: 18px; color: #475569; font-size: 0.72rem; border-top: 1px solid #1e293b; margin-top: 18px; }
+@media (max-width:768px) { .g2,.g3,.g4,.why-grid { grid-template-columns:1fr; } .hero h1 { font-size:1.3rem; } }
+</style>
+<script>MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],displayMath:[["$$","$$"]]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🤖 AutoGen &amp; Compound AI 핵심 요약</h1>
+  <div class="eng">AutoGen (Microsoft Research, 2023) + The Shift from Models to Compound AI Systems (Berkeley BAIR, 2024)</div>
+  <div class="mbs">
+    <span class="mb mb1">멀티에이전트 대화 프레임워크</span>
+    <span class="mb mb2">복합 AI 시스템 패러다임</span>
+    <span class="mb mb3">Microsoft Research</span>
+    <span class="mb mb4">Berkeley BAIR 2024</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="tagline">
+    📌 <b>한 줄 요약:</b> <span class="hl">AutoGen</span>(멀티에이전트 대화 프레임워크)으로 LLM·사람·도구 에이전트가 <b>대화</b>하며 협력하고, <span class="hl2">Compound AI Systems</span>(시스템 관점)는 "최고 성능은 더 큰 모델이 아니라 <b>여러 컴포넌트를 엮은 복합 시스템 설계</b>에서 나온다"고 정리한다.
+  </div>
+
+  <div class="oneliner">
+    <span class="hl">AutoGen</span>은 여러 AI 에이전트가 <span class="hl">대화</span>하며 협력하는 프레임워크이고,
+    <span class="hl2">Compound AI</span>는 단일 모델에서 복합 시스템으로의 패러다임 전환을 이론화했다.
+    둘 다 2024~2025년 AI 에이전트 붐의 핵심 기반.
+  </div>
+
+  <!-- 핵심 숫자 -->
+  <div class="cheat-sec">
+    <div class="sec-title">📊 핵심 숫자</div>
+    <div class="g4">
+      <div class="stat-item"><div class="val">69.5%</div><div class="lbl">MATH 전체 (AutoGen+GPT-4)</div></div>
+      <div class="stat-item"><div class="val">4x</div><div class="lbl">OptiGuide 코드 절감</div></div>
+      <div class="stat-item"><div class="val">+35%</div><div class="lbl">GPT-3.5 멀티 vs 싱글 F1</div></div>
+      <div class="stat-item"><div class="val">60%</div><div class="lbl">기업 LLM 앱 RAG 사용률</div></div>
+      <div class="stat-item"><div class="val">90%</div><div class="lbl">FrugalGPT 비용 절감</div></div>
+      <div class="stat-item"><div class="val">85th</div><div class="lbl">AlphaCode 2 인간 퍼센타일</div></div>
+      <div class="stat-item"><div class="val">90%</div><div class="lbl">Gemini CoT@32 MMLU</div></div>
+      <div class="stat-item"><div class="val">+15%</div><div class="lbl">ALFWorld 그라운딩 효과</div></div>
+    </div>
+  </div>
+
+  <!-- AutoGen 에이전트 + 패턴 -->
+  <div class="cheat-sec">
+    <div class="sec-title">🤖 AutoGen 에이전트 & 대화 패턴</div>
+    <div class="g2">
+      <div class="card ct">
+        <h2>🧩 에이전트 계층 구조</h2>
+        <div class="ac"><div class="an">ConversableAgent</div><div class="ar">최상위 추상 클래스 — 모든 에이전트의 기반</div><div class="tags"><span class="tag tl">LLM</span><span class="tag th">사람</span><span class="tag tt">도구</span></div></div>
+        <div class="ac"><div class="an">AssistantAgent</div><div class="ar">AI 어시스턴트 — 코드 작성·계획·문제 해결</div><div class="tags"><span class="tag tl">LLM (GPT-4)</span></div></div>
+        <div class="ac"><div class="an">UserProxyAgent</div><div class="ar">사람 대리인 — 코드 실행·사람 입력 중계</div><div class="tags"><span class="tag th">사람</span><span class="tag tt">코드 실행</span></div></div>
+        <div class="ac"><div class="an">GroupChatManager</div><div class="ar">그룹 채팅 조율 — 동적 화자 선택·브로드캐스트</div><div class="tags"><span class="tag tl">LLM 화자 선택</span></div></div>
+        <h3>human_input_mode</h3>
+        <div class="ascii"><pre>ALWAYS   → 항상 사람 입력 요청 (개발·디버깅)
+NEVER    → 완전 자동 실행 (배포 시)
+TERMINATE→ 특정 조건 시에만 사람 개입</pre></div>
+      </div>
+
+      <div class="card cp">
+        <h2>💬 대화 패턴 & 자동 응답</h2>
+        <table class="cmp-table">
+          <tr><th>패턴</th><th>구성</th><th>사례</th></tr>
+          <tr><td>2-Agent 채팅</td><td>Assistant + UserProxy</td><td>수학, 코딩</td></tr>
+          <tr><td>중첩 채팅</td><td>에이전트 내 서브 대화</td><td>RAG 시스템</td></tr>
+          <tr><td>그룹 채팅</td><td>GroupChatManager + N</td><td>SW 개발팀</td></tr>
+          <tr><td>계층적 채팅</td><td>Commander→Writer/Guard</td><td>OptiGuide</td></tr>
+        </table>
+        <h3>자동 응답 흐름</h3>
+        <div class="ascii"><pre>
+메시지 수신
+    ↓
+generate_reply() 자동 호출
+    ↓
+LLM추론 / 코드실행 / 사람입력
+    ↓
+응답 전송 → 종료 조건 확인
+    ↓
+계속 or 종료</pre></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 형식화 & 그림/표 설명 -->
+  <div class="cheat-sec">
+    <div class="sec-title">📐 핵심 형식화 & 그림·표 설명</div>
+    <div class="g2">
+      <div class="card ci">
+        <h2>📐 대화·에이전트의 형식적 표현</h2>
+        <div class="fcard">
+          <div class="ftit">① 멀티에이전트 대화 (턴 갱신)</div>
+          <div class="feq formula-card">$m_{t+1} = A_{r}(\text{ctx}_t),\ \ \text{ctx}_{t+1}=\text{ctx}_t\cup\{m_{t+1}\}$</div>
+          <div class="fnote">역할 $r$ 에이전트가 누적 맥락 $\text{ctx}_t$를 보고 다음 메시지를 더한다.</div>
+        </div>
+        <div class="fcard">
+          <div class="ftit">② 대화 가능 에이전트 정의</div>
+          <div class="feq formula-card">$A=\langle C,\ R,\ H\rangle,\quad \text{generate\_reply}:\text{ctx}\mapsto m$</div>
+          <div class="fnote">$C$ 컨텍스트 · $R$ 역량(LLM·도구·사람) · $H$ 사람 개입 정책(ALWAYS/NEVER/TERMINATE).</div>
+        </div>
+        <div class="fcard">
+          <div class="ftit">③ GroupChat 동적 화자 선택</div>
+          <div class="feq formula-card">$s_t=\text{Manager}(\text{ctx}_t,\{A_1..A_n\}),\ m_{t+1}=A_{s_t}(\text{ctx}_t)$</div>
+          <div class="fnote">매 턴 Manager가 다음 화자를 고르고, 발언은 전체에 브로드캐스트.</div>
+        </div>
+      </div>
+
+      <div class="card ct">
+        <h2>🖼️ 원문 그림·표 한글 캡션</h2>
+        <div class="figcap"><b>Figure 1·2</b> — AutoGen의 멀티에이전트 대화 구조와 프로그래밍 흐름(에이전트 정의 → <code>generate_reply</code> 자동 호출 → 응답 전송)의 도식.</div>
+        <div class="figcap"><b>Figure 3</b> — 6대 응용(A1~A6)의 에이전트 구성·대화 패턴 모음(2-에이전트, 그라운딩, 계층, 그룹, 체스).</div>
+        <div class="figcap"><b>Figure 4</b> — A1~A4 정량 성능 막대 비교: 멀티에이전트가 단일 에이전트·기존 기법을 상회.</div>
+        <div class="figcap"><b>Table 1</b> — AutoGen vs CAMEL/BabyAGI/MetaGPT: 범용성·동적 패턴·코드 실행·사람 참여를 모두 갖춘 유일한 시스템.</div>
+        <div class="figcap"><b>Table 2·3</b> — MATH 정성 사례 및 ALFWorld 결과: 2-에이전트 대비 그라운딩 에이전트 추가 시 +15% 향상.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 성능 + 응용 -->
+  <div class="cheat-sec">
+    <div class="sec-title">📈 성능 & 6대 응용 사례</div>
+    <div class="g2">
+      <div class="card cb">
+        <h2>📊 벤치마크 성능</h2>
+        <h3>MATH 데이터셋 (GPT-4)</h3>
+        <div class="bar-row"><div class="bar-lbl">AutoGen</div><div class="bar-track"><div class="bar-fill bt" style="width:69.5%;">69.5%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">ChatGPT+Code</div><div class="bar-track"><div class="bar-fill bp" style="width:55.2%;">55.2%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">GPT-4 단독</div><div class="bar-track"><div class="bar-fill bg" style="width:48.3%;">48.3%</div></div></div>
+        <h3>ALFWorld</h3>
+        <div class="bar-row"><div class="bar-lbl">AutoGen 3-에이전트</div><div class="bar-track"><div class="bar-fill bt" style="width:77%;">77%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">AutoGen 2-에이전트</div><div class="bar-track"><div class="bar-fill bp" style="width:63%;">63%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">ReAct</div><div class="bar-track"><div class="bar-fill bg" style="width:54%;">54%</div></div></div>
+        <h3>OptiGuide F1</h3>
+        <div class="bar-row"><div class="bar-lbl">Multi-GPT4</div><div class="bar-track"><div class="bar-fill bt" style="width:96%;">96%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">Single-GPT4</div><div class="bar-track"><div class="bar-fill bp" style="width:88%;">88%</div></div></div>
+        <div class="bar-row"><div class="bar-lbl">Single-GPT3.5</div><div class="bar-track"><div class="bar-fill bg" style="width:48%;">48%</div></div></div>
+      </div>
+
+      <div class="card cg">
+        <h2>🔬 6가지 응용 사례</h2>
+        <table class="cmp-table">
+          <tr><th>사례</th><th>구성</th><th>핵심 성과</th></tr>
+          <tr><td>A1 수학</td><td>Assistant+UserProxy</td><td class="best">69.5%</td></tr>
+          <tr><td>A2 RAG</td><td>RAG-User+RAG-Assist</td><td>대화형 검색</td></tr>
+          <tr><td>A3 ALFWorld</td><td>+Grounding Agent</td><td class="best">+15%</td></tr>
+          <tr><td>A4 코딩</td><td>Commander+Writer+Guard</td><td>코드 4x 절감</td></tr>
+          <tr><td>A5 그룹채팅</td><td>GroupChatManager+N</td><td>동적 협력</td></tr>
+          <tr><td>A6 체스</td><td>Player+Board Agent</td><td>AI-사람 모드</td></tr>
+        </table>
+        <h3>경쟁 시스템 비교</h3>
+        <table class="cmp-table">
+          <tr><th>시스템</th><th>범용</th><th>패턴</th><th>실행</th><th>인간</th></tr>
+          <tr><td style="color:#14b8a6; font-weight:700;">AutoGen</td><td class="chk">✓</td><td class="best">동적</td><td class="chk">✓</td><td class="best">유연</td></tr>
+          <tr><td>CAMEL</td><td class="chk">✓</td><td>정적</td><td class="crs">✗</td><td class="crs">✗</td></tr>
+          <tr><td>BabyAGI</td><td class="crs">✗</td><td>정적</td><td class="crs">✗</td><td class="crs">✗</td></tr>
+          <tr><td>MetaGPT</td><td class="crs">✗</td><td>정적</td><td class="chk">✓</td><td class="crs">✗</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compound AI -->
+  <div class="cheat-sec">
+    <div class="sec-title">🔀 Compound AI Systems 핵심 개념</div>
+    <div class="g2">
+      <div class="card co">
+        <h2>❓ 왜 복합 AI 시스템인가 (4가지)</h2>
+        <div class="why-grid">
+          <div class="why-item"><div class="wi-num">1</div><div class="wi-title">비용 대비 성능</div><div class="wi-desc">스케일링보다 시스템 공학이 효율적</div></div>
+          <div class="why-item"><div class="wi-num">2</div><div class="wi-title">동적 데이터</div><div class="wi-desc">정적 모델 한계 → 검색으로 최신 정보</div></div>
+          <div class="why-item"><div class="wi-num">3</div><div class="wi-title">제어와 신뢰</div><div class="wi-desc">필터링·사실 검증·접근 제어 가능</div></div>
+          <div class="why-item"><div class="wi-num">4</div><div class="wi-title">유연한 비용</div><div class="wi-desc">용도별 최적 모델·비용 조합 선택</div></div>
+        </div>
+        <h3>실증 시스템</h3>
+        <table class="cmp-table">
+          <tr><th>시스템</th><th>결과</th></tr>
+          <tr><td>AlphaCode 2</td><td class="best">인간 상위 85%</td></tr>
+          <tr><td>AlphaGeometry</td><td class="best">수학올림피아드 은-금</td></tr>
+          <tr><td>Gemini CoT@32</td><td>MMLU 90.04%</td></tr>
+          <tr><td>Medprompt</td><td>Med-PaLM 능가</td></tr>
+        </table>
+      </div>
+
+      <div class="card ck">
+        <h2>⚙️ 과제 & 도구 생태계</h2>
+        <table class="cmp-table">
+          <tr><th>과제</th><th>핵심 문제</th><th>도구</th></tr>
+          <tr><td>설계 공간</td><td>RAG에도 수십 조합</td><td>LangChain, LlamaIndex</td></tr>
+          <tr><td>최적화</td><td>미분 불가 컴포넌트</td><td>DSPy</td></tr>
+          <tr><td>MLOps</td><td>가변 경로 추적</td><td>LangSmith, Phoenix</td></tr>
+        </table>
+        <h3>신흥 도구</h3>
+        <div style="font-size:0.7rem; color:#94a3b8; margin:6px 0 3px;">파이프라인</div>
+        <div class="tool-row"><span class="chip">LangChain</span><span class="chip">LlamaIndex</span><span class="chip">AutoGen</span></div>
+        <div style="font-size:0.7rem; color:#94a3b8; margin:6px 0 3px;">자동 최적화</div>
+        <div class="tool-row"><span class="chip">DSPy</span><span class="chip">FrugalGPT</span></div>
+        <div style="font-size:0.7rem; color:#94a3b8; margin:6px 0 3px;">운영·모니터링</div>
+        <div class="tool-row"><span class="chip">LangSmith</span><span class="chip">Phoenix</span><span class="chip">Databricks</span></div>
+        <div style="font-size:0.7rem; color:#94a3b8; margin:6px 0 3px;">LLM 라우팅</div>
+        <div class="tool-row"><span class="chip">OpenRouter</span><span class="chip">Martian</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 요약 -->
+  <div class="summary">
+    <h2>🎯 핵심 메시지</h2>
+    <div class="g3">
+      <div class="ts-item">
+        <div class="ts-lbl">AutoGen의 핵심</div>
+        <div class="ts-text">LLM·사람·도구를 조합한 에이전트들이 <b>대화</b>하며 협력하면, 단일 에이전트보다 복잡한 문제를 더 적은 코드로 해결한다. 역할 분리와 자동 응답 메커니즘이 핵심.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-lbl">Compound AI의 핵심</div>
+        <div class="ts-text">최고 AI 성능은 더 큰 모델이 아닌 <b>영리한 시스템 설계</b>에서 나온다. AlphaCode 2, Gemini CoT@32가 증명. 개발자 공학 역량이 모델 크기만큼 중요하다.</div>
+      </div>
+      <div class="ts-item">
+        <div class="ts-lbl">2025년 시사점</div>
+        <div class="ts-text">두 개념은 Claude Code, GitHub Copilot Workspace, OpenAI Assistants API 등 현재 상용 AI 에이전트 제품의 이론적·실용적 기반이 되었다.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  AutoGen (Wu et al., Microsoft Research, 2023) &amp; The Shift from Models to Compound AI Systems (Zaharia et al., Berkeley BAIR, 2024) | 핵심 요약 치트시트 | w20 시리즈
+</footer>
+</body>
+</html>

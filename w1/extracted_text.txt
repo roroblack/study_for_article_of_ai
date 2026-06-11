@@ -1,0 +1,490 @@
+[PAGE 1]
+3102
+tcO
+61
+]LC.sc[
+1v6454.0131:viXra
+Distributed Representations of Words and Phrases
+and their Compositionality
+TomasMikolov IlyaSutskever KaiChen
+GoogleInc. GoogleInc. GoogleInc.
+MountainView MountainView MountainView
+mikolov@google.com ilyasu@google.com kai@google.com
+GregCorrado JeffreyDean
+GoogleInc. GoogleInc.
+MountainView MountainView
+gcorrado@google.com jeff@google.com
+Abstract
+The recently introduced continuousSkip-gram model is an efficient method for
+learninghigh-qualitydistributedvectorrepresentationsthatcapturealargenum-
+berofprecisesyntacticandsemanticwordrelationships.Inthispaperwepresent
+several extensions that improve both the quality of the vectors and the training
+speed. By subsamplingofthefrequentwordswe obtainsignificantspeedupand
+alsolearnmoreregularwordrepresentations. Wealsodescribeasimplealterna-
+tivetothehierarchicalsoftmaxcallednegativesampling.
+Aninherentlimitationofwordrepresentationsistheirindifferencetowordorder
+andtheir inability to representidiomaticphrases. For example,the meaningsof
+“Canada”and“Air”cannotbeeasilycombinedtoobtain“AirCanada”.Motivated
+bythisexample,wepresentasimplemethodforfindingphrasesintext,andshow
+thatlearninggoodvectorrepresentationsformillionsofphrasesispossible.
+1 Introduction
+Distributed representations of words in a vector space help learning algorithms to achieve better
+performanceinnaturallanguageprocessingtasksbygroupingsimilarwords.Oneoftheearliestuse
+ofwordrepresentationsdatesbackto1986duetoRumelhart,Hinton,andWilliams[13]. Thisidea
+hassince beenappliedto statistical languagemodelingwith considerablesuccess [1]. Thefollow
+upworkincludesapplicationstoautomaticspeechrecognitionandmachinetranslation[14,7],and
+awiderangeofNLPtasks[2,20,15,3,18,19,9].
+Recently,Mikolovetal.[8]introducedtheSkip-grammodel,anefficientmethodforlearninghigh-
+qualityvectorrepresentationsofwordsfromlargeamountsofunstructuredtextdata. Unlikemost
+ofthepreviouslyusedneuralnetworkarchitecturesforlearningwordvectors,trainingoftheSkip-
+grammodel(see Figure1)doesnotinvolvedensematrixmultiplications. Thismakesthetraining
+extremelyefficient:anoptimizedsingle-machineimplementationcantrainonmorethan100billion
+wordsinoneday.
+Thewordrepresentationscomputedusingneuralnetworksareveryinterestingbecausethelearned
+vectorsexplicitlyencodemanylinguisticregularitiesandpatterns.Somewhatsurprisingly,manyof
+thesepatternscanberepresentedaslineartranslations. Forexample,theresultofavectorcalcula-
+tionvec(“Madrid”)-vec(“Spain”)+vec(“France”)isclosertovec(“Paris”)thantoanyotherword
+vector[9,8].
+1
+
+[PAGE 2]
+(cid:5)(cid:6)(cid:7)(cid:8)(cid:3)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:7)(cid:10)(cid:11)(cid:12)(cid:13)(cid:14)(cid:3)(cid:15)(cid:11)(cid:6)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:9)(cid:11)(cid:8)(cid:3)(cid:7)(cid:8)(cid:3)
+(cid:1)(cid:2)(cid:3)(cid:16)(cid:17)(cid:4)
+(cid:1)(cid:2)(cid:3)(cid:16)(cid:18)(cid:4)
+(cid:1)(cid:2)(cid:3)(cid:4)
+(cid:1)(cid:2)(cid:3)(cid:19)(cid:18)(cid:4)
+(cid:1)(cid:2)(cid:3)(cid:19)(cid:17)(cid:4)
+Figure 1: TheSkip-grammodel architecture. Thetrainingobjectiveistolearnwordvector representations
+thataregoodatpredictingthenearbywords.
+In this paper we present several extensions of the original Skip-gram model. We show that sub-
+samplingoffrequentwordsduringtrainingresultsina significantspeedup(around2x-10x),and
+improvesaccuracyoftherepresentationsoflessfrequentwords. Inaddition,wepresenta simpli-
+fiedvariantofNoiseContrastiveEstimation(NCE)[4]fortrainingtheSkip-grammodelthatresults
+in faster trainingandbetter vectorrepresentationsfor frequentwords, comparedto morecomplex
+hierarchicalsoftmaxthatwasusedinthepriorwork[8].
+Wordrepresentationsarelimitedbytheirinabilitytorepresentidiomaticphrasesthatarenotcom-
+positionsofthe individualwords. Forexample,“Boston Globe”isa newspaper,andso itis nota
+naturalcombinationofthe meaningsof“Boston”and“Globe”. Therefore,usingvectorsto repre-
+sentthewholephrasesmakestheSkip-grammodelconsiderablymoreexpressive.Othertechniques
+that aim to representmeaning of sentences by composingthe word vectors, such as the recursive
+autoencoders[15],wouldalsobenefitfromusingphrasevectorsinsteadofthewordvectors.
+Theextensionfromwordbasedtophrasebasedmodelsisrelativelysimple.Firstweidentifyalarge
+numberofphrasesusingadata-drivenapproach,andthenwetreatthephrasesasindividualtokens
+duringthetraining.Toevaluatethequalityofthephrasevectors,wedevelopedatestsetofanalogi-
+calreasoningtasksthatcontainsbothwordsandphrases. Atypicalanalogypairfromourtestsetis
+“Montreal”:“MontrealCanadiens”::“Toronto”:“TorontoMapleLeafs”.Itisconsideredtohavebeen
+answeredcorrectlyifthenearestrepresentationtovec(“MontrealCanadiens”)-vec(“Montreal”)+
+vec(“Toronto”)isvec(“TorontoMapleLeafs”).
+Finally, we describe another interesting property of the Skip-gram model. We found that simple
+vectoradditioncanoftenproducemeaningfulresults. Forexample,vec(“Russia”)+vec(“river”)is
+close to vec(“VolgaRiver”), and vec(“Germany”)+ vec(“capital”)is close to vec(“Berlin”). This
+compositionalitysuggeststhatanon-obviousdegreeoflanguageunderstandingcanbeobtainedby
+usingbasicmathematicaloperationsonthewordvectorrepresentations.
+2 The Skip-gram Model
+The training objective of the Skip-gram model is to find word representations that are useful for
+predictingthesurroundingwordsinasentenceoradocument. Moreformally,givenasequenceof
+trainingwordsw ,w ,w ,...,w ,theobjectiveoftheSkip-grammodelistomaximizetheaverage
+1 2 3 T
+logprobability
+T
+1
+logp(w |w ) (1)
+t+j t
+T
+t=1−c≤j≤c,j6=0
+X X
+wherecisthesizeofthetrainingcontext(whichcanbeafunctionofthecenterwordw ). Larger
+t
+c results in more training examples and thus can lead to a higher accuracy, at the expense of the
+2
+
+[PAGE 3]
+trainingtime. ThebasicSkip-gramformulationdefinesp(w |w )usingthesoftmaxfunction:
+t+j t
+exp v′ ⊤v
+wO wI
+p(w |w )= (2)
+O I W (cid:16) exp v′ ⊤v (cid:17)
+w=1 w wI
+(cid:16) (cid:17)
+where v and v′ are the “input” and “outp P ut” vector representations of w, and W is the num-
+w w
+ber of words in the vocabulary. This formulation is impractical because the cost of computing
+∇logp(w |w )isproportionaltoW,whichisoftenlarge(105–107terms).
+O I
+2.1 HierarchicalSoftmax
+A computationally efficient approximationof the full softmax is the hierarchical softmax. In the
+contextofneuralnetworklanguagemodels,itwasfirstintroducedbyMorinandBengio[12]. The
+main advantage is that instead of evaluating W output nodes in the neural network to obtain the
+probabilitydistribution,itisneededtoevaluateonlyaboutlog (W)nodes.
+2
+ThehierarchicalsoftmaxusesabinarytreerepresentationoftheoutputlayerwiththeW wordsas
+itsleavesand,foreachnode,explicitlyrepresentstherelativeprobabilitiesofitschildnodes.These
+definearandomwalkthatassignsprobabilitiestowords.
+Moreprecisely,eachwordw can bereachedbyan appropriatepathfromtherootofthe tree. Let
+n(w,j)bethej-thnodeonthepathfromtheroottow,andletL(w)bethelengthofthispath,so
+n(w,1) = rootandn(w,L(w)) = w. Inaddition,foranyinnernoden, letch(n)beanarbitrary
+fixedchildofnandlet[[x]]be1ifxistrueand-1otherwise. Thenthehierarchicalsoftmaxdefines
+p(w |w )asfollows:
+O I
+L(w)−1
+p(w|w )= σ [[n(w,j+1)=ch(n(w,j))]]·v′ ⊤ v (3)
+I n(w,j) wI
+j Y =1 (cid:16) (cid:17)
+whereσ(x) = 1/(1+exp(−x)). Itcanbeverifiedthat W p(w|w ) = 1. Thisimpliesthatthe
+w=1 I
+costofcomputinglogp(w |w )and∇logp(w |w )isproportionaltoL(w ),whichonaverage
+O I O I O
+is no greater than logW. Also, unlike the standard softPmax formulationof the Skip-gram which
+assigns two representationsv and v′ to each word w, the hierarchical softmax formulation has
+w w
+one representation v for each word w and one representation v′ for every inner node n of the
+w n
+binarytree.
+The structure of the tree used by the hierarchicalsoftmaxhas a considerableeffecton the perfor-
+mance. MnihandHintonexploredanumberofmethodsforconstructingthetreestructureandthe
+effectonboththetrainingtimeandtheresultingmodelaccuracy[10]. Inourworkweuseabinary
+Huffmantree, as it assigns shortcodesto the frequentwordswhich results in fast training. Ithas
+beenobservedbeforethatgroupingwordstogetherbytheirfrequencyworkswellasaverysimple
+speeduptechniquefortheneuralnetworkbasedlanguagemodels[5,8].
+2.2 NegativeSampling
+An alternative to the hierarchical softmax is Noise Contrastive Estimation (NCE), which was in-
+troducedbyGutmannandHyvarinen[4]andappliedtolanguagemodelingbyMnihandTeh[11].
+NCEpositsthatagoodmodelshouldbeabletodifferentiatedatafromnoisebymeansoflogistic
+regression. ThisissimilartohingelossusedbyCollobertandWeston[2]whotrainedthemodels
+byrankingthedataabovenoise.
+WhileNCEcanbeshowntoapproximatelymaximizethelogprobabilityofthesoftmax,theSkip-
+grammodelis onlyconcernedwith learninghigh-qualityvectorrepresentations,so we are freeto
+simplifyNCEaslongasthevectorrepresentationsretaintheirquality.WedefineNegativesampling
+(NEG)bytheobjective
+k
+logσ(v′ ⊤ v )+ E logσ(−v′ ⊤ v ) (4)
+wO wI wi∼Pn(w) wi wI
+X i=1 h i
+3
+
+[PAGE 4]
+Country and Capital Vectors Projected by PCA
+2
+China
+Beijing
+1.5 Russia
+Japan
+Moscow
+1
+Turkey Ankara Tokyo
+0.5
+Poland
+0 Germany
+France Warsaw
+Berlin
+-0.5 Italy Paris
+Athens
+Greece
+Rome
+-1 Spain
+Madrid
+-1.5 Portugal
+Lisbon
+-2
+-2 -1.5 -1 -0.5 0 0.5 1 1.5 2
+Figure2:Two-dimensionalPCAprojectionofthe1000-dimensionalSkip-gramvectorsofcountriesandtheir
+capitalcities.Thefigureillustratesabilityofthemodeltoautomaticallyorganizeconceptsandlearnimplicitly
+therelationships between them, as during thetraining wedid not provide any supervised information about
+whatacapitalcitymeans.
+whichisusedtoreplaceeverylogP(w |w )termin theSkip-gramobjective. Thusthetaskisto
+O I
+distinguishthetargetwordw fromdrawsfromthenoisedistributionP (w)usinglogisticregres-
+O n
+sion,wherethereareknegativesamplesforeachdatasample. Ourexperimentsindicatethatvalues
+ofkintherange5–20areusefulforsmalltrainingdatasets,whileforlargedatasetsthekcanbeas
+smallas2–5.ThemaindifferencebetweentheNegativesamplingandNCEisthatNCEneedsboth
+samplesandthenumericalprobabilitiesofthenoisedistribution,whileNegativesamplingusesonly
+samples.AndwhileNCEapproximatelymaximizesthelogprobabilityofthesoftmax,thisproperty
+isnotimportantforourapplication.
+BothNCEandNEGhavethenoisedistributionP (w)asafreeparameter.Weinvestigatedanumber
+n
+ofchoicesforP (w)andfoundthattheunigramdistributionU(w)raisedtothe3/4rdpower(i.e.,
+n
+U(w)3/4/Z) outperformedsignificantly the unigram and the uniform distributions, for both NCE
+andNEGoneverytaskwetriedincludinglanguagemodeling(notreportedhere).
+2.3 SubsamplingofFrequentWords
+Inverylargecorpora,themostfrequentwordscaneasilyoccurhundredsofmillionsoftimes(e.g.,
+“in”, “the”, and“a”). Suchwordsusuallyprovideless informationvaluethantherarewords. For
+example, while the Skip-grammodelbenefits fromobservingthe co-occurrencesof “France” and
+“Paris”,itbenefitsmuchlessfromobservingthefrequentco-occurrencesof“France”and“the”,as
+nearlyeverywordco-occursfrequentlywithinasentencewith“the”. Thisideacanalsobeapplied
+in the opposite direction; the vectorrepresentationsof frequentwordsdo notchangesignificantly
+aftertrainingonseveralmillionexamples.
+Tocountertheimbalancebetweentherareandfrequentwords,weusedasimplesubsamplingap-
+proach:eachwordw inthetrainingsetisdiscardedwithprobabilitycomputedbytheformula
+i
+t
+P(w )=1− (5)
+i
+sf(w
+i
+)
+4
+
+[PAGE 5]
+Method Time[min] Syntactic[%] Semantic[%] Totalaccuracy[%]
+NEG-5 38 63 54 59
+NEG-15 97 63 58 61
+HS-Huffman 41 53 40 47
+NCE-5 38 60 45 53
+Thefollowingresultsuse10−5subsampling
+NEG-5 14 61 58 60
+NEG-15 36 61 61 61
+HS-Huffman 21 52 59 55
+Table1: AccuracyofvariousSkip-gram300-dimensionalmodelsontheanalogicalreasoningtask
+as definedin [8]. NEG-k standsforNegativeSamplingwith k negativesamplesfor eachpositive
+sample;NCEstandsforNoiseContrastiveEstimationandHS-HuffmanstandsfortheHierarchical
+Softmaxwiththefrequency-basedHuffmancodes.
+where f(w ) is the frequency of word w and t is a chosen threshold, typically around 10−5.
+i i
+We chose this subsampling formula because it aggressively subsamples words whose frequency
+is greater than t while preserving the ranking of the frequencies. Although this subsampling for-
+mulawaschosenheuristically,wefoundittoworkwellinpractice.Itaccelerateslearningandeven
+significantlyimprovestheaccuracyofthelearnedvectorsoftherarewords,aswillbeshowninthe
+followingsections.
+3 Empirical Results
+InthissectionweevaluatetheHierarchicalSoftmax(HS),NoiseContrastiveEstimation,Negative
+Sampling,andsubsamplingofthetrainingwords.Weusedtheanalogicalreasoningtask1introduced
+byMikolovetal.[8]. Thetaskconsistsofanalogiessuchas“Germany”: “Berlin”:: “France”: ?,
+whicharesolvedbyfindingavectorxsuchthatvec(x)isclosesttovec(“Berlin”)-vec(“Germany”)
++vec(“France”)accordingtothecosinedistance(wediscardtheinputwordsfromthesearch).This
+specific example is considered to have been answered correctly if x is “Paris”. The task has two
+broadcategories: thesyntacticanalogies(suchas“quick”: “quickly”:: “slow”: “slowly”)andthe
+semanticanalogies,suchasthecountrytocapitalcityrelationship.
+FortrainingtheSkip-grammodels,wehaveusedalargedatasetconsistingofvariousnewsarticles
+(an internalGoogle dataset with one billion words). We discarded from the vocabularyall words
+that occurred less than 5 times in the training data, which resulted in a vocabulary of size 692K.
+TheperformanceofvariousSkip-grammodelsonthewordanalogytestsetisreportedinTable1.
+The table shows that Negative Sampling outperforms the Hierarchical Softmax on the analogical
+reasoningtask,andhasevenslightlybetterperformancethantheNoiseContrastiveEstimation.The
+subsamplingof the frequentwordsimprovesthe trainingspeed severaltimes and makesthe word
+representationssignificantlymoreaccurate.
+Itcanbearguedthatthelinearityoftheskip-grammodelmakesitsvectorsmoresuitableforsuch
+linearanalogicalreasoning,butthe resultsofMikolovetal. [8]also showthatthevectorslearned
+bythestandardsigmoidalrecurrentneuralnetworks(whicharehighlynon-linear)improveonthis
+tasksignificantlyastheamountofthetrainingdataincreases,suggestingthatnon-linearmodelsalso
+haveapreferenceforalinearstructureofthewordrepresentations.
+4 Learning Phrases
+As discussed earlier, many phraseshave a meaningthatis nota simple compositionof the mean-
+ings of its individual words. To learn vector representation for phrases, we first find words that
+appearfrequentlytogether,andinfrequentlyinothercontexts.Forexample,“NewYorkTimes”and
+“TorontoMapleLeafs”arereplacedbyuniquetokensinthetrainingdata,whileabigram“thisis”
+willremainunchanged.
+1code.google.com/p/word2vec/source/browse/trunk/questions-words.txt
+5
+
+[PAGE 6]
+Newspapers
+NewYork NewYorkTimes Baltimore BaltimoreSun
+SanJose SanJoseMercuryNews Cincinnati CincinnatiEnquirer
+NHLTeams
+Boston BostonBruins Montreal MontrealCanadiens
+Phoenix PhoenixCoyotes Nashville NashvillePredators
+NBATeams
+Detroit DetroitPistons Toronto TorontoRaptors
+Oakland GoldenStateWarriors Memphis MemphisGrizzlies
+Airlines
+Austria AustrianAirlines Spain Spainair
+Belgium BrusselsAirlines Greece AegeanAirlines
+Companyexecutives
+SteveBallmer Microsoft LarryPage Google
+SamuelJ.Palmisano IBM WernerVogels Amazon
+Table2: Examplesoftheanalogicalreasoningtaskforphrases(thefulltestsethas3218examples).
+Thegoalistocomputethefourthphraseusingthefirstthree. Ourbestmodelachievedanaccuracy
+of72%onthisdataset.
+Thisway,wecanformmanyreasonablephraseswithoutgreatlyincreasingthesizeofthevocabu-
+lary;intheory,wecantraintheSkip-grammodelusingalln-grams,butthatwouldbetoomemory
+intensive.Manytechniqueshavebeenpreviouslydevelopedtoidentifyphrasesinthetext;however,
+itisoutofscopeofourworktocomparethem. Wedecidedtouseasimpledata-drivenapproach,
+wherephrasesareformedbasedontheunigramandbigramcounts,using
+count(w w )−δ
+score(w ,w )= i j . (6)
+i j count(w )×count(w )
+i j
+The δ is used as a discountingcoefficientandpreventstoomanyphrasesconsistingof veryinfre-
+quent words to be formed. The bigrams with score above the chosen threshold are then used as
+phrases. Typically,werun2-4passesoverthetrainingdatawithdecreasingthresholdvalue,allow-
+inglongerphrasesthatconsistsofseveralwordstobeformed.Weevaluatethequalityofthephrase
+representationsusinganewanalogicalreasoningtaskthatinvolvesphrases.Table2showsexamples
+ofthefivecategoriesofanalogiesusedinthistask. Thisdatasetispubliclyavailableontheweb2.
+4.1 PhraseSkip-GramResults
+Starting with the same news data as in the previous experiments, we first constructed the phrase
+based training corpus and then we trained several Skip-gram models using different hyper-
+parameters. Asbefore,weusedvectordimensionality300andcontextsize5. Thissettingalready
+achievesgoodperformanceonthephrasedataset,andallowedustoquicklycomparetheNegative
+SamplingandtheHierarchicalSoftmax,bothwithandwithoutsubsamplingofthefrequenttokens.
+TheresultsaresummarizedinTable3.
+The resultsshow thatwhile NegativeSamplingachievesa respectableaccuracyeven with k = 5,
+usingk = 15achievesconsiderablybetterperformance. Surprisingly,whilewe foundtheHierar-
+chicalSoftmaxtoachievelowerperformancewhentrainedwithoutsubsampling,itbecamethebest
+performingmethod when we downsampledthe frequentwords. This shows that the subsampling
+canresultinfastertrainingandcanalsoimproveaccuracy,atleastinsomecases.
+2code.google.com/p/word2vec/source/browse/trunk/questions-phrases.txt
+Method Dimensionality Nosubsampling[%] 10−5subsampling[%]
+NEG-5 300 24 27
+NEG-15 300 27 42
+HS-Huffman 300 19 47
+Table 3: Accuracies of the Skip-gram models on the phrase analogy dataset. The models were
+trainedonapproximatelyonebillionwordsfromthenewsdataset.
+6
+
+[PAGE 7]
+NEG-15with10−5subsampling HSwith10−5subsampling
+VascodeGama Lingsugur Italianexplorer
+LakeBaikal GreatRiftValley AralSea
+AlanBean RebbecaNaomi moonwalker
+IonianSea Ruegen IonianIslands
+chessmaster chessgrandmaster GarryKasparov
+Table4:Examplesoftheclosestentitiestothegivenshortphrases,usingtwodifferentmodels.
+Czech+currency Vietnam+capital German+airlines Russian+river French+actress
+koruna Hanoi airlineLufthansa Moscow JulietteBinoche
+Checkcrown HoChiMinhCity carrierLufthansa VolgaRiver VanessaParadis
+Polishzolty VietNam flagcarrierLufthansa upriver CharlotteGainsbourg
+CTK Vietnamese Lufthansa Russia CecileDe
+Table5:Vectorcompositionalityusingelement-wiseaddition.Fourclosesttokenstothesumoftwo
+vectorsareshown,usingthebestSkip-grammodel.
+Tomaximizetheaccuracyonthephraseanalogytask,weincreasedtheamountofthetrainingdata
+by using a dataset with about33 billionwords. We used the hierarchicalsoftmax, dimensionality
+of1000,andtheentiresentenceforthecontext. Thisresultedinamodelthatreachedanaccuracy
+of72%. Weachievedloweraccuracy66%whenwereducedthesizeofthetrainingdatasetto6B
+words,whichsuggeststhatthelargeamountofthetrainingdataiscrucial.
+Togainfurtherinsightintohowdifferenttherepresentationslearnedbydifferentmodelsare,wedid
+inspectmanuallythenearestneighboursofinfrequentphrasesusingvariousmodels. InTable4,we
+show a sample of such comparison. Consistently with the previousresults, it seems that the best
+representationsofphrasesarelearnedbyamodelwiththehierarchicalsoftmaxandsubsampling.
+5 Additive Compositionality
+WedemonstratedthatthewordandphraserepresentationslearnedbytheSkip-grammodelexhibit
+alinearstructurethatmakesitpossibletoperformpreciseanalogicalreasoningusingsimplevector
+arithmetics.Interestingly,wefoundthattheSkip-gramrepresentationsexhibitanotherkindoflinear
+structurethatmakesitpossibletomeaningfullycombinewordsbyanelement-wiseadditionoftheir
+vectorrepresentations.ThisphenomenonisillustratedinTable5.
+Theadditivepropertyofthevectorscanbeexplainedbyinspectingthetrainingobjective.Theword
+vectorsareinalinearrelationshipwiththeinputstothesoftmaxnonlinearity. Asthewordvectors
+aretrainedtopredictthesurroundingwordsinthesentence,thevectorscanbeseenasrepresenting
+the distribution of the context in which a word appears. These values are related logarithmically
+tothe probabilitiescomputedbytheoutputlayer,so thesumoftwo wordvectorsisrelatedto the
+productofthetwocontextdistributions. TheproductworkshereastheANDfunction: wordsthat
+areassignedhighprobabilitiesbybothwordvectorswillhavehighprobability,andtheotherwords
+willhavelowprobability. Thus,if“VolgaRiver”appearsfrequentlyinthesamesentencetogether
+withthewords“Russian”and“river”,thesumofthesetwowordvectorswillresultinsuchafeature
+vectorthatisclosetothevectorof“VolgaRiver”.
+6 Comparisonto Published WordRepresentations
+Many authorswho previouslyworked on the neuralnetworkbased representationsof wordshave
+publishedtheirresultingmodelsforfurtheruseandcomparison: amongstthemostwellknownau-
+thorsareCollobertandWeston[2],Turianetal.[17], andMnihandHinton[10]. Wedownloaded
+theirwordvectorsfromtheweb3. Mikolovetal.[8]havealreadyevaluatedthesewordrepresenta-
+tionsonthewordanalogytask,wheretheSkip-grammodelsachievedthebestperformancewitha
+hugemargin.
+3http://metaoptimize.com/projects/wordreprs/
+7
+
+[PAGE 8]
+Model Redmond Havel ninjutsu graffiti capitulate
+(trainingtime)
+Collobert(50d) conyers plauen reiki cheesecake abdicate
+(2months) lubbock dzerzhinsky kohona gossip accede
+keene osterreich karate dioramas rearm
+Turian(200d) McCarthy Jewell - gunfire -
+(fewweeks) Alston Arzu - emotion -
+Cousins Ovitz - impunity -
+Mnih(100d) Podhurst Pontiff - anaesthetics Mavericks
+(7days) Harlang Pinochet - monkeys planning
+Agarwal Rodionov - Jews hesitated
+Skip-Phrase RedmondWash. VaclavHavel ninja spraypaint capitulation
+(1000d,1day) RedmondWashington presidentVaclavHavel martialarts grafitti capitulated
+Microsoft VelvetRevolution swordsmanship taggers capitulating
+Table6:ExamplesoftheclosesttokensgivenvariouswellknownmodelsandtheSkip-grammodel
+trainedonphrasesusingover30billiontrainingwords. Anemptycellmeansthatthewordwasnot
+inthevocabulary.
+Togivemoreinsightintothedifferenceofthequalityofthelearnedvectors,weprovideempirical
+comparisonbyshowingthenearestneighboursofinfrequentwordsinTable6.Theseexamplesshow
+thatthebigSkip-grammodeltrainedonalargecorpusvisiblyoutperformsalltheothermodelsin
+thequalityofthelearnedrepresentations. Thiscanbeattributedin parttothe factthatthismodel
+hasbeentrainedonabout30billionwords,whichisabouttwotothreeordersofmagnitudemore
+data than the typical size used in the prior work. Interestingly, although the training set is much
+larger,thetrainingtimeoftheSkip-grammodelisjustafractionofthetimecomplexityrequiredby
+thepreviousmodelarchitectures.
+7 Conclusion
+Thisworkhasseveralkeycontributions.Weshowhowtotraindistributedrepresentationsofwords
+and phrases with the Skip-gram model and demonstrate that these representations exhibit linear
+structurethatmakespreciseanalogicalreasoningpossible. Thetechniquesintroducedinthispaper
+canbeusedalsofortrainingthecontinuousbag-of-wordsmodelintroducedin[8].
+Wesuccessfullytrainedmodelsonseveralordersofmagnitudemoredatathanthepreviouslypub-
+lished models, thanks to the computationally efficient model architecture. This results in a great
+improvementin the qualityof the learnedwordand phraserepresentations,especially forthe rare
+entities. We also found that the subsampling of the frequent words results in both faster training
+andsignificantlybetterrepresentationsofuncommonwords. Anothercontributionofourpaperis
+theNegativesamplingalgorithm,whichisanextremelysimpletrainingmethodthatlearnsaccurate
+representationsespeciallyforfrequentwords.
+The choice of the trainingalgorithmand the hyper-parameterselection is a task specific decision,
+as we foundthat differentproblemshave differentoptimalhyperparameterconfigurations. In our
+experiments, the most crucial decisions that affect the performance are the choice of the model
+architecture,thesizeofthevectors,thesubsamplingrate,andthesizeofthetrainingwindow.
+Averyinterestingresultofthisworkisthatthewordvectorscanbesomewhatmeaningfullycom-
+bined using just simple vector addition. Another approachfor learningrepresentationsof phrases
+presentedinthispaperistosimplyrepresentthephraseswithasingletoken. Combinationofthese
+twoapproachesgivesapowerfulyetsimplewayhowtorepresentlongerpiecesoftext,whilehav-
+ingminimalcomputationalcomplexity.Ourworkcanthusbeseenascomplementarytotheexisting
+approachthatattemptstorepresentphrasesusingrecursivematrix-vectoroperations[16].
+Wemadethecodefortrainingthewordandphrasevectorsbasedonthetechniquesdescribedinthis
+paperavailableasanopen-sourceproject4.
+4code.google.com/p/word2vec
+8
+
+[PAGE 9]
+References
+[1] YoshuaBengio,Re´jeanDucharme,PascalVincent,andChristianJanvin. Aneuralprobabilisticlanguage
+model. TheJournalofMachineLearningResearch,3:1137–1155,2003.
+[2] Ronan Collobertand JasonWeston. A unifiedarchitecturefor naturallanguage processing: deepneu-
+ral networkswithmultitasklearning. InProceedings of the25th international conference on Machine
+learning,pages160–167.ACM,2008.
+[3] XavierGlorot,AntoineBordes,andYoshuaBengio. Domainadaptationforlarge-scalesentimentclassi-
+fication:Adeeplearningapproach. InICML,513–520,2011.
+[4] MichaelUGutmannandAapoHyva¨rinen. Noise-contrastiveestimationofunnormalizedstatisticalmod-
+els,withapplicationstonaturalimagestatistics.TheJournalofMachineLearningResearch,13:307–361,
+2012.
+[5] TomasMikolov,StefanKombrink,LukasBurget,JanCernocky,andSanjeevKhudanpur. Extensionsof
+recurrentneuralnetworklanguagemodel. InAcoustics,SpeechandSignalProcessing(ICASSP),2011
+IEEEInternationalConferenceon,pages5528–5531.IEEE,2011.
+[6] TomasMikolov,AnoopDeoras,DanielPovey,LukasBurgetandJanCernocky. StrategiesforTraining
+LargeScaleNeuralNetworkLanguageModels. InProc.AutomaticSpeechRecognitionandUnderstand-
+ing,2011.
+[7] TomasMikolov. StatisticalLanguageModelsBasedonNeuralNetworks. PhDthesis,PhDThesis,Brno
+UniversityofTechnology,2012.
+[8] TomasMikolov,KaiChen,GregCorrado,andJeffreyDean. Efficientestimationofwordrepresentations
+invectorspace. ICLRWorkshop,2013.
+[9] TomasMikolov, Wen-tauYihandGeoffrey Zweig. LinguisticRegularitiesinContinuous SpaceWord
+Representations. InProceedingsofNAACLHLT,2013.
+[10] AndriyMnihandGeoffreyEHinton. Ascalablehierarchicaldistributedlanguagemodel. Advancesin
+neuralinformationprocessingsystems,21:1081–1088,2009.
+[11] AndriyMnihandYeeWhyeTeh. Afastandsimplealgorithmfortrainingneuralprobabilisticlanguage
+models. arXivpreprintarXiv:1206.6426,2012.
+[12] FredericMorinandYoshuaBengio. Hierarchicalprobabilisticneuralnetworklanguagemodel. InPro-
+ceedingsoftheinternationalworkshoponartificialintelligenceandstatistics,pages246–252,2005.
+[13] David E Rumelhart, Geoffrey E Hintont, and Ronald J Williams. Learning representations by back-
+propagatingerrors. Nature,323(6088):533–536,1986.
+[14] HolgerSchwenk. Continuousspacelanguagemodels. ComputerSpeechandLanguage,vol.21,2007.
+[15] RichardSocher, CliffC.Lin, AndrewY.Ng,andChristopherD.Manning. Parsingnaturalscenesand
+naturallanguagewithrecursiveneuralnetworks. InProceedingsofthe26thInternationalConferenceon
+MachineLearning(ICML),volume2,2011.
+[16] RichardSocher,BrodyHuval,ChristopherD.Manning,andAndrewY.Ng. SemanticCompositionality
+ThroughRecursiveMatrix-VectorSpaces. InProceedingsofthe2012ConferenceonEmpiricalMethods
+inNaturalLanguageProcessing(EMNLP),2012.
+[17] JosephTurian,LevRatinov,andYoshuaBengio. Wordrepresentations: asimpleandgeneralmethodfor
+semi-supervisedlearning. InProceedingsofthe48thAnnualMeetingoftheAssociationforComputa-
+tionalLinguistics,pages384–394.AssociationforComputationalLinguistics,2010.
+[18] PeterD.TurneyandPatrickPantel. Fromfrequencytomeaning: Vectorspacemodelsofsemantics. In
+JournalofArtificialIntelligenceResearch,37:141-188,2010.
+[19] PeterD.Turney. Distributionalsemanticsbeyondwords:Supervisedlearningofanalogyandparaphrase.
+InTransactionsoftheAssociationforComputationalLinguistics(TACL),353–366,2013.
+[20] JasonWeston,SamyBengio,andNicolasUsunier.Wsabie:Scalinguptolargevocabularyimageannota-
+tion.InProceedingsoftheTwenty-SecondinternationaljointconferenceonArtificialIntelligence-Volume
+VolumeThree,pages2764–2770.AAAIPress,2011.
+9
+

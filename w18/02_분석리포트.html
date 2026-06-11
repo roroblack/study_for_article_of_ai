@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - Toolformer: Language Models Can Teach Themselves to Use Tools</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 20px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+  .pipeline-flow { display: flex; align-items: center; gap: 0; margin: 20px 0; flex-wrap: wrap; justify-content: center; }
+  .pf-step { background: #ede9fe; border: 2px solid #c4b5fd; border-radius: 10px; padding: 12px 16px; text-align: center; min-width: 110px; }
+  .pf-step .pf-num { font-size: 0.72rem; color: #7c3aed; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .pf-step .pf-label { font-size: 0.88rem; color: #3730a3; font-weight: 600; }
+  .pf-arrow { font-size: 1.4rem; color: #7c3aed; padding: 0 4px; }
+  .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
+  .tool-card { border-radius: 10px; padding: 16px; text-align: center; border: 2px solid; }
+  .tool-card .tc-icon { font-size: 2rem; margin-bottom: 8px; }
+  .tool-card .tc-name { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+  .tool-card .tc-desc { font-size: 0.8rem; color: #4a5568; margin-bottom: 6px; }
+  .tool-card .tc-usage { font-size: 0.78rem; font-weight: 700; }
+  .tc-qa { background: #ede9fe; border-color: #a78bfa; } .tc-qa .tc-name { color: #5b21b6; } .tc-qa .tc-usage { color: #7c3aed; }
+  .tc-calc { background: #dbeafe; border-color: #93c5fd; } .tc-calc .tc-name { color: #1e40af; } .tc-calc .tc-usage { color: #2563eb; }
+  .tc-wiki { background: #d1fae5; border-color: #6ee7b7; } .tc-wiki .tc-name { color: #065f46; } .tc-wiki .tc-usage { color: #059669; }
+  .tc-mt { background: #fef3c7; border-color: #fcd34d; } .tc-mt .tc-name { color: #92400e; } .tc-mt .tc-usage { color: #d97706; }
+  .tc-cal { background: #fee2e2; border-color: #fca5a5; } .tc-cal .tc-name { color: #991b1b; } .tc-cal .tc-usage { color: #dc2626; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+  .highlight-row td { background: #ede9fe !important; font-weight: 700; color: #3730a3; }
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+  .perf-bar-wrap { margin: 8px 0; }
+  .perf-bar-label { font-size: 0.82rem; color: #4a5568; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .perf-bar-bg { background: #ede9fe; border-radius: 4px; height: 14px; overflow: hidden; }
+  .perf-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  .bar-toolformer { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+  .bar-gpt3 { background: linear-gradient(90deg, #dc2626, #fca5a5); }
+  .bar-gptj { background: linear-gradient(90deg, #6b7280, #d1d5db); }
+  .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .meta-card { background: #f5f3ff; border: 1px solid #c4b5fd; border-radius: 8px; padding: 14px; text-align: center; }
+  .meta-card .mv { font-size: 1.4rem; font-weight: 800; color: #5b21b6; }
+  .meta-card .ml { font-size: 0.78rem; color: #6b7280; margin-top: 4px; }
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+  @media (max-width: 768px) { .pros-cons { grid-template-columns: 1fr; } .meta-grid { grid-template-columns: 1fr 1fr; } .pipeline-flow { flex-direction: column; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">Toolformer: Language Models Can Teach Themselves to Use Tools</div>
+  <div>
+    <span class="badge">Schick et al. (2023)</span>
+    <span class="badge">Meta AI Research</span>
+    <span class="badge">arXiv 2302.04761</span>
+    <span class="badge">인용 3,000+</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">개요</a>
+  <a href="#background">연구 배경</a>
+  <a href="#pipeline">학습 파이프라인</a>
+  <a href="#tools">5개 도구 분석</a>
+  <a href="#formulas">핵심 수식</a>
+  <a href="#results">성능 비교</a>
+  <a href="#proscons">강점·한계</a>
+  <a href="#impact">영향력</a>
+  <a href="#critique">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 개요 -->
+  <div class="section" id="overview">
+    <h2>📌 개요 및 메타 정보</h2>
+    <div class="meta-grid">
+      <div class="meta-card"><div class="mv">GPT-J 6.7B</div><div class="ml">기반 모델</div></div>
+      <div class="meta-card"><div class="mv">5가지</div><div class="ml">통합 도구 수</div></div>
+      <div class="meta-card"><div class="mv">GPT-3 초과</div><div class="ml">수학 태스크 성능</div></div>
+      <div class="meta-card"><div class="mv">자기지도</div><div class="ml">학습 방식</div></div>
+      <div class="meta-card"><div class="mv">775M+</div><div class="ml">도구 활용 창발 임계</div></div>
+      <div class="meta-card"><div class="mv">제로샷</div><div class="ml">평가 설정</div></div>
+    </div>
+
+    <p><strong>핵심 기여:</strong> Toolformer는 LLM이 외부 API 도구를 <strong>자기지도 방식</strong>으로 학습하는 첫 번째 대규모 프레임워크입니다. 각 도구별 소수의 인간 시연만으로 대규모 데이터셋을 자동 생성하고, 언어 모델 손실 감소를 기준으로 유용한 API 호출만 선택적으로 학습합니다. 6.7B 파라미터 모델이 25배 큰 GPT-3(175B)를 수학 추론에서 능가하는 실증적 성과를 달성했습니다.</p>
+  </div>
+
+  <!-- 연구 배경 -->
+  <div class="section" id="background">
+    <h2>🔬 연구 배경 및 문제 제기</h2>
+
+    <h3>기존 LLM의 근본적 한계</h3>
+    <p>GPT-3, PaLM 등 대형 언어 모델들은 놀라운 일반성을 보이지만, 다음과 같은 구조적 한계를 가집니다:</p>
+    <ul style="padding-left:20px; font-size:0.9rem; color:#374151; margin-bottom:14px;">
+      <li style="margin-bottom:6px;"><strong>지식 동결 문제:</strong> 학습 시점 이후 새로운 사건/정보에 접근 불가</li>
+      <li style="margin-bottom:6px;"><strong>사실 환각(Hallucination):</strong> 존재하지 않는 정보를 자신있게 생성</li>
+      <li style="margin-bottom:6px;"><strong>수학적 추론 취약성:</strong> 단순 산술도 신뢰하기 어려운 수준</li>
+      <li style="margin-bottom:6px;"><strong>저자원 언어 이해 불균형:</strong> 영어 외 언어에 대한 편향</li>
+      <li style="margin-bottom:6px;"><strong>시간 인식 부재:</strong> 현재 날짜, 시간적 맥락 인식 불가</li>
+    </ul>
+
+    <h3>기존 도구 활용 방법의 한계</h3>
+    <div class="pros-cons">
+      <div class="cons">
+        <h4>대규모 인간 주석 방식</h4>
+        <ul>
+          <li>비용이 매우 크고 확장성 낮음</li>
+          <li>사람이 유용하다 생각하는 것 ≠ 모델에 실제 유용한 것</li>
+          <li>도메인/태스크별 별도 주석 필요</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>태스크 특화 프롬프팅 방식</h4>
+        <ul>
+          <li>특정 태스크에서만 동작 (일반화 불가)</li>
+          <li>어떤 도구를 사용할지 미리 지정 필요</li>
+          <li>새로운 태스크마다 재설계 필요</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">Toolformer의 핵심 인사이트</div>
+      <p>인간이 "언제, 어떤 도구를 쓸지" 직접 알려주는 것이 아니라, 모델이 "이 API 결과가 내 예측을 더 쉽게 만드는가?"를 언어 모델 손실로 스스로 판단하게 하면, 범용적이고 확장 가능한 도구 학습이 가능합니다.</p>
+    </div>
+  </div>
+
+  <!-- 학습 파이프라인 -->
+  <div class="section" id="pipeline">
+    <h2>⚙️ 자기지도 학습 파이프라인</h2>
+
+    <div class="pipeline-flow">
+      <div class="pf-step"><div class="pf-num">Step 1</div><div class="pf-label">원본 데이터셋 C</div></div>
+      <div class="pf-arrow">→</div>
+      <div class="pf-step"><div class="pf-num">Step 2</div><div class="pf-label">API 호출 샘플링</div></div>
+      <div class="pf-arrow">→</div>
+      <div class="pf-step"><div class="pf-num">Step 3</div><div class="pf-label">API 실행</div></div>
+      <div class="pf-arrow">→</div>
+      <div class="pf-step"><div class="pf-num">Step 4</div><div class="pf-label">손실 기반 필터링</div></div>
+      <div class="pf-arrow">→</div>
+      <div class="pf-step"><div class="pf-num">Step 5</div><div class="pf-label">증강 데이터셋 C*</div></div>
+      <div class="pf-arrow">→</div>
+      <div class="pf-step"><div class="pf-num">Step 6</div><div class="pf-label">파인튜닝 → Toolformer</div></div>
+    </div>
+
+    <h3>각 단계 상세 설명</h3>
+
+    <h4>Step 2: API 호출 샘플링</h4>
+    <p>각 도구별 소수(약 5개)의 인간 작성 예시를 기반으로 프롬프트 $P(x)$를 구성합니다. LM이 각 위치 $i$에서 &lt;API&gt; 토큰을 생성할 확률 $p_i$를 계산하고, 임계값 $\tau_s$ 초과 위치에서 최대 $m$개의 API 호출 후보를 샘플링합니다.</p>
+
+    <h4>Step 3: API 실행</h4>
+    <p>생성된 API 호출 후보들을 실제 외부 시스템(계산기 Python 스크립트, BM25 검색기, Atlas QA 모델, NLLB 번역 모델, 날짜 함수)에 전달하여 응답 $r_i$를 획득합니다.</p>
+
+    <h4>Step 4: 손실 기반 필터링</h4>
+    <p>API 호출이 실제로 모델 예측에 도움이 되는지를 다음 조건으로 판단합니다:</p>
+    <p style="text-align:center; font-style:italic; color:#5b21b6; margin:10px 0;">
+      $L_i^- - L_i^+ \geq \tau_f$ 일 때만 API 호출 유지
+    </p>
+    <p>여기서 $L_i^+$는 API+결과 포함 시 손실, $L_i^-$는 API 없거나 결과 없을 때 손실의 최솟값입니다. 이 조건은 "API 결과가 없을 때보다 있을 때 예측이 훨씬 더 쉬워지는" 경우만 선택합니다.</p>
+
+    <table>
+      <thead>
+        <tr><th>API</th><th>예시 수 (τ_f=0.5)</th><th>예시 수 (τ_f=1.0)</th><th>예시 수 (τ_f=2.0)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>QuestionAnswering</td><td>51,987</td><td>18,526</td><td>5,135</td></tr>
+        <tr><td>WikipediaSearch</td><td>207,241</td><td>60,974</td><td>13,944</td></tr>
+        <tr><td>Calculator</td><td>3,680</td><td>994</td><td>138</td></tr>
+        <tr><td>Calendar</td><td>61,811</td><td>20,587</td><td>3,007</td></tr>
+        <tr><td>MachineTranslation</td><td>3,156</td><td>1,034</td><td>229</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.85rem; color:#6b7280;">표: 필터링 임계값별 최종 데이터셋의 API 호출 수 (Calculator의 샘플 효율이 현저히 낮음에 주목)</p>
+  </div>
+
+  <!-- 5개 도구 분석 -->
+  <div class="section" id="tools">
+    <h2>🔧 5개 도구 심층 분석</h2>
+
+    <div class="tool-grid">
+      <div class="tool-card tc-qa">
+        <div class="tc-icon">❓</div>
+        <div class="tc-name">질의응답 (QA)</div>
+        <div class="tc-desc">Atlas (검색 증강 LM, NQ 파인튜닝)</div>
+        <div class="tc-usage">LAMA: 98.1% 사용률</div>
+      </div>
+      <div class="tool-card tc-calc">
+        <div class="tc-icon">🔢</div>
+        <div class="tc-name">계산기</div>
+        <div class="tc-desc">4칙연산, 소수점 2자리 반올림</div>
+        <div class="tc-usage">수학: 97.9% 사용률</div>
+      </div>
+      <div class="tool-card tc-wiki">
+        <div class="tc-icon">🔍</div>
+        <div class="tc-name">위키 검색</div>
+        <div class="tc-desc">BM25 + KILT Wikipedia 덤프</div>
+        <div class="tc-usage">QA: 99.3% 사용률</div>
+      </div>
+      <div class="tool-card tc-mt">
+        <div class="tc-icon">🌐</div>
+        <div class="tc-name">기계 번역</div>
+        <div class="tc-desc">NLLB 600M, 200개 언어 지원</div>
+        <div class="tc-usage">다국어: 63.8~94.9%</div>
+      </div>
+      <div class="tool-card tc-cal">
+        <div class="tc-icon">📅</div>
+        <div class="tc-name">달력</div>
+        <div class="tc-desc">현재 날짜 반환, 입력 없음</div>
+        <div class="tc-usage">DATESET: 54.8%</div>
+      </div>
+    </div>
+
+    <h3>도구별 설계 특이점</h3>
+
+    <h4>계산기: 샘플 비효율 문제</h4>
+    <p>계산기는 숫자를 3개 이상 포함하는 텍스트에만 적용 가능하다는 휴리스틱 필터를 사용합니다. 100만 개 이상의 문서를 처리해도 수천 개의 유용한 호출만 생성됩니다. 이는 자연어 텍스트에서 정확한 계산이 필요한 맥락이 상대적으로 드물기 때문입니다.</p>
+
+    <h4>위키피디아 검색: 단순 BM25의 한계</h4>
+    <p>단순 BM25 검색기를 사용하여 많은 경우 관련성이 낮은 결과를 반환합니다. 모델이 쿼리를 수정하거나 여러 결과를 탐색하는 인터랙티브 기능이 없어 QA 태스크에서 GPT-3(175B)에 미치지 못합니다. 이는 도구의 품질이 전체 시스템 성능의 병목임을 보여줍니다.</p>
+
+    <h4>달력: 단순하지만 효과적</h4>
+    <p>가장 단순한 도구(입력 없이 날짜만 반환)이지만, DATESET에서 3.9 → 27.3으로 가장 극적인 성능 향상을 보입니다. 이는 적절한 도구의 존재 자체가 태스크 해결의 핵심임을 보여주는 사례입니다.</p>
+  </div>
+
+  <!-- 핵심 수식 -->
+  <div class="section" id="formulas">
+    <h2>📐 핵심 수식 분석</h2>
+
+    <div class="formula-box">
+      <div class="formula-title">수식 1 — 가중 교차 엔트로피 손실</div>
+      <div class="formula-content">
+        $$L_i(z) = -\sum_{j=i}^{n} w_{j-i} \cdot \log p_M(x_j \mid z,\, x_{1:j-1})$$
+      </div>
+      <div class="formula-note">
+        가중치 $w_t = \tilde{w}_t / \sum_{s \in \mathbb{N}} \tilde{w}_s$, $\tilde{w}_t = \max(0, 1-0.2 \cdot t)$로 정의됩니다. API 호출 직후 토큰에 더 높은 가중치를 두어, API 결과가 즉각적으로 유용한 경우를 선호합니다.
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">수식 2 — 손실 비교를 통한 필터링 기준</div>
+      <div class="formula-content">
+        $$L_i^+ = L_i(e(c_i, r_i)), \quad L_i^- = \min\bigl(L_i(\varepsilon),\; L_i(e(c_i,\varepsilon))\bigr)$$
+        $$\text{API 호출 유지 조건: } L_i^- - L_i^+ \geq \tau_f$$
+      </div>
+      <div class="formula-note">
+        $L_i^+$는 API 입력과 결과 모두 제공 시 손실. $L_i^-$는 ①API 없음 ②API 입력만 있고 결과 없음 두 경우 중 더 낮은 손실. 결과가 입력 없이도 유용한 경우를 제거하는 효과가 있습니다.
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="formula-title">수식 3 — API 호출 시작 확률</div>
+      <div class="formula-content">
+        $$p_i = p_M\bigl(\texttt{&lt;API&gt;} \mid P(x),\, x_{1:i-1}\bigr)$$
+      </div>
+      <div class="formula-note">
+        위치 $i$에서 모델이 &lt;API&gt; 특수 토큰을 생성할 확률. 임계값 $\tau_s$를 초과하는 위치들(또는 상위 $k$개 위치)에서만 API 호출 후보를 생성합니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 성능 비교 -->
+  <div class="section" id="results">
+    <h2>📊 성능 비교 분석</h2>
+
+    <h3>수학 벤치마크 (ASDiv 기준)</h3>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>Toolformer (6.7B)</span><span>40.4</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-toolformer" style="width:81%;"></div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>GPT-3 (175B)</span><span>14.0</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-gpt3" style="width:28%;"></div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>GPT-J (6.7B)</span><span>7.5</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-gptj" style="width:15%;"></div></div>
+    </div>
+
+    <h3>LAMA T-REx (사실 지식)</h3>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>Toolformer (6.7B)</span><span>53.5</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-toolformer" style="width:81%;"></div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>GPT-3 (175B)</span><span>39.8</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-gpt3" style="width:60%;"></div></div>
+    </div>
+    <div class="perf-bar-wrap">
+      <div class="perf-bar-label"><span>OPT (66B)</span><span>30.1</span></div>
+      <div class="perf-bar-bg"><div class="perf-bar-fill bar-gptj" style="width:45%;"></div></div>
+    </div>
+
+    <h3>종합 성능 비교표</h3>
+    <table>
+      <thead>
+        <tr><th>모델</th><th>파라미터</th><th>LAMA(T-REx)</th><th>ASDiv</th><th>WebQS</th><th>DATESET</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GPT-J</td><td>6.7B</td><td>31.9</td><td>7.5</td><td>18.5</td><td>3.9</td></tr>
+        <tr><td>GPT-J+CC</td><td>6.7B</td><td>33.2</td><td>9.6</td><td>18.4</td><td>2.9</td></tr>
+        <tr><td>Toolformer(disabled)</td><td>6.7B</td><td>34.9</td><td>14.8</td><td>18.9</td><td>5.9</td></tr>
+        <tr class="highlight-row"><td>Toolformer</td><td>6.7B</td><td>53.5</td><td>40.4</td><td>26.3</td><td>27.3</td></tr>
+        <tr><td>OPT</td><td>66B</td><td>30.1</td><td>6.0</td><td>18.6</td><td>1.3</td></tr>
+        <tr><td>GPT-3</td><td>175B</td><td>39.8</td><td>14.0</td><td>29.0</td><td>0.8</td></tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box">
+      <div class="ih">주목할 만한 발견</div>
+      <p>GPT-3(175B)는 QA 태스크(WebQS: 29.0)에서 Toolformer(26.3)를 앞서지만, 수학(ASDiv: 14.0 vs 40.4)과 시간 추론(DATESET: 0.8 vs 27.3)에서는 Toolformer에 크게 뒤집니다. 각 도구가 해당 능력의 절대적 한계를 돌파하는 역할을 합니다.</p>
+    </div>
+  </div>
+
+  <!-- 강점·한계 -->
+  <div class="section" id="proscons">
+    <h2>⚖️ 강점과 한계 분석</h2>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>강점 (Strengths)</h4>
+        <ul>
+          <li>인간 주석 없이 자기지도 방식으로 도구 학습 가능</li>
+          <li>범용성: 특정 태스크에 국한되지 않음</li>
+          <li>언어 모델링 능력 손상 없이 도구 활용 능력 추가</li>
+          <li>6.7B → 175B 이상 성능 달성 (도구 의존적 태스크)</li>
+          <li>스케일링과 독립적인 능력 향상 경로 제시</li>
+          <li>소수 예시(~5개)만으로 대규모 학습 데이터 자동 생성</li>
+          <li>새로운 도구를 쉽게 추가 가능한 모듈식 설계</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>한계 (Limitations)</h4>
+        <ul>
+          <li>도구 체이닝 불가 (한 도구 결과를 다른 도구 입력으로 사용 불가)</li>
+          <li>도구와의 인터랙티브 상호작용 불가 (쿼리 재구성 등)</li>
+          <li>계산기 등 일부 도구의 극히 낮은 샘플 효율</li>
+          <li>입력 표현에 민감 (Prompt sensitivity)</li>
+          <li>API 호출의 계산 비용 고려 없음</li>
+          <li>단순 BM25 검색기 → QA에서 GPT-3 미달</li>
+          <li>도구 사용 능력: 775M 이상 모델에서만 창발</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">비판적 관점: 도구 의존성과 일반화</div>
+      <p>Toolformer의 성능 향상은 대부분 도구의 직접적 기여에서 옵니다. 도구 품질(특히 검색 엔진)이 전체 시스템의 병목이 됩니다. 또한, "제로샷"이라는 설정은 비교 대상 GPT-3이 RLHF 파인튜닝 없는 원본 davinci임을 고려해야 합니다. instruction-tuned 모델 대비 비교였다면 결과가 달랐을 수 있습니다.</p>
+    </div>
+  </div>
+
+  <!-- 영향력 -->
+  <div class="section" id="impact">
+    <h2>🌐 연구 영향력 및 후속 발전</h2>
+
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2023 초</div>
+        <div class="content">
+          <h5>Toolformer 발표 (arXiv 2302.04761)</h5>
+          <p>자기지도 도구 학습의 기반 제시. GPT-4 플러그인 시스템의 학술적 선구자.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023 중</div>
+        <div class="content">
+          <h5>LangChain, ReAct, AutoGPT 부상</h5>
+          <p>도구 통합 에이전트 프레임워크들이 Toolformer의 API 호출 패러다임을 실용화.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023 중</div>
+        <div class="content">
+          <h5>OpenAI GPT-4 플러그인 / Function Calling</h5>
+          <p>상업용 제품에서 구조화된 API 호출 패턴이 Toolformer와 유사한 형태로 도입.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023 후</div>
+        <div class="content">
+          <h5>ToolBench, ToolLLM 등</h5>
+          <p>16,000개 이상의 API를 다루는 대규모 도구 학습 데이터셋 및 프레임워크로 발전.</p>
+        </div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024~</div>
+        <div class="content">
+          <h5>Claude, Gemini의 도구 사용 내재화</h5>
+          <p>주요 상업 모델에서 도구 호출이 핵심 기능으로 자리잡음. Toolformer의 비전 실현.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 비판적 평가 -->
+  <div class="section" id="critique">
+    <h2>🔍 종합 비판적 평가</h2>
+
+    <div class="insight-box">
+      <div class="ih">혁신성</div>
+      <p>자기지도 학습으로 도구 사용을 학습하는 아이디어는 당시 매우 참신했습니다. 특히 언어 모델 손실 자체를 "도구 유용성의 신호"로 사용하는 발상이 핵심 기여입니다. 이는 강화학습이나 대규모 인간 피드백 없이도 도구 학습이 가능함을 보인 최초의 설득력 있는 증거입니다.</p>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">스케일 비교의 공정성 문제</div>
+      <p>GPT-3(175B) 대비 성능 비교에서, GPT-3는 인스트럭션 파인튜닝(InstructGPT)이나 RLHF 없는 원본 모델입니다. 동시기의 ChatGPT(GPT-3.5)나 instruction-tuned 모델과 비교했다면 성능 격차가 다를 수 있습니다. 또한 Toolformer의 강점이 명확히 드러나는 태스크(수학, 날짜)를 선택하여 비교했다는 점도 고려해야 합니다.</p>
+    </div>
+
+    <div class="critical-box">
+      <div class="ch">실용적 확장성 한계</div>
+      <p>논문에서 제안한 5가지 도구는 상대적으로 단순한 API입니다. 실제 업무 환경의 복잡한 도구(데이터베이스 쿼리, 코드 실행, 멀티스텝 워크플로우 등)로 확장 시 필터링 신호의 희소성 문제가 더 심화될 수 있습니다. 계산기조차 100만 문서에서 수천 개 예시밖에 못 얻는 현실이 이를 예고합니다.</p>
+    </div>
+
+    <h3>종합 평가 점수</h3>
+    <table>
+      <thead>
+        <tr><th>평가 항목</th><th>점수 (5점 만점)</th><th>비고</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>아이디어 독창성</td><td>⭐⭐⭐⭐⭐</td><td>자기지도 도구 학습의 선구적 제안</td></tr>
+        <tr><td>실증적 성과</td><td>⭐⭐⭐⭐</td><td>일부 태스크에서 GPT-3 초과 달성</td></tr>
+        <tr><td>방법론 엄밀성</td><td>⭐⭐⭐⭐</td><td>필터링 수식 명확, 단 비교 설정 개선 여지</td></tr>
+        <tr><td>실용적 확장성</td><td>⭐⭐⭐</td><td>도구 체이닝, 샘플 효율 등 한계 명확</td></tr>
+        <tr><td>후속 연구 영향</td><td>⭐⭐⭐⭐⭐</td><td>에이전트 AI 연구의 핵심 기반 논문</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- end container -->
+
+<footer>
+  Toolformer: Language Models Can Teach Themselves to Use Tools | 분석 리포트 | Meta AI Research, 2023
+</footer>
+
+</body>
+</html>

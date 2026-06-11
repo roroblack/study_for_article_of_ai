@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분석 리포트 - CLIP &amp; BLIP</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f8f5ff; color: #2d3748; line-height: 1.85; font-size: 15px; }
+  .hero { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 50%, #7c3aed 100%); color: white; padding: 60px 40px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero .subtitle { font-size: 1.05rem; opacity: 0.85; margin-bottom: 16px; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 20px; padding: 4px 14px; font-size: 0.82rem; margin: 4px; }
+  nav { background: #5b21b6; position: sticky; top: 0; z-index: 100; padding: 10px 40px; display: flex; gap: 16px; overflow-x: auto; }
+  nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.85rem; white-space: nowrap; padding: 4px 8px; border-radius: 4px; }
+  nav a:hover { background: rgba(255,255,255,0.15); color: white; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 40px 20px; }
+  .section { background: white; border-radius: 12px; padding: 36px; margin-bottom: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); border-top: 5px solid #7c3aed; }
+  .section h2 { font-size: 1.5rem; color: #3730a3; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15rem; color: #6d28d9; margin: 24px 0 12px 0; border-left: 4px solid #7c3aed; padding-left: 12px; }
+  .section h4 { font-size: 1rem; color: #3730a3; margin: 16px 0 8px 0; font-weight: 700; }
+  p { margin-bottom: 14px; }
+
+  .part-divider { background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 50%, #4c1d95 100%); color: white; text-align: center; padding: 22px 30px; border-radius: 14px; margin: 40px 0 22px 0; box-shadow: 0 4px 14px rgba(124,58,237,0.3); }
+  .part-divider .pd-tag { display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); border-radius: 16px; padding: 3px 12px; font-size: 0.78rem; margin-bottom: 8px; letter-spacing: 1px; }
+  .part-divider h2 { font-size: 1.7rem; font-weight: 700; margin: 0; }
+  .part-divider .pd-sub { font-size: 0.95rem; opacity: 0.85; margin-top: 6px; }
+
+  .contribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 16px 0; }
+  .contrib-card { border-radius: 10px; padding: 18px; text-align: center; }
+  .contrib-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .contrib-card h4 { font-size: 0.9rem; margin-bottom: 6px; }
+  .contrib-card p { font-size: 0.82rem; color: #4a5568; margin: 0; }
+  .cc1 { background: #ede9fe; border: 1px solid #c4b5fd; } .cc1 h4 { color: #5b21b6; }
+  .cc2 { background: #dbeafe; border: 1px solid #93c5fd; } .cc2 h4 { color: #1e40af; }
+  .cc3 { background: #d1fae5; border: 1px solid #6ee7b7; } .cc3 h4 { color: #065f46; }
+  .cc4 { background: #fef3c7; border: 1px solid #fcd34d; } .cc4 h4 { color: #92400e; }
+
+  .tf-diagram { display: flex; justify-content: center; gap: 18px; margin: 20px 0; flex-wrap: wrap; }
+  .tf-stack { background: #faf5ff; border: 2px solid #c4b5fd; border-radius: 12px; padding: 16px; width: 260px; }
+  .tf-stack .stack-title { text-align: center; font-weight: 700; color: #5b21b6; font-size: 0.95rem; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px dashed #c4b5fd; }
+  .tf-block { background: white; border: 1px solid #d8b4fe; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.82rem; }
+  .tf-block.attn { background: #ede9fe; border-color: #a78bfa; color: #4c1d95; font-weight: 600; }
+  .tf-block.ca { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
+  .tf-block.causal { background: #fee2e2; border-color: #fca5a5; color: #991b1b; font-weight: 600; }
+  .tf-block.contra { background: #d1fae5; border-color: #6ee7b7; color: #065f46; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+  th { background: #6d28d9; color: white; padding: 11px 14px; text-align: left; }
+  td { padding: 10px 14px; border-bottom: 1px solid #ede9fe; vertical-align: top; }
+  tr:nth-child(even) td { background: #faf5ff; }
+  .best { color: #065f46; font-weight: 700; background: #d1fae5 !important; }
+
+  .formula-box { background: #f5f3ff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 18px; margin: 14px 0; }
+  .formula-box .formula-title { font-weight: 700; color: #5b21b6; font-size: 0.9rem; margin-bottom: 8px; }
+  .formula-content { text-align: center; padding: 10px 0; }
+  .formula-note { background: #ede9fe; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 0.85rem; color: #3730a3; }
+
+  .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .pros { background: #f0fff4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; }
+  .cons { background: #fff5f5; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+  .pros h4 { color: #065f46; margin-bottom: 10px; }
+  .cons h4 { color: #991b1b; margin-bottom: 10px; }
+  .pros ul, .cons ul { padding-left: 18px; font-size: 0.88rem; }
+  .pros ul li, .cons ul li { margin-bottom: 5px; }
+
+  .impact-timeline { position: relative; margin: 16px 0; }
+  .impact-timeline::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: #c4b5fd; }
+  .impact-item { display: flex; gap: 16px; margin-bottom: 18px; position: relative; }
+  .impact-item .year { background: #7c3aed; color: white; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .impact-item .content { background: #f5f3ff; border-radius: 8px; padding: 12px 14px; flex: 1; }
+  .impact-item .content h5 { color: #3730a3; font-size: 0.92rem; margin-bottom: 4px; }
+  .impact-item .content p { font-size: 0.85rem; color: #4a5568; margin: 0; }
+
+  .insight-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .insight-box .ih { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 6px; }
+  .insight-box p { font-size: 0.88rem; color: #78350f; margin: 0; }
+  .critical-box { background: #fff1f2; border: 1px solid #fda4af; border-left: 4px solid #e11d48; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 14px 0; }
+  .critical-box .ch { font-weight: 700; color: #9f1239; font-size: 0.9rem; margin-bottom: 6px; }
+  .critical-box p { font-size: 0.88rem; color: #881337; margin: 0; }
+
+  .contra-matrix { display: grid; grid-template-columns: 80px repeat(5, 1fr); gap: 4px; margin: 14px auto; max-width: 540px; }
+  .cm-cell { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 4px; padding: 8px 4px; text-align: center; font-size: 0.78rem; color: #4c1d95; }
+  .cm-head { background: #7c3aed; color: white; font-weight: 700; }
+  .cm-diag { background: #fbbf24; color: white; font-weight: 700; }
+  .cm-neg { background: #fee2e2; color: #991b1b; }
+
+  footer { text-align: center; padding: 30px; color: #a78bfa; font-size: 0.82rem; border-top: 1px solid #ede9fe; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📊 논문 심층 분석 리포트</h1>
+  <div class="subtitle">W7 · Vision-Language Pretraining (CLIP &amp; BLIP)</div>
+  <div>
+    <span class="badge">Radford et al. (2021) · CLIP</span>
+    <span class="badge">Li et al. (2022) · BLIP</span>
+    <span class="badge">멀티모달 사전학습</span>
+  </div>
+</div>
+
+<nav>
+  <a href="#overview">공통 개요</a>
+  <a href="#part-a">Part A: CLIP</a>
+  <a href="#a-meta">A-개요</a>
+  <a href="#a-bg">A-배경</a>
+  <a href="#a-arch">A-구조</a>
+  <a href="#a-method">A-방법론</a>
+  <a href="#a-results">A-결과</a>
+  <a href="#a-pros">A-강점·한계</a>
+  <a href="#part-b">Part B: BLIP</a>
+  <a href="#b-meta">B-개요</a>
+  <a href="#b-bg">B-동기</a>
+  <a href="#b-arch">B-구조</a>
+  <a href="#b-method">B-방법론</a>
+  <a href="#b-results">B-결과</a>
+  <a href="#b-pros">B-강점·한계</a>
+  <a href="#compare">비교표</a>
+  <a href="#impact">영향력</a>
+  <a href="#critical">비판적 평가</a>
+</nav>
+
+<div class="container">
+
+  <!-- 0. 공통 개요 -->
+  <div class="section" id="overview">
+    <h2>🌐 0. 공통 개요 — 멀티모달 학습 패러다임의 등장</h2>
+    <p>
+      2020년 전후 NLP에서는 <strong>대규모 사전학습(GPT-3, T5, BERT)</strong>이 표준이 됐지만,
+      컴퓨터 비전은 여전히 <strong>ImageNet(1,000개 클래스)</strong>에 갇혀 있었습니다.
+      "고정된 라벨 집합"이라는 제약은 새로운 시각 개념을 다룰 때마다 별도 데이터를 수집·라벨링해야 한다는 한계를 낳았습니다.
+    </p>
+    <p>
+      <strong>CLIP(2021)</strong>은 이 한계를 깨는 첫 번째 돌파구였습니다. 인터넷에서 수집한 <strong>4억 쌍의 (이미지, 텍스트)</strong> 데이터를
+      대조학습(contrastive learning)으로 학습해, 별도 미세조정 없이도 임의의 자연어 클래스명만으로 분류(<em>zero-shot</em>)를 수행하게 했습니다.
+      이는 비전 모델을 "닫힌 라벨 분류기"에서 "<strong>열린 어휘 인식기(open-vocabulary recognizer)</strong>"로 바꾼 사건이었습니다.
+    </p>
+    <p>
+      그러나 CLIP은 두 가지 한계를 남겼습니다.
+      ① 웹 크롤링 데이터의 <strong>노이즈</strong>(이미지와 무관한 캡션) 문제,
+      ② <strong>생성(generation) 능력 부재</strong>(이미지를 보고 캡션을 쓸 수 없음).
+      <strong>BLIP(2022)</strong>은 이 두 문제를 동시에 공략합니다.
+      ① <strong>CapFilt</strong>라는 부트스트래핑 기법으로 합성 캡션 생성 + 노이즈 필터링,
+      ② <strong>MED(Multimodal Mixture of Encoder-Decoder)</strong>라는 통합 구조로 이해(retrieval, VQA)와 생성(captioning) 태스크를 한 모델에서 처리합니다.
+    </p>
+    <div class="insight-box">
+      <div class="ih">💡 핵심 흐름</div>
+      <p>CLIP은 "<strong>스케일(4억 쌍) + 단순한 대조 손실</strong>"로 멀티모달의 가능성을 증명했고, BLIP은 "<strong>데이터 정제 + 통합 아키텍처</strong>"로 그 가능성을 실용적인 생성·이해 통합 시스템으로 끌어올렸습니다. 이 둘은 이후 BLIP-2, LLaVA, GPT-4V로 이어지는 멀티모달 LLM 계보의 출발점입니다.</p>
+    </div>
+  </div>
+
+  <!-- ===== PART A: CLIP ===== -->
+  <div class="part-divider" id="part-a">
+    <div class="pd-tag">===== PART A =====</div>
+    <h2>📘 CLIP — Contrastive Language-Image Pre-training</h2>
+    <div class="pd-sub">Learning Transferable Visual Models From Natural Language Supervision (Radford et al., 2021)</div>
+  </div>
+
+  <!-- A-1 개요·메타 -->
+  <div class="section" id="a-meta">
+    <h2>📌 A-1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>CLIP</strong>은 OpenAI가 2021년 1월 공개한 멀티모달 사전학습 모델로,
+      "이미지와 텍스트가 짝지어진 쌍인지 맞히기"라는 단순한 대조학습만으로
+      30개 이상 비전 벤치마크에서 zero-shot으로 경쟁력 있는 성능을 보였습니다.
+      ImageNet 학습 데이터(128만 장)를 단 한 장도 보지 않고, 단지 클래스 이름의 텍스트 임베딩으로 분류하여 ResNet-50과 동등한 정확도(76.2%)를 달성한 것이 상징적 결과입니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>Learning Transferable Visual Models From Natural Language Supervision</td></tr>
+      <tr><td>저자</td><td>Alec Radford*, Jong Wook Kim*, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, Gretchen Krueger, Ilya Sutskever</td></tr>
+      <tr><td>소속</td><td>OpenAI</td></tr>
+      <tr><td>발표</td><td>ICML 2021 (arXiv:2103.00020, 2021-02-26 공개)</td></tr>
+      <tr><td>분야</td><td>비전-언어 사전학습, 대조학습, 제로샷 이미지 분류</td></tr>
+      <tr><td>코드/모델</td><td>https://github.com/OpenAI/CLIP</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"4억 (이미지, 텍스트) 쌍 + 대조학습"</strong> — 비전을 자연어로 지도(supervise)하여 zero-shot 일반화를 실현</td></tr>
+    </table>
+
+    <h3>🎯 네 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1"><div class="icon">🌐</div><h4>자연어 지도</h4><p>고정 라벨이 아닌 자유 텍스트로 시각 개념을 학습</p></div>
+      <div class="contrib-card cc2"><div class="icon">⚡</div><h4>대조학습 효율</h4><p>예측 손실 대비 4배 효율, 32,768 배치 대조</p></div>
+      <div class="contrib-card cc3"><div class="icon">📦</div><h4>WIT 4억 쌍</h4><p>웹에서 수집한 대규모 (이미지, 텍스트) 데이터셋</p></div>
+      <div class="contrib-card cc4"><div class="icon">🎯</div><h4>Zero-shot 일반화</h4><p>30+ 벤치마크에서 미세조정 없이 경쟁력</p></div>
+    </div>
+  </div>
+
+  <!-- A-2 연구 배경 -->
+  <div class="section" id="a-bg">
+    <h2>🔬 A-2. 연구 배경</h2>
+    <h3>NLP에서 비전으로</h3>
+    <p>
+      GPT-3, T5 같은 모델은 <strong>"text-to-text 인터페이스 + 웹 스케일 데이터"</strong>로 task-agnostic한 zero-shot 능력을 보였습니다.
+      반면 비전은 여전히 ImageNet(1,000클래스)·JFT-300M(18,291클래스) 같은 <strong>고정 라벨 집합</strong>에 의존했고, 새로운 개념마다 라벨링이 필요했습니다.
+    </p>
+    <h3>선행 연구의 한계</h3>
+    <ul style="padding-left: 22px; margin: 10px 0;">
+      <li><strong>VirTex, ICMLM, ConVIRT</strong>: 자연어 지도의 잠재력을 보였으나 데이터 규모(10만~20만)와 컴퓨트가 작아 SOTA에 못 미침.</li>
+      <li><strong>Li et al. (2017)</strong>: zero-shot ImageNet 정확도 11.5%로 SOTA(88.4%)에 한참 미달.</li>
+      <li><strong>Mahajan et al. (2018)</strong>: 인스타그램 해시태그 35억 장으로 학습했지만 여전히 1,000개 고정 클래스에 묶임.</li>
+    </ul>
+    <div class="insight-box">
+      <div class="ih">💡 핵심 통찰</div>
+      <p>저자들은 "<strong>스케일과 효율적 학습 목표(contrastive)</strong>"가 NLP에서의 GPT급 도약을 비전에서도 일으킬 수 있다고 가정했고, 이를 입증했습니다.</p>
+    </div>
+  </div>
+
+  <!-- A-3 모델 구조 -->
+  <div class="section" id="a-arch">
+    <h2>🏗️ A-3. 모델 구조</h2>
+    <p>CLIP은 <strong>이중 인코더(Dual Encoder)</strong> 구조입니다. 이미지와 텍스트를 각각 독립된 인코더로 처리해 공유 임베딩 공간에 투영합니다.</p>
+
+    <div class="tf-diagram">
+      <div class="tf-stack">
+        <div class="stack-title">🖼️ Image Encoder</div>
+        <div class="tf-block">입력 이미지 (224×224)</div>
+        <div class="tf-block">패치 분할 (16×16 또는 14×14)</div>
+        <div class="tf-block">Patch + Position Embedding</div>
+        <div class="tf-block attn">Transformer Encoder × 12~24</div>
+        <div class="tf-block">[CLS] 토큰 표현 → Linear Proj</div>
+        <div class="tf-block contra">L2-Normalize → $I_e$</div>
+      </div>
+      <div class="tf-stack">
+        <div class="stack-title">📝 Text Encoder</div>
+        <div class="tf-block">입력 텍스트 (BPE, max 76)</div>
+        <div class="tf-block">[SOS] ... [EOS] 토큰화</div>
+        <div class="tf-block">Token + Position Embedding</div>
+        <div class="tf-block attn">Masked Transformer × 12 (63M params)</div>
+        <div class="tf-block">[EOS] 토큰 표현 → Linear Proj</div>
+        <div class="tf-block contra">L2-Normalize → $T_e$</div>
+      </div>
+    </div>
+
+    <h3>변형 모델</h3>
+    <table>
+      <tr><th>모델</th><th>이미지 인코더</th><th>파라미터</th><th>학습 시간</th></tr>
+      <tr><td>RN50, RN101, RN50x4/16/64</td><td>수정된 ResNet (attention pooling)</td><td>~ 수억</td><td>RN50x64: 592 V100 × 18일</td></tr>
+      <tr><td>ViT-B/32, ViT-B/16, ViT-L/14</td><td>Vision Transformer</td><td>최대 ~430M</td><td>ViT-L/14: 256 V100 × 12일</td></tr>
+      <tr><td>ViT-L/14@336px (best)</td><td>ViT-L/14 + 336해상도 1에폭 추가</td><td>~430M</td><td>+α</td></tr>
+    </table>
+  </div>
+
+  <!-- A-4 방법론 -->
+  <div class="section" id="a-method">
+    <h2>🧮 A-4. 방법론 상세 — 대조 학습</h2>
+
+    <h3>📐 InfoNCE 기반 대칭 대조 손실</h3>
+    <p>배치 크기 $N$의 (이미지, 텍스트) 쌍에서 $N \times N$ 유사도 행렬을 만들고, 대각선(올바른 쌍)은 최대화, 비대각선은 최소화합니다.</p>
+
+    <div class="formula-box">
+      <div class="formula-title">📐 대칭 InfoNCE 손실</div>
+      <div class="formula-content">
+        $$\mathcal{L} = \tfrac{1}{2}\Big( \mathcal{L}_{i \to t} + \mathcal{L}_{t \to i} \Big)$$
+        $$\mathcal{L}_{i \to t} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{\exp(\langle I_i, T_i\rangle / \tau)}{\sum_{j=1}^{N} \exp(\langle I_i, T_j\rangle / \tau)}$$
+      </div>
+      <div class="formula-note">
+        $I_i, T_i$: L2-정규화된 임베딩, $\langle\cdot,\cdot\rangle$: 코사인 유사도, $\tau$: 학습 가능한 온도(log-parameterized, clip≤100).
+        $\mathcal{L}_{t \to i}$도 대칭 형태. → "올바른 짝은 가깝게, 나머지 $N-1$개 음성 쌍은 멀게".
+      </div>
+    </div>
+
+    <h3>📊 대조 유사도 행렬 시각화 (배치 N=5 예시)</h3>
+    <div class="contra-matrix">
+      <div class="cm-cell cm-head"></div>
+      <div class="cm-cell cm-head">T₁</div><div class="cm-cell cm-head">T₂</div><div class="cm-cell cm-head">T₃</div><div class="cm-cell cm-head">T₄</div><div class="cm-cell cm-head">T₅</div>
+      <div class="cm-cell cm-head">I₁</div><div class="cm-cell cm-diag">★</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div>
+      <div class="cm-cell cm-head">I₂</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-diag">★</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div>
+      <div class="cm-cell cm-head">I₃</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-diag">★</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div>
+      <div class="cm-cell cm-head">I₄</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-diag">★</div><div class="cm-cell cm-neg">↓</div>
+      <div class="cm-cell cm-head">I₅</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-neg">↓</div><div class="cm-cell cm-diag">★</div>
+    </div>
+    <p style="text-align: center; font-size: 0.85rem; color: #6b7280;">★ = positive pair (유사도↑) / ↓ = negative pair (유사도↓). 실제 학습은 N=32,768로 수행.</p>
+
+    <h3>🧾 핵심 의사코드 (논문 Figure 3)</h3>
+    <div class="formula-box" style="text-align:left;">
+<pre style="font-family: Consolas, monospace; font-size: 0.82rem; line-height: 1.5; color: #3730a3; margin: 0; white-space: pre-wrap;">
+# I[n,h,w,c], T[n,l]: 배치 내 이미지·텍스트
+I_f = image_encoder(I)          # [n, d_i]
+T_f = text_encoder(T)           # [n, d_t]
+I_e = l2_normalize(I_f @ W_i)   # [n, d_e]
+T_e = l2_normalize(T_f @ W_t)   # [n, d_e]
+
+logits = (I_e @ T_e.T) * exp(t) # [n, n]
+labels = arange(n)
+loss = (CE(logits, labels, axis=0) + CE(logits, labels, axis=1)) / 2
+</pre>
+    </div>
+
+    <h3>🎯 Zero-shot 분류 메커니즘</h3>
+    <ol style="padding-left: 22px; margin: 10px 0; font-size: 0.92rem;">
+      <li>대상 데이터셋의 각 클래스명을 프롬프트 템플릿에 삽입: <code>"A photo of a {class}."</code></li>
+      <li>텍스트 인코더로 모든 클래스 프롬프트를 임베딩 → $K$개의 텍스트 임베딩 (1회만 계산해 캐싱)</li>
+      <li>입력 이미지를 임베딩하고 $K$개 텍스트와 코사인 유사도 계산 → softmax</li>
+      <li>가장 높은 확률의 클래스로 분류</li>
+    </ol>
+    <div class="insight-box">
+      <div class="ih">💡 해석</div>
+      <p>텍스트 인코더는 사실상 "<strong>자연어를 받아 선형 분류기의 가중치를 생성하는 hypernetwork</strong>"로 동작합니다. 즉, 새 데이터셋이 와도 클래스명만 알면 추론 가능합니다.</p>
+    </div>
+
+    <h3>📦 WIT 데이터셋</h3>
+    <ul style="padding-left: 22px; font-size: 0.92rem;">
+      <li>50만 개 쿼리(위키 단어 + 빈도 bi-gram + WordNet synset)로 웹 검색</li>
+      <li>쿼리당 최대 2만 쌍 → 총 <strong>4억 (이미지, 텍스트) 쌍</strong> (≈ GPT-2 WebText 토큰 수)</li>
+      <li>MS-COCO(10만)·VG(10만)보다 4,000배, YFCC100M보다 4배 큼</li>
+    </ul>
+  </div>
+
+  <!-- A-5 실험 결과 -->
+  <div class="section" id="a-results">
+    <h2>📈 A-5. 실험 결과</h2>
+
+    <h3>Zero-shot ImageNet 비교</h3>
+    <table>
+      <tr><th>모델</th><th>학습 방식</th><th>ImageNet Top-1</th></tr>
+      <tr><td>Visual N-Grams (2017)</td><td>Zero-shot</td><td>11.5%</td></tr>
+      <tr><td>ResNet-50 (full supervised, 1.28M)</td><td>Supervised</td><td>76.1%</td></tr>
+      <tr><td><strong>CLIP ViT-L/14@336px</strong></td><td>Zero-shot</td><td class="best">76.2%</td></tr>
+    </table>
+
+    <h3>30+ 벤치마크 Zero-shot 전이</h3>
+    <p>CLIP은 OCR, 동작 인식, 지리적 위치 추정, 세밀한 객체 분류 등 27개 데이터셋 중 16개에서 ResNet-50 fully-supervised baseline을 능가했습니다.</p>
+    <table>
+      <tr><th>태스크 군</th><th>대표 데이터셋</th><th>CLIP의 강점</th></tr>
+      <tr><td>일반 객체 분류</td><td>ImageNet, CIFAR-10/100, Caltech-101</td><td>SOTA에 근접</td></tr>
+      <tr><td>OCR</td><td>SST, HatefulMemes</td><td>웹 텍스트에서 자연 학습된 OCR 능력</td></tr>
+      <tr><td>동작 인식</td><td>Kinetics-700, UCF101</td><td>비디오 프레임에도 강함</td></tr>
+      <tr><td>세밀 분류</td><td>StanfordCars, FGVC Aircraft</td><td>혼재된 성과(텍스트 표현력 한계)</td></tr>
+      <tr><td>위성·의료 등 특수</td><td>EuroSAT, PatchCamelyon</td><td class="best">분포 외 강건성 우수</td></tr>
+    </table>
+
+    <h3>분포 변화(distribution shift)에 대한 강건성</h3>
+    <p>ImageNet-V2, ImageNet-Sketch, ImageNet-R, ObjectNet 등에서 zero-shot CLIP은 동일 정확도의 ResNet 대비 <strong>최대 75% 강건성 격차</strong>를 보였습니다. 이는 단일 분포 over-fitting 없이 일반화된 표현을 학습했음을 시사합니다.</p>
+  </div>
+
+  <!-- A-6 강점·한계 -->
+  <div class="section" id="a-pros">
+    <h2>⚖️ A-6. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li>Zero-shot 일반화 — 새 데이터셋에서 라벨링 불필요</li>
+          <li>대조학습의 단순함과 스케일 효율(예측 손실 대비 4×)</li>
+          <li>30+ 벤치마크에서 task-agnostic 경쟁력</li>
+          <li>분포 외 강건성 — supervised 모델보다 distribution shift에 강함</li>
+          <li>텍스트 인코더가 hypernetwork 역할 → 새로운 클래스 즉시 추가 가능</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>❌ 한계</h4>
+        <ul>
+          <li>세밀(fine-grained) 분류·계수(counting)·공간 추론 약함</li>
+          <li>생성(generation) 능력 없음 (이미지→캡션 불가)</li>
+          <li>웹 데이터의 사회적 편향·유해 콘텐츠 흡수</li>
+          <li>프롬프트에 민감 — 템플릿 설계에 따라 성능 편차 큼</li>
+          <li>학습 비용 막대 (수백 V100 GPU × 수주)</li>
+          <li>4억 쌍 데이터 비공개</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PART B: BLIP ===== -->
+  <div class="part-divider" id="part-b">
+    <div class="pd-tag">===== PART B =====</div>
+    <h2>📗 BLIP — Bootstrapping Language-Image Pre-training</h2>
+    <div class="pd-sub">Unified Vision-Language Understanding and Generation (Li et al., 2022)</div>
+  </div>
+
+  <!-- B-1 개요 -->
+  <div class="section" id="b-meta">
+    <h2>📌 B-1. 개요 · 메타 정보</h2>
+    <p>
+      <strong>BLIP</strong>은 Salesforce Research가 2022년 발표한 통합 비전-언어 사전학습 프레임워크입니다.
+      CLIP이 남긴 두 문제 — ① 웹 데이터의 노이즈, ② 생성 능력 부재 — 를 동시에 해결합니다.
+      <strong>MED</strong>라는 하나의 모델로 이해(retrieval, VQA)와 생성(captioning) 태스크를 모두 수행하고,
+      <strong>CapFilt</strong>로 노이즈가 많은 웹 캡션을 합성 캡션 생성 + 필터링을 통해 정제합니다.
+    </p>
+    <table>
+      <tr><th width="22%">항목</th><th>내용</th></tr>
+      <tr><td>제목</td><td>BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation</td></tr>
+      <tr><td>저자</td><td>Junnan Li, Dongxu Li, Caiming Xiong, Steven Hoi</td></tr>
+      <tr><td>소속</td><td>Salesforce Research</td></tr>
+      <tr><td>발표</td><td>ICML 2022 (arXiv:2201.12086, 2022-01-28 공개)</td></tr>
+      <tr><td>코드/모델</td><td>https://github.com/salesforce/BLIP</td></tr>
+      <tr><td>한 줄 요약</td><td><strong>"MED(통합 구조) + CapFilt(데이터 부트스트래핑)"</strong> — 이해와 생성을 한 모델에서, 노이즈를 자가 정제</td></tr>
+    </table>
+
+    <h3>🎯 두 가지 핵심 기여</h3>
+    <div class="contribution-grid">
+      <div class="contrib-card cc1"><div class="icon">🧩</div><h4>MED 아키텍처</h4><p>Unimodal · Image-grounded Encoder · Decoder 3-in-1</p></div>
+      <div class="contrib-card cc2"><div class="icon">🎭</div><h4>3-Loss 동시 학습</h4><p>ITC + ITM + LM 손실 결합</p></div>
+      <div class="contrib-card cc3"><div class="icon">🔄</div><h4>CapFilt 부트스트래핑</h4><p>Captioner로 합성 캡션 생성, Filter로 노이즈 제거</p></div>
+      <div class="contrib-card cc4"><div class="icon">🏆</div><h4>SOTA 통합</h4><p>Retrieval·Captioning·VQA·VR·Dialog 동시 SOTA</p></div>
+    </div>
+  </div>
+
+  <!-- B-2 동기 -->
+  <div class="section" id="b-bg">
+    <h2>🔬 B-2. 연구 배경 · 동기</h2>
+    <h3>두 가지 한계 진단</h3>
+    <table>
+      <tr><th width="20%">관점</th><th>기존 방법</th><th>문제점</th></tr>
+      <tr><td><strong>Model</strong></td><td>Encoder-only (CLIP, ALBEF) <em>or</em> Encoder-Decoder (SimVLM)</td><td>전자는 생성에 약하고, 후자는 retrieval에 약함</td></tr>
+      <tr><td><strong>Data</strong></td><td>웹 alt-text 4억~18억 쌍 (CLIP, ALIGN)</td><td>alt-text가 시각 내용을 정확히 설명하지 못해 노이즈 신호</td></tr>
+    </table>
+    <div class="insight-box">
+      <div class="ih">💡 BLIP의 답</div>
+      <p>① 하나의 모델이 세 가지 역할(unimodal encoder, image-grounded encoder, image-grounded decoder)을 전환하며 수행 → 이해와 생성을 동시 처리. ② 사전학습된 모델 자신을 사용해 더 깨끗한 캡션을 생성·필터링 → 데이터를 자가 개선.</p>
+    </div>
+  </div>
+
+  <!-- B-3 구조 -->
+  <div class="section" id="b-arch">
+    <h2>🏗️ B-3. 모델 구조 — MED (Multimodal Mixture of Encoder-Decoder)</h2>
+    <p>이미지 인코더는 <strong>ViT</strong>(B/16 또는 L/16) 한 개. 텍스트 측은 BERT를 변형한 <strong>3가지 기능 모드</strong>로 동작하며, 대부분 파라미터를 공유합니다(Self-Attention 층만 분리).</p>
+
+    <div class="tf-diagram">
+      <div class="tf-stack">
+        <div class="stack-title">① Unimodal Text Encoder<br>(ITC용)</div>
+        <div class="tf-block">입력: "[CLS] + text"</div>
+        <div class="tf-block attn">Bi Self-Attention</div>
+        <div class="tf-block">Feed Forward</div>
+        <div class="tf-block contra">→ ITC (이미지 임베딩과 정렬)</div>
+      </div>
+      <div class="tf-stack">
+        <div class="stack-title">② Image-grounded Text Encoder<br>(ITM용)</div>
+        <div class="tf-block">입력: "[Encode] + text"</div>
+        <div class="tf-block attn">Bi Self-Attention</div>
+        <div class="tf-block ca">Cross Attention (← ViT)</div>
+        <div class="tf-block">Feed Forward</div>
+        <div class="tf-block contra">→ ITM (binary match 판단)</div>
+      </div>
+      <div class="tf-stack">
+        <div class="stack-title">③ Image-grounded Text Decoder<br>(LM용)</div>
+        <div class="tf-block">입력: "[Decode] + text"</div>
+        <div class="tf-block causal">Causal Self-Attention</div>
+        <div class="tf-block ca">Cross Attention (← ViT)</div>
+        <div class="tf-block">Feed Forward</div>
+        <div class="tf-block contra">→ LM (autoregressive 생성)</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 파라미터 공유 전략</div>
+      <p>인코더와 디코더는 <strong>SA 층을 제외한 모든 층(Embedding, CA, FFN)을 공유</strong>합니다. 인코딩/디코딩의 본질적 차이가 attention 방향(양방향 vs causal)에 있다고 보았기 때문입니다. 실험적으로 SA 제외 공유가 가장 좋은 성능 + 작은 모델 사이즈를 달성했습니다(Table 3).</p>
+    </div>
+  </div>
+
+  <!-- B-4 방법론 -->
+  <div class="section" id="b-method">
+    <h2>🧮 B-4. 방법론 상세</h2>
+
+    <h3>📐 세 가지 사전학습 손실</h3>
+    <div class="formula-box">
+      <div class="formula-title">📐 BLIP 종합 손실</div>
+      <div class="formula-content">
+        $$\mathcal{L}_{\text{BLIP}} = \mathcal{L}_{\text{ITC}} + \mathcal{L}_{\text{ITM}} + \mathcal{L}_{\text{LM}}$$
+      </div>
+      <div class="formula-note">
+        하나의 image-text 쌍이 visual transformer를 1회, text transformer를 3회 통과(서로 다른 기능 모드)하며 세 손실을 동시 최적화.
+      </div>
+    </div>
+
+    <table>
+      <tr><th width="14%">손실</th><th>활성 모듈</th><th>역할</th><th>특이점</th></tr>
+      <tr><td><strong>ITC</strong><br>(Image-Text Contrastive)</td><td>Unimodal encoder</td><td>이미지/텍스트 임베딩 정렬 (CLIP과 유사)</td><td>모멘텀 인코더 + soft label (ALBEF 방식)</td></tr>
+      <tr><td><strong>ITM</strong><br>(Image-Text Matching)</td><td>Image-grounded encoder</td><td>이미지-텍스트 쌍의 일치 여부 이진 분류</td><td>Hard negative mining (ITC 점수 높은 음성 우선)</td></tr>
+      <tr><td><strong>LM</strong><br>(Language Modeling)</td><td>Image-grounded decoder</td><td>이미지 조건부 캡션 생성</td><td>Cross-entropy + label smoothing 0.1; MLM 대신 autoregressive</td></tr>
+    </table>
+
+    <h3>🔄 CapFilt — 데이터셋 부트스트래핑</h3>
+    <p>CapFilt는 사전학습된 MED 자신을 활용해 데이터를 정제하는 핵심 기법입니다.</p>
+
+    <div class="formula-box" style="text-align:left;">
+      <div class="formula-title">📋 CapFilt 절차</div>
+<pre style="font-family: Consolas, monospace; font-size: 0.84rem; line-height: 1.6; color: #3730a3; margin: 0; white-space: pre-wrap;">
+1. Pre-train MED on D = {(I_h, T_h)} ∪ {(I_w, T_w)}   # 14M 또는 129M 이미지
+2. Captioner ← MED의 image-grounded decoder, COCO에 LM으로 finetune
+3. Filter ← MED의 image-grounded encoder, COCO에 ITC + ITM으로 finetune
+4. For each web image I_w:
+     - Captioner가 합성 캡션 T_s 생성 (nucleus sampling, p=0.9)
+5. Filter:
+     - 원본 (I_w, T_w)와 합성 (I_w, T_s) 중 ITM이 unmatch라고 판단하면 제거
+6. 정제된 데이터 D' = {(I_h, T_h)} ∪ filtered{(I_w, T_w), (I_w, T_s)}
+7. D'로 처음부터 새 MED를 다시 사전학습
+</pre>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 핵심 통찰 — 다양성이 성능을 만든다</div>
+      <p>합성 캡션 생성에 <strong>beam search</strong> 대신 <strong>nucleus sampling</strong>(확률적, 노이즈 ratio 25%)을 사용하면 더 안전하지만 새 정보가 적은 beam search(19%)보다 성능이 좋습니다(Table 2). 다양하고 놀라운 캡션이 모델에 더 많은 새 지식을 제공하기 때문입니다.</p>
+    </div>
+
+    <div class="insight-box">
+      <div class="ih">💡 Captioner/Filter 분리</div>
+      <p>Captioner와 Filter가 파라미터를 공유하면 confirmation bias(자기 생성을 자기가 통과시킴)가 생겨 성능이 떨어집니다. 둘을 분리하면 노이즈 비율이 8%→25%로 늘지만 다운스트림 성능은 향상(Table 4).</p>
+    </div>
+
+    <h3>학습 설정</h3>
+    <ul style="padding-left: 22px; font-size: 0.92rem;">
+      <li>ViT-B/16 사전학습: 2×16 GPU 노드, 배치 2880, 20 epochs</li>
+      <li>이미지 해상도: 사전학습 224×224 → 미세조정 384×384</li>
+      <li>옵티마이저: AdamW (weight decay 0.05), lr warmup → 3e-4 → linear decay</li>
+      <li>데이터: 14M(COCO+VG+CC+SBU) 또는 +LAION → 129M</li>
+    </ul>
+  </div>
+
+  <!-- B-5 결과 -->
+  <div class="section" id="b-results">
+    <h2>📈 B-5. 실험 결과</h2>
+
+    <h3>Image-Text Retrieval (COCO 5K)</h3>
+    <table>
+      <tr><th>Method</th><th>Pre-train</th><th>TR@1</th><th>IR@1</th></tr>
+      <tr><td>UNITER</td><td>4M</td><td>65.7</td><td>52.9</td></tr>
+      <tr><td>ALIGN</td><td>1.8B</td><td>77.0</td><td>59.9</td></tr>
+      <tr><td>ALBEF</td><td>14M</td><td>77.6</td><td>60.7</td></tr>
+      <tr><td>BLIP</td><td>14M</td><td>80.6</td><td>63.1</td></tr>
+      <tr><td><strong>BLIP (ViT-L)</strong></td><td>129M</td><td class="best">82.4</td><td class="best">65.1</td></tr>
+    </table>
+    <p style="font-size: 0.85rem; color: #6b7280;">14M 동일 조건에서 ALBEF 대비 평균 recall@1 <strong>+2.7%</strong>.</p>
+
+    <h3>Image Captioning (COCO + NoCaps zero-shot)</h3>
+    <table>
+      <tr><th>모델</th><th>COCO B@4</th><th>COCO CIDEr</th><th>NoCaps CIDEr (ZS)</th></tr>
+      <tr><td>VinVL</td><td>38.2</td><td>129.3</td><td>105.1</td></tr>
+      <tr><td>SimVLM</td><td>40.6</td><td>143.3</td><td>112.2</td></tr>
+      <tr><td><strong>BLIP (129M, ViT-L)</strong></td><td class="best">40.4</td><td class="best">136.7</td><td class="best">113.2</td></tr>
+    </table>
+
+    <h3>VQA (VQAv2)</h3>
+    <table>
+      <tr><th>모델</th><th>test-dev</th><th>test-std</th></tr>
+      <tr><td>LXMERT</td><td>72.42</td><td>72.54</td></tr>
+      <tr><td>ALBEF (14M)</td><td>75.84</td><td>76.04</td></tr>
+      <tr><td><strong>BLIP (129M)</strong></td><td class="best">78.25</td><td class="best">78.32</td></tr>
+    </table>
+
+    <h3>Zero-shot Video-Language 전이</h3>
+    <p>BLIP은 이미지로만 사전학습됐지만 비디오 프레임을 샘플링해 평균 풀링하는 단순 방식으로도 MSRVTT text-to-video retrieval에서 <strong>+9% R@1</strong> 향상으로 기존 비디오 전용 모델을 능가.</p>
+  </div>
+
+  <!-- B-6 강점·한계 -->
+  <div class="section" id="b-pros">
+    <h2>⚖️ B-6. 강점 · 한계</h2>
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>✅ 강점</h4>
+        <ul>
+          <li>이해와 생성을 단일 모델로 통합 (MED)</li>
+          <li>웹 노이즈 데이터를 자가 정제(CapFilt) — 데이터 확장성</li>
+          <li>다양성(nucleus sampling) > 정확성(beam search)이라는 발견</li>
+          <li>14M 데이터로 1.8B의 ALIGN보다 우수 — 데이터 효율</li>
+          <li>image-only 사전학습이 video로 zero-shot 전이</li>
+          <li>코드·모델·CapFilt 데이터셋 모두 공개</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>❌ 한계</h4>
+        <ul>
+          <li>사전학습 2회 필요 (초기 → CapFilt → 재학습) — 비용 큼</li>
+          <li>Captioner/Filter 분리로 모델 수 증가</li>
+          <li>CapFilt 부트스트래핑 1라운드만 수행 — 다중 라운드 미탐색</li>
+          <li>ITC·ITM·LM 동시 학습으로 forward pass 4회 → 학습 효율 저하</li>
+          <li>긴 텍스트·복합 추론 능력은 여전히 제한적</li>
+          <li>LLM과 결합되지 않음 → BLIP-2가 이를 해결</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 두 논문 비교표 -->
+  <div class="section" id="compare">
+    <h2>🔀 4. 두 논문 비교표</h2>
+    <table>
+      <tr>
+        <th width="18%">항목</th>
+        <th width="41%">CLIP (2021)</th>
+        <th width="41%">BLIP (2022)</th>
+      </tr>
+      <tr>
+        <td><strong>핵심 아이디어</strong></td>
+        <td>대규모 (이미지, 텍스트) 대조학습</td>
+        <td>통합 인코더-디코더 + 데이터 자가 정제</td>
+      </tr>
+      <tr>
+        <td><strong>아키텍처</strong></td>
+        <td>이중 인코더<br>(ViT/ResNet + Transformer)</td>
+        <td>MED<br>(ViT + 3-mode Text Transformer)</td>
+      </tr>
+      <tr>
+        <td><strong>학습 데이터</strong></td>
+        <td>WIT 400M (비공개)</td>
+        <td>14M (COCO+VG+CC+SBU) 또는 129M (+LAION) — 공개</td>
+      </tr>
+      <tr>
+        <td><strong>손실 함수</strong></td>
+        <td>대칭 InfoNCE 1개</td>
+        <td>ITC + ITM + LM (3개 동시)</td>
+      </tr>
+      <tr>
+        <td><strong>지원 태스크</strong></td>
+        <td>Zero-shot 분류, retrieval (이해 위주)</td>
+        <td>Retrieval, captioning, VQA, VR, dialog (이해 + 생성)</td>
+      </tr>
+      <tr>
+        <td><strong>생성 능력</strong></td>
+        <td>없음</td>
+        <td>이미지 캡셔닝 직접 수행</td>
+      </tr>
+      <tr>
+        <td><strong>데이터 정제</strong></td>
+        <td>웹 alt-text 그대로 사용</td>
+        <td>CapFilt (Captioner + Filter)</td>
+      </tr>
+      <tr>
+        <td><strong>대표 성과</strong></td>
+        <td>ImageNet zero-shot 76.2%<br>30+ 벤치마크 일반화</td>
+        <td>COCO TR@1 82.4, CIDEr 136.7<br>VQAv2 78.25</td>
+      </tr>
+      <tr>
+        <td><strong>강점</strong></td>
+        <td>스케일·단순함·강건성</td>
+        <td>데이터 효율·통합성·생성 능력</td>
+      </tr>
+      <tr>
+        <td><strong>약점</strong></td>
+        <td>생성 불가, 노이즈 데이터, 비공개</td>
+        <td>사전학습 2회 비용, 1라운드 부트스트랩 한계</td>
+      </tr>
+      <tr>
+        <td><strong>코드/모델</strong></td>
+        <td>모델 공개, 데이터 비공개</td>
+        <td>모델·코드·정제 데이터 공개</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 5. 영향력 타임라인 -->
+  <div class="section" id="impact">
+    <h2>🚀 5. 공통 영향력 타임라인</h2>
+    <div class="impact-timeline">
+      <div class="impact-item">
+        <div class="year">2021<br>01</div>
+        <div class="content"><h5>CLIP (OpenAI)</h5><p>대조학습 + 4억 쌍으로 zero-shot 비전 시대 개막. DALL·E와 같이 공개되어 멀티모달 생성·이해의 분기점.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2021<br>07</div>
+        <div class="content"><h5>ALBEF (Salesforce)</h5><p>ITC + ITM + MLM 결합 + 모멘텀 distillation. BLIP의 직접적 전신.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022<br>01</div>
+        <div class="content"><h5>BLIP (Salesforce)</h5><p>MED + CapFilt로 이해·생성 통합. 데이터 자가 정제 패러다임.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2022<br>04</div>
+        <div class="content"><h5>Flamingo (DeepMind)</h5><p>frozen LM + Perceiver Resampler로 few-shot 멀티모달 in-context learning. CLIP·BLIP의 contrastive backbone을 LLM과 결합하는 흐름 시작.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>01</div>
+        <div class="content"><h5>BLIP-2 (Salesforce)</h5><p>Q-Former로 frozen ViT + frozen LLM 연결. 학습 비용 급감, 성능은 SOTA.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>04</div>
+        <div class="content"><h5>LLaVA (Liu et al.)</h5><p>CLIP ViT-L + Vicuna를 linear projection만으로 연결, GPT-4가 생성한 instruction data로 학습. 오픈소스 멀티모달 LLM의 표준.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>09</div>
+        <div class="content"><h5>GPT-4V (OpenAI)</h5><p>본격적 상용 멀티모달 LLM. 이미지 추론·OCR·차트 해석. 기반 표현은 여전히 CLIP 계보로 추정.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2023<br>12</div>
+        <div class="content"><h5>Gemini (Google DeepMind)</h5><p>처음부터 멀티모달로 사전학습된 frontier 모델. 이미지·비디오·오디오 통합.</p></div>
+      </div>
+      <div class="impact-item">
+        <div class="year">2024+</div>
+        <div class="content"><h5>InternVL · Qwen-VL · Claude 3 Vision</h5><p>오픈소스·상용을 가리지 않고 vision encoder + LLM 결합이 표준 레시피. CLIP/BLIP의 표현·통합 학습 원리가 모든 시스템의 기반.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 비판적 평가 -->
+  <div class="section" id="critical">
+    <h2>🔍 6. 비판적 평가 — 멀티모달 학습의 근본 과제</h2>
+
+    <h3>① 멀티모달 정렬(alignment)의 본질적 어려움</h3>
+    <div class="critical-box">
+      <div class="ch">⚠️ Contrastive 정렬의 한계</div>
+      <p>CLIP과 BLIP-ITC가 의존하는 InfoNCE 정렬은 "전체 이미지 ↔ 전체 텍스트" 수준의 거친 정렬을 학습합니다. <strong>객체-단어 수준의 fine-grained 정렬</strong>, 공간 관계("왼쪽의 빨간 공"), 계수("정확히 3마리"), 부정("개가 <em>없는</em> 사진") 같은 구성적(compositional) 의미는 잘 포착되지 않습니다. 이는 후속 연구(Winoground, ARO 등)에서 반복적으로 폭로된 문제입니다.</p>
+    </div>
+
+    <h3>② 환각(hallucination)과 사실성</h3>
+    <div class="critical-box">
+      <div class="ch">⚠️ 생성 모델의 고질적 결함</div>
+      <p>BLIP 같은 생성 모델은 이미지에 없는 객체를 캡션에 추가하거나(<em>object hallucination</em>), 잘못된 속성을 부여하는 경향이 있습니다. 평가 지표(BLEU, CIDEr)는 n-gram 유사성을 측정할 뿐 사실성을 검증하지 못해, "그럴듯하지만 틀린" 캡션이 높은 점수를 받기도 합니다. CapFilt의 합성 캡션도 자기 생성 환각을 강화할 위험이 잠재합니다.</p>
+    </div>
+
+    <h3>③ 평가의 어려움 — 무엇이 "좋은" 멀티모달 모델인가</h3>
+    <div class="critical-box">
+      <div class="ch">⚠️ 벤치마크 포화와 누출</div>
+      <p>CLIP의 30개 데이터셋 evaluation은 학습 데이터(WIT 4억 쌍)와의 <strong>중첩(contamination)</strong> 가능성을 완전히 배제할 수 없습니다. ImageNet zero-shot 76.2%도 웹에서 ImageNet 이미지를 수집했을 개연성이 있다는 비판이 있습니다. 또한 captioning 메트릭(CIDEr, SPICE)이 인간 선호와 잘 일치하지 않는다는 점, VQA는 표면적 통계 단서로 정답을 맞힐 수 있다는 점 등으로 인해 <strong>"모델이 진정으로 멀티모달 이해를 하는가"</strong>를 측정하는 표준이 부재합니다.</p>
+    </div>
+
+    <h3>④ 데이터·편향·재현성</h3>
+    <div class="critical-box">
+      <div class="ch">⚠️ 사회적·윤리적 책임</div>
+      <p>CLIP의 WIT는 비공개이고, BLIP의 LAION 일부도 라이선스·저작권·아동 안전 이슈로 2023년 일시 철회된 바 있습니다. 웹 스케일 데이터는 인종·성별 고정관념, 폭력적·성적 콘텐츠, 저작권 침해를 그대로 모델에 내재화합니다. CLIP 논문 §7은 정책·윤리적 함의를 별도 섹션으로 다뤘지만, 실제로 후속 시스템이 이를 얼마나 완화했는지는 의문입니다.</p>
+    </div>
+
+    <h3>⑤ 단순한 한 줄 정리</h3>
+    <div class="insight-box">
+      <div class="ih">💡 종합 평가</div>
+      <p>CLIP은 "<strong>스케일과 단순함이 곧 일반화</strong>"라는 GPT 교훈을 비전에 이식한 결정적 사례이고, BLIP은 "<strong>모델이 스스로 데이터를 정제</strong>"하는 부트스트래핑이 라벨 부족을 해결할 수 있음을 보였습니다. 두 논문 모두 멀티모달 LLM 시대의 직접적 토대를 놓았지만, 정렬·환각·평가의 본질적 문제는 2026년 현재까지도 미해결로 남아 있으며, 이는 향후 vision-language 연구의 핵심 의제로 남습니다.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>분석 리포트 · W7 · CLIP &amp; BLIP · 2026.07.06 ~ 2026.07.12 · c:\_proj\study_for_article_of_ai\w7\</p>
+</footer>
+
+</body>
+</html>
