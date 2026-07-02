@@ -1,0 +1,15 @@
+{
+  "src": "w6/01_한글번역.html",
+  "dst": "w6/한글번역_전체완역.html",
+  "sections": [
+    ["초록", "초록"],
+    ["서론", "서론"],
+    ["방법론", "FLAN:"],
+    ["실험", "결과 (RESULTS)"],
+    ["결과", "결과 (RESULTS)"],
+    ["Ablation", "절제 연구"],
+    ["관련", "관련 연구"],
+    ["결론", "결론 (CONCLUSIONS)"]
+  ],
+  "leftover_anchor": "결과 (RESULTS)"
+}

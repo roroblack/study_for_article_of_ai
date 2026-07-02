@@ -117,6 +117,43 @@ text = extract_pdf_text(
 - 산출물 목록과 일정
 
 #### 01_한글번역.html (번역 파일)
+
+> ### ✅✅ 01/완역 필수 기능 체크리스트 (하나도 빠지면 안 됨 — 완료 전 반드시 개수 대조)
+> w4/01을 **표준 정본**으로 삼는다. w4/01과 아래 요소를 **1:1 개수 대조**해 누락 0을 확인한 뒤에만 완료 보고한다. 완역본(전체 완역)도 **동일하게 전부** 갖춘다(요약본과 포맷이 같아야 함).
+>
+> | # | 필수 기능 | 마커(개수 확인용) | 도구 |
+> |---|-----------|-------------------|------|
+> | 1 | **📌 한 줄 요약(tagline)** hero에 | `class="tagline"` = 1 | `add_w4_format.py --config` |
+> | 2 | **💡 사용법(howto)** hero에 | `class="howto"` ≥1 (또는 usage-banner) | 스캐폴드/config |
+> | 3 | **nav 섹션 앵커** | `<a href="#sec-` 또는 `#abstract` 등 | `add_w4_format --rebuild-nav` |
+> | 4 | **📖 이 파트 요약(part-summary)** 절마다 | `class="part-summary"` = 절 수 | `add_w4_format.py --config` |
+> | 5 | **쉬운 설명(easy-box)·용어(term-box)·수식(formula-box)** | 각 클래스 | 본문 작성 시 |
+> | 6 | **그림·표(pdf-inline-visual) — 정밀 크롭** | `class="pdf-inline-visual` = 그림수 | `crop_visuals_v2.py`(전면캡처 금지) |
+> | 7 | **클릭→원문 아래 펼침** | `class="tr"` + `orig-hidden`/`originals-data` | 스캐폴드/토글 JS |
+> | 8 | **호버 오버레이 = 원문 + 쉬운 풀이** ★핵심★ | `id="tr-overlay"` + `id="explains-data"` | `add_overlay_features.py --explains` |
+> | 9 | **오버레이 스크롤 가능 + 우하단 끄기 토글** | `pointer-events:auto`, `ov-toggle-btn` | `add_overlay_features.py` |
+> | 10 | **이미지 클릭 확대 라이트박스** | `id="img-lightbox"` | `add_overlay_features.py` |
+> | 11 | **ref-link(그림/표 참조 클릭→점프+돌아가기+미리보기)** | `class="ref-link"` + `id="vis-preview"` | `add_reflinks.py` |
+> | 12 | **explains-data(쉬운 풀이) — 모든 문단** (완역 포함) | `id="explains-data"` 키 = data-tr 키 | 에이전트 생성 후 주입 |
+> | 13 | **MathJax + 수식 이스케이프** | 수식 내 `<`/`>`→`&lt;`/`&gt;`, 리터럴 `$`→`&#36;` | — |
+>
+> **★핵심 주의(반복 실수)★**
+> - **오버레이 한 줄 요약(쉬운 풀이) 절대 누락 금지.** 완역본도 `explains-data` 넣어 오버레이에 원문+풀이 둘 다 뜨게 한다(문단마다 `data-tr="fN"` 부여 → 병렬 에이전트로 문단별 1문장 풀이 생성 → 주입). 참고문헌·데이터셋 예시 나열 문단은 풀이 생략 가능.
+> - **explains-data 스크립트는 overlay-features-js보다 앞**에 있어야 런타임에 읽힌다(뒤에 있으면 null → 풀이 안 뜸).
+> - **originals-data는 문단과 실제 1:1**이어야 한다. `fix_translations.py`가 순차 청크로 덮어쓴 잔재면 문단↔원문이 어긋난다(예: intro 문단에 산술표 원문) → 에이전트로 실제 원문 재매핑.
+> - **그림 정밀 크롭**: 전면 페이지 캡처 금지. `crop_visuals_v2.py`로 그림/표 본체만. figcaption 페이지번호가 틀리면 PDF에서 'Figure N:'/'Table N:' 실측 페이지로 교정. 크롭 후 `unnest_figures.py`로 figure 중첩 제거.
+>
+> **재사용 도구 파이프라인 (wN/01 표준화 순서)**
+> ```
+> (원문 재매핑·pdf-easy 실제 해설·수식 이스케이프) → crop_visuals_v2 → unnest_figures
+>   → add_overlay_features.py wN/01.html --explains ez.json   (오버레이+풀이+라이트박스)
+>   → add_w4_format.py wN/01.html --config w4cfg.json          (tagline+part-summary[+nav])
+>   → add_reflinks.py wN/01.html                                (참조링크)
+> 완역본: (병렬 에이전트 번역→조립) → enrich_full_translation.py --config (그림·박스 주입)
+>   → add_w4_format(--rebuild-nav) → add_overlay_features → add_reflinks → explains-data 주입(overlay-js 앞)
+> ```
+> **완료 전 검증(필수)**: ①`class="tagline|part-summary|easy-box|term-box|formula-box|pdf-inline-visual|ref-link"` + `id="tr-overlay|img-lightbox|explains-data"` 개수를 w4/01과 대조 ②태그 균형(`<figure>/<div>/<p>` open==close, figure 중첩 0) ③`$$`/lone-`$` 짝수 + 수식 내 `<>` 0 ④**헤드리스 Chrome 렌더 스크린샷**으로 hero 한줄요약·파트요약·그림·수식·오버레이(원문+풀이) 실제 표시 확인(`chrome --headless=new --screenshot=out.png --window-size=1300,5000 "file:///..."`, PIL crop).
+
 - **원문 인용 박스**: 각 섹션 시작 전 원문 문장 표시 (대표 문장)
 - **쉬운 설명 박스**: 초등학생도 이해할 수 있는 비유/설명 (필수)
 - **전문용어 해설 박스**: 원어 + 한글 병기 + 정의
@@ -468,6 +505,24 @@ python summary_tools/refit_pdf_visuals.py            # 전체(w2~w22)
 ```
 - `<figure class="pdf-inline-visual">`의 base64만 교체. `data-tr`/`originals-data` 불변. 이미지 수가 많은 폴더는 렌더링에 시간이 걸리므로 백그라운드 권장.
 
+### 12.9b 호버 오버레이·라이트박스 주입 — `add_overlay_features.py`
+w4 인터랙티브 표준(호버 시 **원문+쉬운풀이 오버레이** `#tr-overlay`, 그림 **클릭 확대 라이트박스** `#img-lightbox`)이 빠진 wN 파일에 멱등 주입한다. 두 데이터 모델을 모두 지원: ①`originals-data` JSON + `data-tr` 키, ②각 `.tr` 바로 뒤 인라인 `<div class="orig-hidden">`. `explains-data`(쉬운 풀이)는 있으면 풀이 패널 표시, 없으면 원문만.
+```bash
+python summary_tools/add_overlay_features.py wN/01_*.html --explains explains.json
+python summary_tools/add_overlay_features.py wN/<완역>.html         # 풀이 없이 원문 오버레이만
+```
+- 마커 id(`overlay-features-css/js`, `tr-overlay`, `img-lightbox`, `explains-data`)로 가드 → 재실행 시 깔끔히 교체. 기존 클릭 토글·펼치기 버튼은 미수정.
+- **주의(원문 매핑 무결성)**: `fix_translations.py`로 originals를 순차 청크로 덮어쓴 파일은 문단↔원문이 깨져 오버레이에 엉뚱한 원문이 뜬다(예: w5/01 `intro1`에 산술표가 매핑). 오버레이 추가 전 각 문단의 **실제** 영어 원문으로 `originals-data`를 재매핑할 것(w3/w4/w5 모두 이 수정을 거침).
+- **오버레이 UX(2026-07 개선)**: `#tr-overlay`는 `pointer-events:auto` + 호버 유지(scheduleHide/cancelHide)로 **스크롤 가능**. 우하단에 **💬 풀이 오버레이 끄기 토글 버튼**(`ov-toggle-btn`) 자동 생성. 재실행 시 `--explains` 없으면 기존 explains-data 보존(strip 안 함).
+
+### 12.9c w4 양식·참조링크·정밀크롭·완역 도구 (config 기반, 2026-06~07)
+- **`add_w4_format.py <file> --config <json> [--rebuild-nav]`**: hero **tagline(📌 한 줄 요약)** + 절마다 **part-summary(📖 이 파트 요약)** + (옵션)nav 재구성. config = `{tagline, howto?, sections:[[헤딩키워드, sec-id, 요약텍스트]...], nav:[[id,라벨]...], nav_title?}`. 논문별 config만 작성하면 재사용.
+- **`add_reflinks.py <file>...`**: 그림/표에 `id="vis-..."` 부여 + 본문 `Figure N/그림 N/Table N/표 N`을 그림으로 점프하는 `a.ref-link`로 변환 + 클릭 시 돌아가기 버튼 + 호버 미리보기(`#vis-preview`). **figure 정규식은 id-접두(`<figure id=... class=`) 지원**, 기존 id 재사용(중복 id 금지). argv로 파일 지정.
+- **`crop_visuals_v2.py [--dump <dir>] wN`**: 캡션 블록+컬럼+잉크밴드 세그먼트로 **그림/표 본체만 정밀 크롭**(전면 페이지 캡처 대체). `--dump`로 PNG 미리보기 먼저. **주의**: ①FIG_RE는 id-접두 figure 지원(`<figure\b[^>]*?data-pdf-kind`) ②figcaption 페이지번호가 틀리면 크롭 실패 → PDF에서 캡션 실측 페이지로 교정 후 실행.
+- **`unnest_figures.py <file>...`**: 다른 figure 안에 중첩된 figure(캡션 `<details>` 등에 잘못 들어간 것)를 형제로 이동. 크롭/배치 후 태그 균형 깨지면 실행. enrich의 비탐욕 추출이 중첩에 취약하므로 enrich 전에 정리.
+- **`enrich_full_translation.py --config <json>`**: wN/01의 그림·표(정밀크롭본) + easy/term/formula 박스를 **완역본**에 주입. config = `{src, dst, sections:[[src헤딩kw, dst헤딩kw]...], chapter_anchors?:{"3":"결과..."}, leftover_anchor?}`. 그림은 본문 참조 위치에 배치(N.M 그림은 chapter_anchors로 forward-ref 방지, 정수 그림은 첫 참조).
+- **완역 explains-data(오버레이 풀이) 생성**: 완역 p.tr(orig-hidden 있는 것)에 `data-tr="fN"` 부여 → 문단 텍스트를 청크로 나눠 **병렬 에이전트로 문단별 1문장 풀이** 생성 → 병합 JSON을 `explains-data`로 주입(**overlay-features-js 앞에**). 참고문헌·예시 문단 제외.
+
 ### 12.9 표준 워크플로우에 추가된 단계
 ```
 Step 5.5  번역 완전성 검수 → FAIL 시 fix_translations.py → 재검수 (전부 PASS까지)
@@ -575,4 +630,4 @@ Step 5.7  보강 품질 검수(audit_enrichment_quality) → 부족 항목 보�
 
 ---
 
-*최종 업데이트: 2026-06-11 | 워크스페이스: c:\_proj\study_for_article_of_ai*
+*최종 업데이트: 2026-07-02 | 워크스페이스: c:\_proj\study_for_article_of_ai*

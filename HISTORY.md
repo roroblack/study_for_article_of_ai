@@ -212,6 +212,21 @@ w3 `00_계획서.html`을 기준으로 `01_한글번역.html`을 처음부터 �
 
 ---
 
+### 2026-06-23
+
+**w5(GPT-3) 표/시각자료 충실도 + 전체 완역본 + w4 인터랙티브 표준 반영**
+
+- **표 충실도(01)**: 표 강조·구분선 점검(GUIDE §4.2 "📐 표 원본 충실도"). w5는 평범한 `<table>` 사용이라 `tr.grp-div` CSS 신설 후 결과표 2개(LAMBADA·cloze, Open-Domain QA)에 baseline↔GPT-3 구분선 + StoryCloze 열 최고값 굵게.
+- **시각자료 해설(01)**: `pdf-easy` 40개가 전부 보일러플레이트("이 그림은 본문에서 설명한 구조…")였던 것을 그림/표별 실제 해설로 교체.
+- **전체 완역본 신규 생성**: 기존 01은 75쪽을 34문단으로 줄인 부분 번역이라, PyMuPDF 재추출(`gpt3_fulltext_pymupdf.txt`) → 15개 청크 병렬 에이전트 완역 → 조립 → **`한글번역_전체완역.html`**(673문단, 본문+부록+참고문헌). `01_` 접두/`*.extracted.txt` 패턴은 감사도구 glob 충돌 피해 회피.
+- **w4 인터랙티브 표준 반영(01 + 완역 둘 다)**: 누락돼 있던 **호버 오버레이(원문+쉬운풀이)** + **이미지 라이트박스**를 신규 멱등 주입 도구 `summary_tools/add_overlay_features.py`로 추가. 두 데이터 모델(originals-data+data-tr / 인라인 orig-hidden) 모두 지원.
+- **01 원문 매핑 깨짐 수정**: w5/01도 w3/w4와 같은 결함(순차 청크로 originals를 덮어써 문단↔원문 불일치 — 예: `intro1` 원문이 산술표 텍스트) 보유. 에이전트가 34문단을 절 단서로 실제 영어 원문에 재매핑 → originals-data 교체. 전 문단 `explains-data`(쉬운 풀이 34개)도 신규 작성.
+- **완역본 리치 요소 누락 → 보강(2차)**: 처음 만든 `한글번역_전체완역.html`이 단순 텍스트+토글뿐이라 사용자 지적("시각화 자료·요약 다 어디갔냐, w3/w4 01 양식대로 하랬잖아"). 신규 도구 `summary_tools/enrich_full_translation.py`로 w5/01의 **그림·표 39개**(pdf-inline-visual, base64, 본문 참조 위치에 챕터 인지 배치) + **요약 9개(easy-box)·용어 9개·수식 6개 박스**(절 헤딩 뒤)를 주입. 그림은 "Figure N.M/표 N.M" 첫 참조에 배치하되 챕터 헤딩 이후부터 검색(서론 forward-ref가 §3 그림을 끌어오는 것 방지).
+- **w4 양식 완전 일치(3차)**: 그래도 빠진 게 있다고 재지적("오버레이·한줄요약 같은 서식 어디갔냐"). w3/w4 01을 요소 단위로 재분석 → 두 파일에 누락분 일괄 추가: ①hero **📌 한 줄 요약(tagline)** ②절마다 **📖 이 파트 요약(part-summary)** 9개 ③(완역)nav 앵커+섹션 id ④**ref-link**(본문 'Figure N.M/그림/Table/표' → 그림 점프 + 돌아가기 버튼 + 호버 미리보기; 완역 76개·01 2개). 도구: `add_w4_format.py`(tagline+part-summary+nav), `add_reflinks.py`(그림 id 부여+참조 링크화+미리보기 JS). 최종 두 파일 모두 w4 양식 요소 전부 보유(한줄요약·파트요약·easy/term/formula박스·그림표·호버오버레이·라이트박스·ref-link·nav).
+- **교훈**: "w3/w4 양식 그대로"는 본문 번역만이 아니라 hero(tagline/howto)·part-summary·nav앵커·시각자료·overlay·ref-link **요소 전부**를 의미. 새 wN 산출물은 w4/01과 요소 인벤토리를 1:1 대조해 누락 0 확인할 것.
+
+---
+
 
 **w4 (BERT) 00·01 완성 — w3와 동일 방식**
 
@@ -223,6 +238,19 @@ w4 `00_계획서.html`을 w3 수준의 풍부한 버전으로 새로 쓰고, `01
 - 클릭=원문 아래 펼치기 + 우하단 버튼(w4 원본 그대로), 호버=원문+풀이 오버레이, 시각자료 앵커링크 16개, 참고문헌 56개(저자-연도 형식) + Scholar 검색 링크.
 - 재현 도구: `summary_tools/assemble_w4.py`(w3 스크립트를 BERT용으로 적응). 본문 산문 커버리지 ~99%(검수 71%는 캡션·참고문헌·저자정보까지 분모 포함된 수치 — w3와 동일 해석).
 
+
+---
+
+### 2026-06-28
+
+**w6(FLAN) 01 파일을 w4 양식으로 표준화 (w5와 동일 절차)**
+
+- 진단: w6/01도 w3/w4/w5와 동일 결함 — originals-data가 순차청크로 깨짐(예 `intro1` 원문이 방법론 텍스트), pdf-easy 44개 전부 보일러플레이트, 수식 안 `<`/`>` 4곳, tagline·part-summary·overlay·ref-link 부재.
+- PyMuPDF 재추출(`flan_clean.txt`) → 에이전트 2개 병렬: ①32개 key 원문 재매핑(`_origfix`) ②그림·표 44개 실제 해설(`_easyfix`). 적용 후 originals 교체 + pdf-easy 해설 교체 + 수식 `<>`→`&lt;`/`&gt;`.
+- explains-data(쉬운 풀이 32개) 작성 → `add_overlay_features.py`로 호버 오버레이+라이트박스. `add_w4_format.py`(config 기반으로 일반화)로 tagline + part-summary 8개. `add_reflinks.py`로 참조링크 11개.
+- **도구 버그 수정**: `add_reflinks.py`가 w5 경로 하드코딩 + figure 정규식이 id-접두 figure를 못 매칭 → 재실행 시 w5 완역 ref-link 76개를 날렸음. (a)argv 파일 인자 (b)`<figure[^>]*?pdf-inline-visual` 정규식 (c)기존 id 재사용으로 고치고 w5/01·완역·w6/01 모두 재생성(완역 76개 복구).
+- **렌더 검증(헤드리스 Chrome)**: hero 한줄요약·각 절 파트요약·easy-box·그림(Figure 1 다이어그램)·ref-link 모두 표시 확인. lone$ 짝수, 수식 내 `<>` 0, 태그 균형.
+- `add_w4_format.py`는 이제 `--config <json>`(tagline/sections/nav) 기반이라 w7~w22 재사용 가능.
 
 ---
 

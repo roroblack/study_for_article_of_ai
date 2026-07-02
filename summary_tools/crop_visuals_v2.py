@@ -30,8 +30,8 @@ from PIL import Image
 
 ROOT = r"c:\_proj\study_for_article_of_ai"
 FIG_RE = re.compile(
-    r'(<figure class="pdf-inline-visual[^"]*"[^>]*data-pdf-kind="(Figure|Table)"'
-    r'[^>]*data-pdf-number="([^"]+)"[^>]*>)([\s\S]*?)</figure>', re.I)
+    r'(<figure\b[^>]*?\bdata-pdf-kind="(Figure|Table)"'
+    r'[^>]*?\bdata-pdf-number="([^"]+)"[^>]*>)([\s\S]*?)</figure>', re.I)
 IMG_SRC_RE = re.compile(r'(<img\b[^>]*\bsrc=")data:image/[^;]+;base64,[^"]*(")', re.I)
 PAGE_RE = re.compile(r'\.pdf\s*p\.?\s*(\d+)', re.I)
 SRC_RE = re.compile(r'<span>([^<]*?\.pdf)', re.I)

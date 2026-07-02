@@ -42,6 +42,7 @@ __pycache__/
 .ruff_cache/
 
 # Logs and temporary files
+_visual_audit_tmp/
 *.log
 *.tmp
 *.temp

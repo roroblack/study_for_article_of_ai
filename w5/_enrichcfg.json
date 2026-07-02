@@ -1,0 +1,17 @@
+{
+  "src": "w5/01_한글번역.html",
+  "dst": "w5/한글번역_전체완역.html",
+  "sections": [
+    ["Abstract", "초록 (Abstract)"],
+    ["Introduction", "서론 (Introduction)"],
+    ["Approach", "접근법 (Approach)"],
+    ["Results", "결과 (Results)"],
+    ["암기", "벤치마크 암기"],
+    ["Limitations", "한계 (Limitations)"],
+    ["Broader", "광범위한 영향"],
+    ["Related", "관련 연구"],
+    ["Conclusion", "결론 (Conclusion)"]
+  ],
+  "chapter_anchors": {"1":"서론 (Introduction)","2":"접근법 (Approach)","3":"3 결과","4":"벤치마크 암기","5":"한계 (Limitations)","6":"광범위한 영향"},
+  "leftover_anchor": "결과 (Results)"
+}
